@@ -1,0 +1,101 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000021",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-21-transactional-email-dispatcher",
+  "display_name": "Disparador de E-mails Transacionais de Confirmação",
+  "state": "Started",
+  "category": "email",
+  "complexity_tier": "small",
+  "node_count": 5,
+  "edge_count": 4,
+  "required_connections": [
+    "shared_office365",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:47:59Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-21-transactional-email-dispatcher.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Email_Assinatura_Concluida([\"Email Assinatura Concluida (trigger)\"])\n  N_Para_cada_anexo_email[\"Para cada Template Padrãomail (loop)\"]\n  N_Cond_Documento_Assinado{\"Cond Documento Assinado (condition)\"}\n  N_Obter_PDF_Assinado[\"Obter PDF Assinado (action)\"]\n  N_Criar_arquivo[\"Criar arquivo (action)\"]\n  N_Email_Assinatura_Concluida --> N_Para_cada_anexo_email\n  N_Para_cada_anexo_email -->|\"loop_body\"| N_Cond_Documento_Assinado\n  N_Cond_Documento_Assinado -->|\"true\"| N_Obter_PDF_Assinado\n  N_Obter_PDF_Assinado -->|\"true\"| N_Criar_arquivo",
+  "nodes": [
+    {
+      "node_id": "Email_Assinatura_Concluida",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Email Assinatura Concluida",
+      "connector_id": "shared_office365",
+      "operation_id": "OnNewEmailV3",
+      "summary": "[TRIGGER] Email Assinatura Concluida (shared_office365::OnNewEmailV3)",
+      "wdl_fragment_json": "{\"splitOn\":\"@triggerOutputs()?['body/value']\",\"metadata\":{\"Id::AAMkAGMwODA3NzY3LTdhM2UtNDYyMy1iZDFkLTI0ODg0YWVkZTUyNQAuAAAAAAAU5thhN3CHSpwq3XSxABLxAQAQ9CfIXgo4Rr_rjFCx5zDSAAAAAAEMAAA=\":\"Caixa de Entrada\",\"Id::AAMkAGMwODA3NzY3LTdhM2UtNDYyMy1iZDFkLTI0ODg0YWVkZTUyNQAuAAAAAAAU5thhN3CHSpwq3XSxABLxAQAQ9CfIXgo4Rr_rjFCx5zDSAAsnqAisAAA=\":\"Docusing\"},\"type\":\"OpenApiConnectionNotification\",\"inputs\":{\"parameters\":{\"from\":\"notificacoes@empresa.com.br\",\"includeAttachments\":false,\"fetchOnlyWithAttachment\":true,\"folderPath\":\"Id::AAMkAGMwODA3NzY3LTdhM2UtNDYyMy1iZDFkLTI0ODg0YWVkZTUyNQAuAAAAAAAU5thhN3CHSpwq3XSxABLxAQAQ9CfIXgo4Rr_rjFCx5zDSAAsnqAisAAA=\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"operationId\":\"OnNewEmailV3\",\"connectionName\":\"shared_office365\"}}}"
+    },
+    {
+      "node_id": "Para_cada_anexo_email",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para cada Template Padrãomail",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para cada Template Padrãomail (builtin_foreach::Foreach) | Iterates over: @triggerOutputs()?['body/attachments']",
+      "wdl_fragment_json": "{\"foreach\":\"@triggerOutputs()?['body/attachments']\",\"actions\":{\"_nested_action_keys\":[\"Cond_Documento_Assinado\"]},\"runAfter\":{},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Cond_Documento_Assinado",
+      "parent_scope_id": "Para_cada_anexo_email",
+      "node_kind": "condition",
+      "title": "Cond Documento Assinado",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Documento Assinado (builtin_if::If) | Condition: {\"and\":[{\"startsWith\":[\"@item()?['name']\",\"desk_\"]},{\"not\":{\"equals\":[\"@item()?['name']\",\"Summary.pdf\"]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_PDF_Assinado\",\"Criar_arquivo\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"startsWith\":[\"@item()?['name']\",\"desk_\"]},{\"not\":{\"equals\":[\"@item()?['name']\",\"Summary.pdf\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_PDF_Assinado",
+      "parent_scope_id": "Cond_Documento_Assinado",
+      "node_kind": "action",
+      "title": "Obter PDF Assinado",
+      "connector_id": "shared_office365",
+      "operation_id": "GetAttachment_V2",
+      "summary": "[ACTION] Obter PDF Assinado (shared_office365::GetAttachment_V2)",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"messageId\":\"@triggerOutputs()?['body/id']\",\"attachmentId\":\"@items('Para_cada_anexo_email')?['id']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"operationId\":\"GetAttachment_V2\",\"connectionName\":\"shared_office365\"}}}"
+    },
+    {
+      "node_id": "Criar_arquivo",
+      "parent_scope_id": "Cond_Documento_Assinado",
+      "node_kind": "action",
+      "title": "Criar arquivo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CreateFile",
+      "summary": "[ACTION] Criar arquivo (shared_sharepointonline::CreateFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_PDF_Assinado\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"folderPath\":\"/Service_Desk_Items/Entrada\",\"name\":\"@outputs('Obter_PDF_Assinado')?['body/name']\",\"body\":\"@outputs('Obter_PDF_Assinado')?['body/contentBytes']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"CreateFile\",\"connectionName\":\"shared_sharepointonline\"}},\"runtimeConfiguration\":{\"contentTransfer\":{\"transferMode\":\"Chunked\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Email_Assinatura_Concluida_to_Para_cada_anexo_email",
+      "source_node_id": "Email_Assinatura_Concluida",
+      "target_node_id": "Para_cada_anexo_email",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Para_cada_anexo_email_to_Cond_Documento_Assinado",
+      "source_node_id": "Para_cada_anexo_email",
+      "target_node_id": "Cond_Documento_Assinado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_3_Cond_Documento_Assinado_to_Obter_PDF_Assinado",
+      "source_node_id": "Cond_Documento_Assinado",
+      "target_node_id": "Obter_PDF_Assinado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Obter_PDF_Assinado_to_Criar_arquivo",
+      "source_node_id": "Obter_PDF_Assinado",
+      "target_node_id": "Criar_arquivo",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}

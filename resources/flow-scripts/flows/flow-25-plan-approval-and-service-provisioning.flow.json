@@ -1,0 +1,817 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000025",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-25-plan-approval-and-service-provisioning",
+  "display_name": "Aprovação de Plano e Provisionamento Automático de Serviço",
+  "state": "Started",
+  "category": "workflows",
+  "complexity_tier": "large",
+  "node_count": 47,
+  "edge_count": 46,
+  "required_connections": [
+    "shared_approvals",
+    "shared_commondataserviceforapps",
+    "shared_office365",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:47:19Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-25-plan-approval-and-service-provisioning.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Arquivo_Plano_([\"Arquivo Plano (trigger)\"])\n  N_Cond_PDF_Princomitel{\"Cond PDF Princomitel (condition)\"}\n  N_Obter_Conteudo_Plano[\"Obter Conteudo Plano (action)\"]\n  N_Processar_documentos[[\"Processar documentos (agent_node)\"]]\n  N_cmp_Numerodesk[[\"cmp Numerodesk (agent_node)\"]]\n  N_cmp_AnexoIA[[\"cmp AnexoIA (agent_node)\"]]\n  N_Cond_Plano_Valido{\"Cond Plano Valido (condition)\"}\n  N_cmp_ChaveArquivo[\"cmp ChaveArquivo (action)\"]\n  N__Cond_Chave_Preenchida_{\"Cond Chave Preenchida (condition)\"}\n  N_Fazer_at__Aguardar_Parecer_IA[\"Fazer até Aguardar Parecer IA (loop)\"]\n  N_Buscar_Parecer_IA[[\"Buscar Parecer IA (agent_node)\"]]\n  N_cmp_QtdParecer[\"cmp QtdParecer (action)\"]\n  N_Cond_Um_Parecer{\"Cond Um Parecer (condition)\"}\n  N_cmp_ItemParecer[\"cmp ItemParecer (action)\"]\n  N_Cond_Status_Concluido{\"Cond Status Concluido (condition)\"}\n  N_Cond_Parecer_Preenchido{\"Cond Parecer Preenchido (condition)\"}\n  N_varTextoParecer[\"varTextoParecer (action)\"]\n  N_varEstadoParecer[\"varEstadoParecer (action)\"]\n  N_estado_parecer_aguardando[\"estado parecer aguardando (action)\"]\n  N_Cond_Status_Falha{\"Cond Status Falha (condition)\"}\n  N_varErroParecer[\"varErroParecer (action)\"]\n  N_estado_parecer_erro[\"estado parecer erro (action)\"]\n  N_cmp_StatusParecer_[\"cmp StatusParecer (action)\"]\n  N_Cond_Nenhum_Parecer{\"Cond Nenhum Parecer (condition)\"}\n  N_ChaveArquivo_duplicada[\"ChaveArquivo duplicada (action)\"]\n  N_Erro_consulta2[\"Erro consulta2 (action)\"]\n  N_Cond_Ainda_Aguardando{\"Cond Ainda Aguardando (condition)\"}\n  N_Atraso_at_[\"Atraso até (action)\"]\n  N__Cond_Parecer_Pronto{\"Cond Parecer Pronto (condition)\"}\n  N_Aprovacao_Gestor_Plano[[\"Aprovacao Gestor Plano (agent_node)\"]]\n  N_Cond_Aprovado{\"Cond Aprovado (condition)\"}\n  N_Buscar_Servico_Existente[\"Buscar Servico Existente (action)\"]\n  N_Cond_Novo_Servico{\"Cond Novo Servico (condition)\"}\n  N_Criar_Servico_desk[[\"Criar Servico CORP (agent_node)\"]]\n  N_Entregar_Plano_Para_Entrada[\"Entregar Plano Para Entrada (action)\"]\n  N_For_each_1[\"For each 1 (loop)\"]\n  N_Avisar_Plano_Aprovado[\"Avisar Plano Aprovado (action)\"]\n  N_Redigir_aprovado[[\"Redigir aprovado (agent_node)\"]]\n  N_Terminar[\"Terminar (action)\"]\n  N_For_each[\"For each (loop)\"]\n  N_Avisar_Plano_Rejeitado[\"Avisar Plano Rejeitado (action)\"]\n  N_Redigir_rejeitado[[\"Redigir rejeitado (agent_node)\"]]\n  N_Duplicidade_do_parecer[\"Duplicidade do parecer (action)\"]\n  N_Terminar_1[\"Terminar 1 (action)\"]\n  N_Inicializar_varEstadoParecer[\"Inicializar varEstadoParecer (action)\"]\n  N_Cond_PDF_Princomitel -->|\"true\"| N_Obter_Conteudo_Plano\n  N_Obter_Conteudo_Plano -->|\"true\"| N_Processar_documentos\n  N_Processar_documentos -->|\"true\"| N_cmp_Numerodesk\n  N_cmp_Numerodesk -->|\"true\"| N_cmp_AnexoIA\n  N_cmp_AnexoIA -->|\"true\"| N_Cond_Plano_Valido\n  N_Cond_Plano_Valido -->|\"true\"| N_cmp_ChaveArquivo\n  N_cmp_ChaveArquivo -->|\"true\"| N__Cond_Chave_Preenchida_\n  N__Cond_Chave_Preenchida_ -->|\"true\"| N_Fazer_at__Aguardar_Parecer_IA\n  N_Fazer_at__Aguardar_Parecer_IA -->|\"loop_body\"| N_Buscar_Parecer_IA\n  N_Buscar_Parecer_IA -->|\"loop_body\"| N_cmp_QtdParecer\n  N_cmp_QtdParecer -->|\"loop_body\"| N_Cond_Um_Parecer\n  N_Cond_Um_Parecer -->|\"true\"| N_cmp_ItemParecer\n  N_cmp_StatusParecer_ -->|\"true\"| N_Cond_Status_Concluido\n  N_Cond_Status_Concluido -->|\"true\"| N_Cond_Parecer_Preenchido\n  N_Cond_Parecer_Preenchido -->|\"true\"| N_varTextoParecer\n  N_varTextoParecer -->|\"true\"| N_varEstadoParecer\n  N_Cond_Parecer_Preenchido -->|\"false\"| N_estado_parecer_aguardando\n  N_Cond_Status_Concluido -->|\"false\"| N_Cond_Status_Falha\n  N_Cond_Status_Falha -->|\"true\"| N_varErroParecer\n  N_varErroParecer -->|\"true\"| N_estado_parecer_erro\n  N_cmp_ItemParecer -->|\"true\"| N_cmp_StatusParecer_\n  N_Cond_Um_Parecer -->|\"false\"| N_Cond_Nenhum_Parecer\n  N_Cond_Nenhum_Parecer -->|\"false\"| N_ChaveArquivo_duplicada\n  N_ChaveArquivo_duplicada -->|\"false\"| N_Erro_consulta2\n  N_Cond_Um_Parecer -->|\"loop_body\"| N_Cond_Ainda_Aguardando\n  N_Cond_Ainda_Aguardando -->|\"true\"| N_Atraso_at_\n  N_Fazer_at__Aguardar_Parecer_IA -->|\"true\"| N__Cond_Parecer_Pronto\n  N__Cond_Parecer_Pronto -->|\"true\"| N_Aprovacao_Gestor_Plano\n  N_Aprovacao_Gestor_Plano -->|\"true\"| N_Cond_Aprovado\n  N_Cond_Aprovado -->|\"true\"| N_Buscar_Servico_Existente\n  N_Buscar_Servico_Existente -->|\"true\"| N_Cond_Novo_Servico\n  N_Cond_Novo_Servico -->|\"true\"| N_Criar_Servico_desk\n  N_Criar_Servico_desk -->|\"true\"| N_Entregar_Plano_Para_Entrada\n  N_Entregar_Plano_Para_Entrada -->|\"true\"| N_For_each_1\n  N_Redigir_aprovado -->|\"loop_body\"| N_Avisar_Plano_Aprovado\n  N_For_each_1 -->|\"loop_body\"| N_Redigir_aprovado\n  N_For_each -->|\"false\"| N_Terminar\n  N_Cond_Aprovado -->|\"false\"| N_For_each\n  N_Redigir_rejeitado -->|\"loop_body\"| N_Avisar_Plano_Rejeitado\n  N_For_each -->|\"loop_body\"| N_Redigir_rejeitado\n  N__Cond_Parecer_Pronto -->|\"false\"| N_Duplicidade_do_parecer\n  N__Cond_Chave_Preenchida_ -->|\"false\"| N_Terminar_1\n  N_Arquivo_Plano_ --> N_Inicializar_varEstadoParecer\n  N_MORE[\"... +2 additional nodes in SQLite graph\"]\n  N_Inicializar_varEstadoParecer -.-> N_MORE",
+  "nodes": [
+    {
+      "node_id": "Arquivo_Plano_",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Arquivo Plano ",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetOnNewFileItems",
+      "summary": "[TRIGGER] Arquivo Plano  (shared_sharepointonline::GetOnNewFileItems) | Schedule: every 5 Minute | Table/List: 0a1c94d6-7485-469a-9f75-463059052f89",
+      "wdl_fragment_json": "{\"recurrence\":{\"interval\":5,\"frequency\":\"Minute\"},\"splitOn\":\"@triggerOutputs()?['body/value']\",\"metadata\":{\"operationMetadataId\":\"dfdb6368-e5e4-4b75-9334-99e5ec4b33ce\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"0a1c94d6-7485-469a-9f75-463059052f89\",\"folderPath\":\"/Service_Desk_Items/AprovacaoPlano\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetOnNewFileItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Cond_PDF_Princomitel",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond PDF Princomitel",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond PDF Princomitel (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@endsWith(toLower(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'],'')),'.pdf')\\r\\n\",\"@tru",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_Conteudo_Plano\",\"Processar_documentos\",\"cmp_Numerodesk\",\"cmp_AnexoIA\",\"Cond_Plano_Valido\"]},\"runAfter\":{\"var_erro_parecer\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@endsWith(toLower(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'],'')),'.pdf')\\r\\n\",\"@true\"]}]},\"metadata\":{\"operationMetadataId\":\"7ca8c488-6571-4bc0-80af-0b33afc363be\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_Conteudo_Plano",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "action",
+      "title": "Obter Conteudo Plano",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter Conteudo Plano (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"metadata\":{\"operationMetadataId\":\"1b68e337-94db-46f6-95bd-0bc30094a13e\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@triggerBody()?['{Identifier}']\",\"inferContentType\":true},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetFileContent\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Processar_documentos",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "Processar documentos",
+      "connector_id": "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+      "operation_id": "aibuilderpredict_formsprocessing",
+      "summary": "[AGENT_NODE] Processar documentos (providers/Microsoft.ProcessSimple/operationGroups/aibuilder::aibuilderpredict_formsprocessing)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Conteudo_Plano\":[\"Succeeded\"]},\"metadata\":{\"operationMetadataId\":\"63aa63c8-bcc4-45b6-a8f4-58830d68ec79\",\"flowSystemMetadata\":{\"portalOperationApiDisplayNameOverride\":\"AI Builder\",\"portalOperationIconOverride\":\"https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/aibuilderIcon2026.8e878397.png\",\"portalOperationBrandColorOverride\":\"#0A76C4\",\"portalOperationApiTierOverride\":\"Standard\"}},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"recordId\":\"6fce39ce-cb74-4576-afca-a39c0aa3af32\",\"item/requestv2/mimeType\":\"application/pdf\",\"item/requestv2/base64Encoded\":\"@body('Obter_Conteudo_Plano')\"},\"host\":{\"apiId\":\"providers/Microsoft.ProcessSimple/operationGroups/aibuilder\",\"operationId\":\"aibuilderpredict_formsprocessing\",\"connectionName\":\"shared_commondataserviceforapps\"}}}"
+    },
+    {
+      "node_id": "cmp_Numerodesk",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "cmp Numerodesk",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] cmp Numerodesk (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Processar_documentos\":[\"Succeeded\"]},\"metadata\":{\"operationMetadataId\":\"80c7bab4-23ea-4041-9cc3-212e8d9cf211\"},\"type\":\"Compose\",\"inputs\":\"@outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/numero_desk/value']\"}"
+    },
+    {
+      "node_id": "cmp_AnexoIA",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "cmp AnexoIA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] cmp AnexoIA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Numerodesk\":[\"Succeeded\"]},\"metadata\":{\"operationMetadataId\":\"d8016bd5-00be-47f7-8f09-1cc2918f0954\"},\"type\":\"Compose\",\"inputs\":\"@outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/anexo/value']\"}"
+    },
+    {
+      "node_id": "Cond_Plano_Valido",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "condition",
+      "title": "Cond Plano Valido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Plano Valido (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@outputs('cmp_Numerodesk')\",\"\"]}},{\"equals\":[\"\",\"\"]},{\"equals\":[\"\",\"\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_ChaveArquivo\",\"_Cond_Chave_Preenchida_\"]},\"runAfter\":{\"cmp_AnexoIA\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@outputs('cmp_Numerodesk')\",\"\"]}},{\"equals\":[\"\",\"\"]},{\"equals\":[\"\",\"\"]}]},\"metadata\":{\"operationMetadataId\":\"02583d49-5334-4fb7-b3d5-2527900cbc14\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_ChaveArquivo",
+      "parent_scope_id": "Cond_Plano_Valido",
+      "node_kind": "action",
+      "title": "cmp ChaveArquivo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp ChaveArquivo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@triggerBody()?['{Identifier}']\"}"
+    },
+    {
+      "node_id": "_Cond_Chave_Preenchida_",
+      "parent_scope_id": "Cond_Plano_Valido",
+      "node_kind": "condition",
+      "title": " Cond Chave Preenchida ",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION]  Cond Chave Preenchida  (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@not(empty(trim(string(outputs('cmp_ChaveArquivo')))))\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Fazer_até_Aguardar_Parecer_IA\",\"_Cond_Parecer_Pronto\"]},\"runAfter\":{\"cmp_ChaveArquivo\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar_1\"]}},\"expression\":{\"and\":[{\"equals\":[\"@not(empty(trim(string(outputs('cmp_ChaveArquivo')))))\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Fazer_até_Aguardar_Parecer_IA",
+      "parent_scope_id": "_Cond_Chave_Preenchida_",
+      "node_kind": "loop",
+      "title": "Fazer até Aguardar Parecer IA",
+      "connector_id": "builtin_until",
+      "operation_id": "Until",
+      "summary": "[LOOP] Fazer até Aguardar Parecer IA (builtin_until::Until) | Condition: \"@not(equals(variables('varEstadoParecer'),'Aguardando'))\"",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Buscar_Parecer_IA\",\"cmp_QtdParecer\",\"Cond_Um_Parecer\",\"Cond_Ainda_Aguardando\"]},\"expression\":\"@not(equals(variables('varEstadoParecer'),'Aguardando'))\",\"limit\":{\"count\":30,\"timeout\":\"PT1H\"},\"type\":\"Until\"}"
+    },
+    {
+      "node_id": "Buscar_Parecer_IA",
+      "parent_scope_id": "Fazer_até_Aguardar_Parecer_IA",
+      "node_kind": "agent_node",
+      "title": "Buscar Parecer IA",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[AGENT_NODE] Buscar Parecer IA (shared_sharepointonline::GetItems) | Table/List: 78a54807-5236-43cb-8e02-1652485bdebe | OData Filter: @concat('field_1 eq ',decodeUriComponent('%27'),replace(string(outputs('cmp_ChaveArquivo')),decodeUriComponent('%27'),de",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"78a54807-5236-43cb-8e02-1652485bdebe\",\"$filter\":\"@concat('field_1 eq ',decodeUriComponent('%27'),replace(string(outputs('cmp_ChaveArquivo')),decodeUriComponent('%27'),decodeUriComponent('%27%27')),decodeUriComponent('%27'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "cmp_QtdParecer",
+      "parent_scope_id": "Fazer_até_Aguardar_Parecer_IA",
+      "node_kind": "action",
+      "title": "cmp QtdParecer",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp QtdParecer (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Buscar_Parecer_IA\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@length(body('Buscar_Parecer_IA')?['value'])\\r\\n\"}"
+    },
+    {
+      "node_id": "Cond_Um_Parecer",
+      "parent_scope_id": "Fazer_até_Aguardar_Parecer_IA",
+      "node_kind": "condition",
+      "title": "Cond Um Parecer",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Um Parecer (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_QtdParecer')\",1]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_ItemParecer\",\"Cond_Status_Concluido\",\"cmp_StatusParecer_\"]},\"runAfter\":{\"cmp_QtdParecer\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Cond_Nenhum_Parecer\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_QtdParecer')\",1]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_ItemParecer",
+      "parent_scope_id": "Cond_Um_Parecer",
+      "node_kind": "action",
+      "title": "cmp ItemParecer",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp ItemParecer (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@first(body('Buscar_Parecer_IA')?['value'])\\r\\n\"}"
+    },
+    {
+      "node_id": "Cond_Status_Concluido",
+      "parent_scope_id": "Cond_Um_Parecer",
+      "node_kind": "condition",
+      "title": "Cond Status Concluido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Status Concluido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_StatusParecer_')\",\"Concluído\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Cond_Parecer_Preenchido\"]},\"runAfter\":{\"cmp_StatusParecer_\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Cond_Status_Falha\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_StatusParecer_')\",\"Concluído\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Cond_Parecer_Preenchido",
+      "parent_scope_id": "Cond_Status_Concluido",
+      "node_kind": "condition",
+      "title": "Cond Parecer Preenchido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Parecer Preenchido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@not(empty(trim(string(coalesce(outputs('cmp_ItemParecer')?['field_3'],'')))))\\r\\n\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"varTextoParecer\",\"varEstadoParecer\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"estado_parecer_aguardando\"]}},\"expression\":{\"and\":[{\"equals\":[\"@not(empty(trim(string(coalesce(outputs('cmp_ItemParecer')?['field_3'],'')))))\\r\\n\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "varTextoParecer",
+      "parent_scope_id": "Cond_Parecer_Preenchido",
+      "node_kind": "action",
+      "title": "varTextoParecer",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] varTextoParecer (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varTextoParecer\",\"value\":\"@trim(string(coalesce(outputs('cmp_ItemParecer')?['field_3'],'')))\"}}"
+    },
+    {
+      "node_id": "varEstadoParecer",
+      "parent_scope_id": "Cond_Parecer_Preenchido",
+      "node_kind": "action",
+      "title": "varEstadoParecer",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] varEstadoParecer (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"varTextoParecer\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varEstadoParecer\",\"value\":\"Pronto\"}}"
+    },
+    {
+      "node_id": "estado_parecer_aguardando",
+      "parent_scope_id": "Cond_Parecer_Preenchido",
+      "node_kind": "action",
+      "title": "estado parecer aguardando",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] estado parecer aguardando (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varEstadoParecer\",\"value\":\"Aguardando\"}}"
+    },
+    {
+      "node_id": "Cond_Status_Falha",
+      "parent_scope_id": "Cond_Status_Concluido",
+      "node_kind": "condition",
+      "title": "Cond Status Falha",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Status Falha (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_ItemParecer')?['field_2']\\r\\n\",\"Falha\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"varErroParecer\",\"estado_parecer_erro\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_ItemParecer')?['field_2']\\r\\n\",\"Falha\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "varErroParecer",
+      "parent_scope_id": "Cond_Status_Falha",
+      "node_kind": "action",
+      "title": "varErroParecer",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] varErroParecer (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varErroParecer\",\"value\":\"@string(coalesce(outputs('cmp_ItemParecer')?['field_4'],''))\\r\\n\"}}"
+    },
+    {
+      "node_id": "estado_parecer_erro",
+      "parent_scope_id": "Cond_Status_Falha",
+      "node_kind": "action",
+      "title": "estado parecer erro",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] estado parecer erro (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"varErroParecer\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varErroParecer\",\"value\":\"Erro\"}}"
+    },
+    {
+      "node_id": "cmp_StatusParecer_",
+      "parent_scope_id": "Cond_Um_Parecer",
+      "node_kind": "action",
+      "title": "cmp StatusParecer ",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp StatusParecer  (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_ItemParecer\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@first(outputs('cmp_ItemParecer')?['field_2'])?['Value']\\r\\n\"}"
+    },
+    {
+      "node_id": "Cond_Nenhum_Parecer",
+      "parent_scope_id": "Cond_Um_Parecer",
+      "node_kind": "condition",
+      "title": "Cond Nenhum Parecer",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Nenhum Parecer (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_QtdParecer')\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"ChaveArquivo_duplicada\",\"Erro_consulta2\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_QtdParecer')\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "ChaveArquivo_duplicada",
+      "parent_scope_id": "Cond_Nenhum_Parecer",
+      "node_kind": "action",
+      "title": "ChaveArquivo duplicada",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] ChaveArquivo duplicada (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varErroParecer\",\"value\":\"ChaveArquivo duplicada\"}}"
+    },
+    {
+      "node_id": "Erro_consulta2",
+      "parent_scope_id": "Cond_Nenhum_Parecer",
+      "node_kind": "action",
+      "title": "Erro consulta2",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Erro consulta2 (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"ChaveArquivo_duplicada\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varEstadoParecer\",\"value\":\"Erro\"}}"
+    },
+    {
+      "node_id": "Cond_Ainda_Aguardando",
+      "parent_scope_id": "Fazer_até_Aguardar_Parecer_IA",
+      "node_kind": "condition",
+      "title": "Cond Ainda Aguardando",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Ainda Aguardando (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@variables('varEstadoParecer')\\r\\n\",\"Aguardando\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Atraso_até\"]},\"runAfter\":{\"Cond_Um_Parecer\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@variables('varEstadoParecer')\\r\\n\",\"Aguardando\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Atraso_até",
+      "parent_scope_id": "Cond_Ainda_Aguardando",
+      "node_kind": "action",
+      "title": "Atraso até",
+      "connector_id": "builtin_wait",
+      "operation_id": "Wait",
+      "summary": "[ACTION] Atraso até (builtin_wait::Wait)",
+      "wdl_fragment_json": "{\"type\":\"Wait\",\"inputs\":{\"until\":{\"timestamp\":\"@addMinutes(utcNow(), 2)\\r\\n\"}}}"
+    },
+    {
+      "node_id": "_Cond_Parecer_Pronto",
+      "parent_scope_id": "_Cond_Chave_Preenchida_",
+      "node_kind": "condition",
+      "title": " Cond Parecer Pronto",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION]  Cond Parecer Pronto (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@and(equals(variables('varEstadoParecer'),'Pronto'),not(empty(trim(variables('varTextoParecer')))))\"",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Aprovacao_Gestor_Plano\",\"Cond_Aprovado\"]},\"runAfter\":{\"Fazer_até_Aguardar_Parecer_IA\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Duplicidade_do_parecer\"]}},\"expression\":{\"and\":[{\"equals\":[\"@and(equals(variables('varEstadoParecer'),'Pronto'),not(empty(trim(variables('varTextoParecer')))))\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Aprovacao_Gestor_Plano",
+      "parent_scope_id": "_Cond_Parecer_Pronto",
+      "node_kind": "agent_node",
+      "title": "Aprovacao Gestor Plano",
+      "connector_id": "shared_approvals",
+      "operation_id": "StartAndWaitForAnApproval",
+      "summary": "[AGENT_NODE] Aprovacao Gestor Plano (shared_approvals::StartAndWaitForAnApproval)",
+      "wdl_fragment_json": "{\"metadata\":{\"operationMetadataId\":\"74b99ded-3ee9-4ac5-920e-7d625527648b\"},\"type\":\"OpenApiConnectionWebhook\",\"inputs\":{\"parameters\":{\"approvalType\":\"Basic\",\"WebhookApprovalCreationInput/title\":\"@concat('Aprovar Plano de Execucao | CORP ',outputs('cmp_Numerodesk'))\\r\\n\",\"WebhookApprovalCreationInput/assignedTo\":\"notificacoes@empresa.com.br\",\"WebhookApprovalCreationInput/details\":\"Nº CORP: @{outputs('cmp_Numerodesk')}\\nUnidade: @{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/unidade/value']}\\nServiço: @{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/descricao_servico/value']}\\nEmpresa: @{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/empresa_executante/value']}\\nParecer da análise de IA: @{variables('varTextoParecer')}\",\"WebhookApprovalCreationInput/itemLink\":\"@triggerBody()?['{Link}']\",\"WebhookApprovalCreationInput/itemLinkDescription\":\"Template Padrão\",\"WebhookApprovalCreationInput/enableNotifications\":true,\"WebhookApprovalCreationInput/enableReassignment\":true},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_approvals\",\"operationId\":\"StartAndWaitForAnApproval\",\"connectionName\":\"shared_approvals\"}}}"
+    },
+    {
+      "node_id": "Cond_Aprovado",
+      "parent_scope_id": "_Cond_Parecer_Pronto",
+      "node_kind": "condition",
+      "title": "Cond Aprovado",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Aprovado (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('Aprovacao_Gestor_Plano')?['body/outcome']\",\"Approve\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Buscar_Servico_Existente\",\"Cond_Novo_Servico\"]},\"runAfter\":{\"Aprovacao_Gestor_Plano\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar\",\"For_each\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('Aprovacao_Gestor_Plano')?['body/outcome']\",\"Approve\"]}]},\"metadata\":{\"operationMetadataId\":\"b2cfd67f-5b2d-4313-8d14-8aa98caa275a\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Buscar_Servico_Existente",
+      "parent_scope_id": "Cond_Aprovado",
+      "node_kind": "action",
+      "title": "Buscar Servico Existente",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Buscar Servico Existente (shared_sharepointonline::GetItems) | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a | OData Filter: @concat('field_1 eq ''',replace(trim(string(outputs('cmp_Numerodesk'))),'''',''''''),'''')\r\n",
+      "wdl_fragment_json": "{\"metadata\":{\"operationMetadataId\":\"1f41180c-fac1-4864-bed6-885f1a1b194d\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\",\"$filter\":\"@concat('field_1 eq ''',replace(trim(string(outputs('cmp_Numerodesk'))),'''',''''''),'''')\\r\\n\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Cond_Novo_Servico",
+      "parent_scope_id": "Cond_Aprovado",
+      "node_kind": "condition",
+      "title": "Cond Novo Servico",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Novo Servico (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@length(body('Buscar_Servico_Existente')?['value'])\\r\\n\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Servico_desk\",\"Entregar_Plano_Para_Entrada\",\"For_each_1\"]},\"runAfter\":{\"Buscar_Servico_Existente\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@length(body('Buscar_Servico_Existente')?['value'])\\r\\n\",0]}]},\"metadata\":{\"operationMetadataId\":\"c8a91f87-2a54-443c-80f6-d9f96d128e2c\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Servico_desk",
+      "parent_scope_id": "Cond_Novo_Servico",
+      "node_kind": "agent_node",
+      "title": "Criar Servico CORP",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[AGENT_NODE] Criar Servico CORP (shared_sharepointonline::PostItem) | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a",
+      "wdl_fragment_json": "{\"metadata\":{\"operationMetadataId\":\"671518ab-8e7a-404d-8a49-375df940fcd4\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\",\"item/Title\":\"@outputs('cmp_Numerodesk')\",\"item/field_1\":\"@outputs('cmp_Numerodesk')\",\"item/field_2\":\"@outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/unidade/value']\",\"item/field_3\":\"@outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/descricao_servico/value']\",\"item/field_4\":\"@outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/empresa_executante/value']\",\"item/field_8\":[{\"Claims\":\"notificacoes@empresa.com.br\"}],\"item/field_9\":\"@utcNow()\",\"item/field_12\":0,\"item/TipoConfigGatilho/Value\":\"Manual\",\"item/TarefasGeradas\":0,\"item/TarefasConcluidas\":0},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"PostItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Entregar_Plano_Para_Entrada",
+      "parent_scope_id": "Cond_Novo_Servico",
+      "node_kind": "action",
+      "title": "Entregar Plano Para Entrada",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CreateFile",
+      "summary": "[ACTION] Entregar Plano Para Entrada (shared_sharepointonline::CreateFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Servico_desk\":[\"Succeeded\"]},\"metadata\":{\"operationMetadataId\":\"4068a9f8-425c-4de2-aa61-c2ac0e4e82e4\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"folderPath\":\"/Service_Desk_Items/Entrada\",\"name\":\"@triggerBody()?['{FilenameWithExtension}']\",\"body\":\"@body('Obter_Conteudo_Plano')\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"CreateFile\",\"connectionName\":\"shared_sharepointonline\"}},\"runtimeConfiguration\":{\"contentTransfer\":{\"transferMode\":\"Chunked\"}}}"
+    },
+    {
+      "node_id": "For_each_1",
+      "parent_scope_id": "Cond_Novo_Servico",
+      "node_kind": "loop",
+      "title": "For each 1",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] For each 1 (builtin_foreach::Foreach) | Iterates over: @outputs('Aprovacao_Gestor_Plano')?['body/responses']",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('Aprovacao_Gestor_Plano')?['body/responses']\",\"actions\":{\"_nested_action_keys\":[\"Avisar_Plano_Aprovado\",\"Redigir_aprovado\"]},\"runAfter\":{\"Entregar_Plano_Para_Entrada\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Avisar_Plano_Aprovado",
+      "parent_scope_id": "For_each_1",
+      "node_kind": "action",
+      "title": "Avisar Plano Aprovado",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Avisar Plano Aprovado (shared_office365::SendEmailV2) | Subject: @concat('Plano aprovado e serviço criado | CORP ',outputs('cmp_Numerodesk'))",
+      "wdl_fragment_json": "{\"runAfter\":{\"Redigir_aprovado\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"emailMessage/To\":\"notificacoes@empresa.com.br\",\"emailMessage/Subject\":\"@concat('Plano aprovado e serviço criado | CORP ',outputs('cmp_Numerodesk'))\",\"emailMessage/Body\":\"<p class=\\\"editor-paragraph\\\">@{outputs('Redigir_aprovado')}</p>\",\"emailMessage/Importance\":\"High\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"operationId\":\"SendEmailV2\",\"connectionName\":\"shared_office365\"}}}"
+    },
+    {
+      "node_id": "Redigir_aprovado",
+      "parent_scope_id": "For_each_1",
+      "node_kind": "agent_node",
+      "title": "Redigir aprovado",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Redigir aprovado (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"<div style=\\\"font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; color: #333333; max-width: 600px;\\\">\\n\\n  <h3 style=\\\"color: #005A34; margin: 0 0 16px 0; font-size: 18px;\\\">\\n    Aprovação do Plano de Execução\\n  </h3>\\n\\n  <!-- Status de Aprovação -->\\n  <div style=\\\"background-color: #E8F5E9; padding: 12px; border-left: 4px solid #005A34; margin-bottom: 16px; border-radius: 2px;\\\">\\n    <strong style=\\\"color: #005A34;\\\">Status:</strong> \\n    @{outputs('Aprovacao_Gestor_Plano')?['body/outcome']}\\n  </div>\\n\\n  <!-- Detalhes do Documento em Tabela -->\\n  <table style=\\\"width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px;\\\">\\n    <tr>\\n      <td style=\\\"padding: 6px 0; width: 170px; color: #555555;\\\"><strong>Nº CORP:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/numero_desk/value']}</td>\\n    </tr>\\n    <tr>\\n      <td style=\\\"padding: 6px 0; color: #555555;\\\"><strong>Unidade:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/unidade/value']}</td>\\n    </tr>\\n    <tr>\\n      <td style=\\\"padding: 6px 0; color: #555555;\\\"><strong>Descrição do serviço:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/descricao_servico/value']}</td>\\n    </tr>\\n    <tr>\\n      <td style=\\\"padding: 6px 0; color: #555555;\\\"><strong>Empresa executante:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/empresa_executante/value']}</td>\\n    </tr>\\n  </table>\\n\\n  <!-- Comentário do Aprovador -->\\n  <div style=\\\"background-color: #F4FBF7; padding: 12px; border-left: 4px solid #005A34; margin-top: 16px; border-radius: 2px;\\\">\\n    <strong style=\\\"color: #005A34; display: block; margin-bottom: 6px;\\\">Comentário do aprovador:</strong>\\n    <div style=\\\"white-space: pre-wrap; color: #333333;\\\">@{items('For_each_1')?['comments']}</div>\\n  </div>\\n\\n</div>\"}"
+    },
+    {
+      "node_id": "Terminar",
+      "parent_scope_id": "Cond_Aprovado",
+      "node_kind": "action",
+      "title": "Terminar",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"runAfter\":{\"For_each\":[\"Succeeded\"]},\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Cancelled\"}}"
+    },
+    {
+      "node_id": "For_each",
+      "parent_scope_id": "Cond_Aprovado",
+      "node_kind": "loop",
+      "title": "For each",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] For each (builtin_foreach::Foreach) | Iterates over: @outputs('Aprovacao_Gestor_Plano')?['body/responses']",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('Aprovacao_Gestor_Plano')?['body/responses']\",\"actions\":{\"_nested_action_keys\":[\"Avisar_Plano_Rejeitado\",\"Redigir_rejeitado\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Avisar_Plano_Rejeitado",
+      "parent_scope_id": "For_each",
+      "node_kind": "action",
+      "title": "Avisar Plano Rejeitado",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Avisar Plano Rejeitado (shared_office365::SendEmailV2) | Subject: @concat('Plano rejeitado | CORP ',outputs('cmp_Numerodesk'))",
+      "wdl_fragment_json": "{\"runAfter\":{\"Redigir_rejeitado\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"emailMessage/To\":\"notificacoes@empresa.com.br\",\"emailMessage/Subject\":\"@concat('Plano rejeitado | CORP ',outputs('cmp_Numerodesk'))\",\"emailMessage/Body\":\"@outputs('Redigir_rejeitado')\",\"emailMessage/Importance\":\"High\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"operationId\":\"SendEmailV2\",\"connectionName\":\"shared_office365\"}}}"
+    },
+    {
+      "node_id": "Redigir_rejeitado",
+      "parent_scope_id": "For_each",
+      "node_kind": "agent_node",
+      "title": "Redigir rejeitado",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Redigir rejeitado (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"<div style=\\\"font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; color: #333333; max-width: 600px;\\\">\\n\\n  <h3 style=\\\"color: #C62828; margin: 0 0 16px 0; font-size: 18px;\\\">\\n    Plano de Execução Rejeitado\\n  </h3>\\n\\n  <div style=\\\"background-color: #FDECEC; padding: 12px; border-left: 4px solid #C62828; margin-bottom: 16px; border-radius: 2px;\\\">\\n    <strong style=\\\"color: #C62828;\\\">Status:</strong> \\n    @{outputs('Aprovacao_Gestor_Plano')?['body/outcome']}\\n  </div>\\n\\n  <table style=\\\"width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px;\\\">\\n    <tr>\\n      <td style=\\\"padding: 6px 0; width: 170px; color: #555555;\\\"><strong>Nº CORP:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/numero_desk/value']}</td>\\n    </tr>\\n    <tr>\\n      <td style=\\\"padding: 6px 0; color: #555555;\\\"><strong>Unidade:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/unidade/value']}</td>\\n    </tr>\\n    <tr>\\n      <td style=\\\"padding: 6px 0; color: #555555;\\\"><strong>Descrição do serviço:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/descricao_servico/value']}</td>\\n    </tr>\\n    <tr>\\n      <td style=\\\"padding: 6px 0; color: #555555;\\\"><strong>Empresa executante:</strong></td>\\n      <td style=\\\"padding: 6px 0; color: #222222;\\\">@{outputs('Processar_documentos')?['body/responsev2/predictionOutput/labels/empresa_executante/value']}</td>\\n    </tr>\\n  </table>\\n\\n  <div style=\\\"background-color: #FFF4F4; padding: 12px; border-left: 4px solid #C62828; margin-bottom: 16px; border-radius: 2px;\\\">\\n    <strong style=\\\"color: #C62828; display: block; margin-bottom: 6px;\\\">Motivo da rejeição / Comentário do aprovador:</strong>\\n    <div style=\\\"white-space: pre-wrap; color: #333333;\\\">@{items('For_each')?['comments']}</div>\\n  </div>\\n\\n  <p style=\\\"margin-top: 16px; color: #777777; font-size: 13px;\\\">\\n    O plano deverá ser revisado considerando o comentário acima antes de uma nova submissão para aprovação.\\n  </p>\\n\\n</div>\"}"
+    },
+    {
+      "node_id": "Duplicidade_do_parecer",
+      "parent_scope_id": "_Cond_Parecer_Pronto",
+      "node_kind": "action",
+      "title": "Duplicidade do parecer",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Duplicidade do parecer (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"message\":\"ChaveArquivo vazia: não consultar a lista nem iniciar Aprovacao Gestor Plano.\\n\"}}}"
+    },
+    {
+      "node_id": "Terminar_1",
+      "parent_scope_id": "_Cond_Chave_Preenchida_",
+      "node_kind": "action",
+      "title": "Terminar 1",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar 1 (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Cancelled\"}}"
+    },
+    {
+      "node_id": "Inicializar_varEstadoParecer",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar varEstadoParecer",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar varEstadoParecer (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varEstadoParecer\",\"type\":\"string\",\"value\":\"Aguardando\"}]}}"
+    },
+    {
+      "node_id": "Inicializar_varTextoParecer",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar varTextoParecer",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar varTextoParecer (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_varEstadoParecer\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varTextoParecer\",\"type\":\"string\"}]}}"
+    },
+    {
+      "node_id": "var_erro_parecer",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "var erro parecer",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] var erro parecer (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_varTextoParecer\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varErroParecer\",\"type\":\"string\"}]}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_var_erro_parecer_to_Cond_PDF_Princomitel",
+      "source_node_id": "var_erro_parecer",
+      "target_node_id": "Cond_PDF_Princomitel",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Cond_PDF_Princomitel_to_Obter_Conteudo_Plano",
+      "source_node_id": "Cond_PDF_Princomitel",
+      "target_node_id": "Obter_Conteudo_Plano",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_3_Obter_Conteudo_Plano_to_Processar_documentos",
+      "source_node_id": "Obter_Conteudo_Plano",
+      "target_node_id": "Processar_documentos",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Processar_documentos_to_cmp_Numerodesk",
+      "source_node_id": "Processar_documentos",
+      "target_node_id": "cmp_Numerodesk",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_cmp_Numerodesk_to_cmp_AnexoIA",
+      "source_node_id": "cmp_Numerodesk",
+      "target_node_id": "cmp_AnexoIA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_cmp_AnexoIA_to_Cond_Plano_Valido",
+      "source_node_id": "cmp_AnexoIA",
+      "target_node_id": "Cond_Plano_Valido",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Cond_Plano_Valido_to_cmp_ChaveArquivo",
+      "source_node_id": "Cond_Plano_Valido",
+      "target_node_id": "cmp_ChaveArquivo",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_cmp_ChaveArquivo_to__Cond_Chave_Preenchida_",
+      "source_node_id": "cmp_ChaveArquivo",
+      "target_node_id": "_Cond_Chave_Preenchida_",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9__Cond_Chave_Preenchida__to_Fazer_at__Aguardar_Parecer_IA",
+      "source_node_id": "_Cond_Chave_Preenchida_",
+      "target_node_id": "Fazer_até_Aguardar_Parecer_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Fazer_at__Aguardar_Parecer_IA_to_Buscar_Parecer_IA",
+      "source_node_id": "Fazer_até_Aguardar_Parecer_IA",
+      "target_node_id": "Buscar_Parecer_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_11_Buscar_Parecer_IA_to_cmp_QtdParecer",
+      "source_node_id": "Buscar_Parecer_IA",
+      "target_node_id": "cmp_QtdParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_cmp_QtdParecer_to_Cond_Um_Parecer",
+      "source_node_id": "cmp_QtdParecer",
+      "target_node_id": "Cond_Um_Parecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Cond_Um_Parecer_to_cmp_ItemParecer",
+      "source_node_id": "Cond_Um_Parecer",
+      "target_node_id": "cmp_ItemParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_cmp_StatusParecer__to_Cond_Status_Concluido",
+      "source_node_id": "cmp_StatusParecer_",
+      "target_node_id": "Cond_Status_Concluido",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_Cond_Status_Concluido_to_Cond_Parecer_Preenchido",
+      "source_node_id": "Cond_Status_Concluido",
+      "target_node_id": "Cond_Parecer_Preenchido",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_Cond_Parecer_Preenchido_to_varTextoParecer",
+      "source_node_id": "Cond_Parecer_Preenchido",
+      "target_node_id": "varTextoParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_17_varTextoParecer_to_varEstadoParecer",
+      "source_node_id": "varTextoParecer",
+      "target_node_id": "varEstadoParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_18_Cond_Parecer_Preenchido_to_estado_parecer_aguardando",
+      "source_node_id": "Cond_Parecer_Preenchido",
+      "target_node_id": "estado_parecer_aguardando",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_19_Cond_Status_Concluido_to_Cond_Status_Falha",
+      "source_node_id": "Cond_Status_Concluido",
+      "target_node_id": "Cond_Status_Falha",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_20_Cond_Status_Falha_to_varErroParecer",
+      "source_node_id": "Cond_Status_Falha",
+      "target_node_id": "varErroParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_21_varErroParecer_to_estado_parecer_erro",
+      "source_node_id": "varErroParecer",
+      "target_node_id": "estado_parecer_erro",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_cmp_ItemParecer_to_cmp_StatusParecer_",
+      "source_node_id": "cmp_ItemParecer",
+      "target_node_id": "cmp_StatusParecer_",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Cond_Um_Parecer_to_Cond_Nenhum_Parecer",
+      "source_node_id": "Cond_Um_Parecer",
+      "target_node_id": "Cond_Nenhum_Parecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_24_Cond_Nenhum_Parecer_to_ChaveArquivo_duplicada",
+      "source_node_id": "Cond_Nenhum_Parecer",
+      "target_node_id": "ChaveArquivo_duplicada",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_25_ChaveArquivo_duplicada_to_Erro_consulta2",
+      "source_node_id": "ChaveArquivo_duplicada",
+      "target_node_id": "Erro_consulta2",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_26_Cond_Um_Parecer_to_Cond_Ainda_Aguardando",
+      "source_node_id": "Cond_Um_Parecer",
+      "target_node_id": "Cond_Ainda_Aguardando",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_27_Cond_Ainda_Aguardando_to_Atraso_at_",
+      "source_node_id": "Cond_Ainda_Aguardando",
+      "target_node_id": "Atraso_até",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_Fazer_at__Aguardar_Parecer_IA_to__Cond_Parecer_Pronto",
+      "source_node_id": "Fazer_até_Aguardar_Parecer_IA",
+      "target_node_id": "_Cond_Parecer_Pronto",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_29__Cond_Parecer_Pronto_to_Aprovacao_Gestor_Plano",
+      "source_node_id": "_Cond_Parecer_Pronto",
+      "target_node_id": "Aprovacao_Gestor_Plano",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_30_Aprovacao_Gestor_Plano_to_Cond_Aprovado",
+      "source_node_id": "Aprovacao_Gestor_Plano",
+      "target_node_id": "Cond_Aprovado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_31_Cond_Aprovado_to_Buscar_Servico_Existente",
+      "source_node_id": "Cond_Aprovado",
+      "target_node_id": "Buscar_Servico_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_32_Buscar_Servico_Existente_to_Cond_Novo_Servico",
+      "source_node_id": "Buscar_Servico_Existente",
+      "target_node_id": "Cond_Novo_Servico",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_33_Cond_Novo_Servico_to_Criar_Servico_desk",
+      "source_node_id": "Cond_Novo_Servico",
+      "target_node_id": "Criar_Servico_desk",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_34_Criar_Servico_desk_to_Entregar_Plano_Para_Entrada",
+      "source_node_id": "Criar_Servico_desk",
+      "target_node_id": "Entregar_Plano_Para_Entrada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_35_Entregar_Plano_Para_Entrada_to_For_each_1",
+      "source_node_id": "Entregar_Plano_Para_Entrada",
+      "target_node_id": "For_each_1",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_36_Redigir_aprovado_to_Avisar_Plano_Aprovado",
+      "source_node_id": "Redigir_aprovado",
+      "target_node_id": "Avisar_Plano_Aprovado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_37_For_each_1_to_Redigir_aprovado",
+      "source_node_id": "For_each_1",
+      "target_node_id": "Redigir_aprovado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_38_For_each_to_Terminar",
+      "source_node_id": "For_each",
+      "target_node_id": "Terminar",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_39_Cond_Aprovado_to_For_each",
+      "source_node_id": "Cond_Aprovado",
+      "target_node_id": "For_each",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_40_Redigir_rejeitado_to_Avisar_Plano_Rejeitado",
+      "source_node_id": "Redigir_rejeitado",
+      "target_node_id": "Avisar_Plano_Rejeitado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_41_For_each_to_Redigir_rejeitado",
+      "source_node_id": "For_each",
+      "target_node_id": "Redigir_rejeitado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_42__Cond_Parecer_Pronto_to_Duplicidade_do_parecer",
+      "source_node_id": "_Cond_Parecer_Pronto",
+      "target_node_id": "Duplicidade_do_parecer",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_43__Cond_Chave_Preenchida__to_Terminar_1",
+      "source_node_id": "_Cond_Chave_Preenchida_",
+      "target_node_id": "Terminar_1",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_44_Arquivo_Plano__to_Inicializar_varEstadoParecer",
+      "source_node_id": "Arquivo_Plano_",
+      "target_node_id": "Inicializar_varEstadoParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_45_Inicializar_varEstadoParecer_to_Inicializar_varTextoParecer",
+      "source_node_id": "Inicializar_varEstadoParecer",
+      "target_node_id": "Inicializar_varTextoParecer",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_46_Inicializar_varTextoParecer_to_var_erro_parecer",
+      "source_node_id": "Inicializar_varTextoParecer",
+      "target_node_id": "var_erro_parecer",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

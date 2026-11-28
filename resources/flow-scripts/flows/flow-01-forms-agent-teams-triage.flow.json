@@ -1,0 +1,563 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000001",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-01-forms-agent-teams-triage",
+  "display_name": "Triagem de Formulários via Agente IA e Tratativa no Teams",
+  "state": "Started",
+  "category": "teams",
+  "complexity_tier": "large",
+  "node_count": 32,
+  "edge_count": 31,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_microsoftforms",
+    "shared_planner",
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-28T16:30:21Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-01-forms-agent-teams-triage.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Quando_uma_nova_resposta_e_enviada([\"Quando uma nova resposta e enviada (trigger)\"])\n  N_Compor_Config_Fluxo_Forms[\"Compor Config Fluxo Forms (action)\"]\n  N_Obter_Detalhes_Resposta_Forms[\"Obter Detalhes Resposta Forms (action)\"]\n  N_Compor_Matriz_31_Itens_Anexo_C[\"Compor Matriz 31 Itens Template Padrão (action)\"]\n  N_Filtrar_Itens_NC[\"Filtrar Itens NC (action)\"]\n  N_Filtrar_Itens_Bloqueantes_NC[\"Filtrar Itens Bloqueantes NC (action)\"]\n  N_Selecionar_Nomes_Itens_NC[\"Selecionar Nomes Itens NC (action)\"]\n  N_Compor_Cabecalho_Forms[\"Compor Cabecalho Forms (action)\"]\n  N_Invocar_Agente_Concierge_Triagem_Forms[[\"Invocar Agente Concierge Triagem Forms (agent_node)\"]]\n  N_Sanitizar_Parecer_Triagem_Forms[\"Sanitizar Parecer Triagem Forms (action)\"]\n  N_Gravar_Checklist_equipamento_SharePoint[\"Gravar Checklist operacional SharePoint (action)\"]\n  N_Notificar_Recibo_Operador_Teams[\"Notificar Recibo Operador Teams (action)\"]\n  N_Cond_Possui_Nao_Conformidade{\"Cond Possui Nao Conformidade (condition)\"}\n  N_Cond_Possui_Bloqueio_Imediato{\"Cond Possui Bloqueio Imediato (condition)\"}\n  N_Enviar_Alerta_Bloqueio_Imediato_Teams[\"Enviar Alerta Bloqueio Imediato Teams (action)\"]\n  N_Aplicar_a_cada_Item_NC[\"Aplicar a cada Item NC (loop)\"]\n  N_Invocar_Agente_Desvios_Manutencao[[\"Invocar Agente Desvios Manutencao (agent_node)\"]]\n  N_Sanitizar_Parecer_Manutencao_IA[[\"Sanitizar Parecer Manutencao IA (agent_node)\"]]\n  N_Espelhar_NC_Compliance_Matrix[\"Espelhar NC Plano Acao Compliance (action)\"]\n  N_Criar_Plano_Acao_equipamento_Item_NC[\"Criar Plano Acao operacional Item NC (action)\"]\n  N_Enviar_Card_Tratativa_Manutencao_Teams[\"Enviar Card Tratativa Manutencao Teams (action)\"]\n  N_Cond_Concluiu_E_Liberou_Maquina{\"Cond Concluiu E Liberou Maquina (condition)\"}\n  N_Atualizar_Plano_Concluido_SharePoint[\"Atualizar Plano Concluido SharePoint (action)\"]\n  N_Notificar_Maquina_Liberada_Teams[\"Notificar Maquina Liberada Teams (action)\"]\n  N_Compor_Item_Conclusao_Plano[\"Compor Item Conclusao Plano (action)\"]\n  N_Compor_Item_Manter_Bloqueada_Plano[\"Compor Item Manter Bloqueada Plano (action)\"]\n  N_Atualizar_Plano_Manter_Bloqueada_SharePoint[\"Atualizar Plano Manter Bloqueada SharePoint (action)\"]\n  N_Criar_Tarefa_Manutencao_Planner[\"Criar Tarefa Manutencao Planner (action)\"]\n  N_Atualizar_Detalhes_Tarefa_Manutencao_Planner[\"Atualizar Detalhes Tarefa Manutencao Planner (action)\"]\n  N_Compor_Item_Espelho_SST[\"Compor Item Espelho Compliance (action)\"]\n  N_Compor_Item_Plano_equipamento[\"Compor Item Plano operacional (action)\"]\n  N_Compor_Item_Checklist_SharePoint[\"Compor Item Checklist SharePoint (action)\"]\n  N_Quando_uma_nova_resposta_e_enviada --> N_Compor_Config_Fluxo_Forms\n  N_Compor_Config_Fluxo_Forms --> N_Obter_Detalhes_Resposta_Forms\n  N_Obter_Detalhes_Resposta_Forms --> N_Compor_Matriz_31_Itens_Anexo_C\n  N_Compor_Matriz_31_Itens_Anexo_C --> N_Filtrar_Itens_NC\n  N_Filtrar_Itens_NC --> N_Filtrar_Itens_Bloqueantes_NC\n  N_Filtrar_Itens_Bloqueantes_NC --> N_Selecionar_Nomes_Itens_NC\n  N_Selecionar_Nomes_Itens_NC --> N_Compor_Cabecalho_Forms\n  N_Compor_Cabecalho_Forms --> N_Invocar_Agente_Concierge_Triagem_Forms\n  N_Invocar_Agente_Concierge_Triagem_Forms -->|\"Succeeded,Failed,TimedOut\"| N_Sanitizar_Parecer_Triagem_Forms\n  N_Compor_Item_Checklist_SharePoint --> N_Gravar_Checklist_equipamento_SharePoint\n  N_Gravar_Checklist_equipamento_SharePoint --> N_Notificar_Recibo_Operador_Teams\n  N_Notificar_Recibo_Operador_Teams -->|\"Succeeded,Failed,TimedOut\"| N_Cond_Possui_Nao_Conformidade\n  N_Cond_Possui_Nao_Conformidade -->|\"true\"| N_Cond_Possui_Bloqueio_Imediato\n  N_Cond_Possui_Bloqueio_Imediato -->|\"true\"| N_Enviar_Alerta_Bloqueio_Imediato_Teams\n  N_Cond_Possui_Bloqueio_Imediato -->|\"true\"| N_Aplicar_a_cada_Item_NC\n  N_Aplicar_a_cada_Item_NC -->|\"loop_body\"| N_Invocar_Agente_Desvios_Manutencao\n  N_Invocar_Agente_Desvios_Manutencao -->|\"loop_body\"| N_Sanitizar_Parecer_Manutencao_IA\n  N_Compor_Item_Espelho_SST -->|\"loop_body\"| N_Espelhar_NC_Compliance_Matrix\n  N_Compor_Item_Plano_equipamento -->|\"loop_body\"| N_Criar_Plano_Acao_equipamento_Item_NC\n  N_Criar_Plano_Acao_equipamento_Item_NC -->|\"loop_body\"| N_Enviar_Card_Tratativa_Manutencao_Teams\n  N_Enviar_Card_Tratativa_Manutencao_Teams -->|\"loop_body\"| N_Cond_Concluiu_E_Liberou_Maquina\n  N_Compor_Item_Conclusao_Plano -->|\"true\"| N_Atualizar_Plano_Concluido_SharePoint\n  N_Atualizar_Plano_Concluido_SharePoint -->|\"true\"| N_Notificar_Maquina_Liberada_Teams\n  N_Cond_Concluiu_E_Liberou_Maquina -->|\"true\"| N_Compor_Item_Conclusao_Plano\n  N_Cond_Concluiu_E_Liberou_Maquina -->|\"false\"| N_Compor_Item_Manter_Bloqueada_Plano\n  N_Compor_Item_Manter_Bloqueada_Plano -->|\"false\"| N_Atualizar_Plano_Manter_Bloqueada_SharePoint\n  N_Atualizar_Plano_Manter_Bloqueada_SharePoint -->|\"false\"| N_Criar_Tarefa_Manutencao_Planner\n  N_Criar_Tarefa_Manutencao_Planner -->|\"false\"| N_Atualizar_Detalhes_Tarefa_Manutencao_Planner\n  N_Sanitizar_Parecer_Manutencao_IA -->|\"loop_body\"| N_Compor_Item_Espelho_SST\n  N_Espelhar_NC_Compliance_Matrix -->|\"loop_body\"| N_Compor_Item_Plano_equipamento\n  N_Sanitizar_Parecer_Triagem_Forms --> N_Compor_Item_Checklist_SharePoint",
+  "nodes": [
+    {
+      "node_id": "Quando_uma_nova_resposta_e_enviada",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Quando uma nova resposta e enviada",
+      "connector_id": "shared_microsoftforms",
+      "operation_id": "CreateFormWebhook",
+      "summary": "[TRIGGER] Quando uma nova resposta e enviada (shared_microsoftforms::CreateFormWebhook)",
+      "wdl_fragment_json": "{\"splitOn\":\"@triggerOutputs()?['body/value']\",\"type\":\"OpenApiConnectionWebhook\",\"inputs\":{\"parameters\":{\"form_id\":\"FORM_TEMPLATE_ID_PLACEHOLDER\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_microsoftforms\",\"operationId\":\"CreateFormWebhook\",\"connectionName\":\"shared_microsoftforms\"}}}"
+    },
+    {
+      "node_id": "Compor_Config_Fluxo_Forms",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Fluxo Forms",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Fluxo Forms (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"FormId\":\"FORM_TEMPLATE_ID_PLACEHOLDER\",\"ModoPiloto\":true,\"EmailPiloto\":\"notificacoes@empresa.com.br\",\"EmailManutencaoSST\":\"notificacoes@empresa.com.br\",\"GrupoOperadoresEmail\":\"notificacoes@empresa.com.br\",\"EmailResponsavelManutencaoPlanner\":\"notificacoes@empresa.com.br\",\"PlannerGroupId\":\"4d74af3f-f87c-4ccd-8e2a-860afcf0a98f\",\"PlannerPlanId\":\"db-ARPGbu0Wuq3_Z_1P7n2QAA_LJ\",\"PlannerBucketId\":\"GhJZ6U1Pgk-_XMJlOIezS2QAHGfG\",\"PlannerBucketNome\":\"equipamentoS\"}}"
+    },
+    {
+      "node_id": "Obter_Detalhes_Resposta_Forms",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Detalhes Resposta Forms",
+      "connector_id": "shared_microsoftforms",
+      "operation_id": "GetFormResponseById",
+      "summary": "[ACTION] Obter Detalhes Resposta Forms (shared_microsoftforms::GetFormResponseById)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Fluxo_Forms\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"form_id\":\"@outputs('Compor_Config_Fluxo_Forms')?['FormId']\",\"response_id\":\"@triggerOutputs()?['body/resourceData/responseId']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_microsoftforms\",\"operationId\":\"GetFormResponseById\",\"connectionName\":\"shared_microsoftforms\"}}}"
+    },
+    {
+      "node_id": "Compor_Matriz_31_Itens_Anexo_C",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Matriz 31 Itens Template Padrão",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Matriz 31 Itens Template Padrão (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Detalhes_Resposta_Forms\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":[{\"Codigo\":\"Q01_FreiosDianteiro\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 01. Freios Dianteiro\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['ra93233c9e2734ba1b50819e31409cbcb'], 'Conforme')\"},{\"Codigo\":\"Q02_Retrovisor\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 02. Retrovisor\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r08e94e04c1e74b8e8d475f2e410478d7'], 'Conforme')\"},{\"Codigo\":\"Q03_AlarmeRe\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 03. Alarme de Ré\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r69e89c1745a1460b808a9a4f09ba0459'], 'Conforme')\"},{\"Codigo\":\"Q04_Buzina\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 04. Buzina\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['reee3d78ca4d84d6886c9ce63aab2bd48'], 'Conforme')\"},{\"Codigo\":\"Q05_Comandos\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 05. Comandos\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rce540aa2dd3f4a98950da893f7f2aed3'], 'Conforme')\"},{\"Codigo\":\"Q06_PneusConservacao\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 06. Pneus / Conservação\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r1ea51fd070214c15ab960ced3205473e'], 'Conforme')\"},{\"Codigo\":\"Q07_CintoSeguranca\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 07. Cinto de Segurança\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r31704042a890479e9d549b64ebbc9142'], 'Conforme')\"},{\"Codigo\":\"Q08_Extintor\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 08. Extintor\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r56354bef0ee043adb017ea1c0d2d9916'], 'Conforme')\"},{\"Codigo\":\"Q09_FluidoFreio\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 09. Fluido de Freio\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rc5b1f4aaa388443aa76f827fd4b011c6'], 'Conforme')\"},{\"Codigo\":\"Q10_FreiosEstacionamento\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 10. Freios de Estacionamento\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r47d136c45c4348b188d25333f35f05b7'], 'Conforme')\"},{\"Codigo\":\"Q11_Direcao\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 11. Direção\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rc1b8fa4313994745bfd31b026f236334'], 'Conforme')\"},{\"Codigo\":\"Q12_NivelOleoHidraulico\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 12. Nível do Óleo Hidráulico\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r328b406aa89548dba60d006584260a05'], 'Conforme')\"},{\"Codigo\":\"Q13_CorrentesTorresElevacao\",\"Item\":\"[1 - MUITO CRÍTICO / BLOQUEANTE] 13. Correntes / Torres de Elevação\",\"Faixa\":\"1 - Muito Crítico (Imediato)\",\"Bloqueante\":true,\"DiasSLA\":1,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r8e012356c90f4ec8990eaf092c862676'], 'Conforme')\"},{\"Codigo\":\"Q14_AquecimentoMotor\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 14. Aquecimento do Motor\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rd6791a8ac32e4f83a554d2b2719da369'], 'Conforme')\"},{\"Codigo\":\"Q15_SetasAlerta\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 15. Setas / Alerta\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r8bf4fb42999b4c359cb5a16258fb3492'], 'Conforme')\"},{\"Codigo\":\"Q16_VazamentoOleo\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 16. Vazamento de Óleo\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r898a73929f724fc9bdf4b27ca4688c8f'], 'Conforme')\"},{\"Codigo\":\"Q17_LuzRe\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 17. Luz de Ré\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rfa27190b56be4a708b253cd7de6562a3'], 'Conforme')\"},{\"Codigo\":\"Q18_Giroflex\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 18. Giroflex\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r7bbd41b496154c3b967bdcf7e2deab23'], 'Conforme')\"},{\"Codigo\":\"Q19_AguaRadiadorReservatorio\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 19. Água do Radiador / Reservatório\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r04eafcb5ceb248a0ba1f40c6ff5db662'], 'Conforme')\"},{\"Codigo\":\"Q20_GarfosVigas\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 20. Garfos / Vigas\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r2c97218572804e0faab1063d0138d40e'], 'Conforme')\"},{\"Codigo\":\"Q21_FolgaPedais\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 21. Folga dos Pedais\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rc23e90caf786457ab3f3f596c62c5f5b'], 'Conforme')\"},{\"Codigo\":\"Q22_LuzFreios\",\"Item\":\"[2 - CRÍTICO / SLA 7 DIAS] 22. Luz de Freios\",\"Faixa\":\"2 - Crítico (1 Semana)\",\"Bloqueante\":false,\"DiasSLA\":7,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r2f199a4676854b39b93aafd4fbf6406c'], 'Conforme')\"},{\"Codigo\":\"Q23_NivelCombustivel\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 23. Nível de Combustível\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['rc8b80e3355a04f2092118c2e61e7eb32'], 'Conforme')\"},{\"Codigo\":\"Q24_Latarias\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 24. Latarias\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r9531ac03f79747918f18e5ddda721af5'], 'Conforme')\"},{\"Codigo\":\"Q25_PaineisEletricos\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 25. Painéis Elétricos\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r004295aaf29641149dd81626a699f2af'], 'Conforme')\"},{\"Codigo\":\"Q26_VazamentoAgua\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 26. Vazamento de Água\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r90c3eb354d334efe916a32bbce6b217e'], 'Conforme')\"},{\"Codigo\":\"Q27_FiltroAr\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 27. Filtro de Ar\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r2af9be395a0e4f3aa41716b23b0b2ccb'], 'Conforme')\"},{\"Codigo\":\"Q28_Estofamento\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 28. Estofamento\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r66870c1aa4854cb9b43deaf97f67573e'], 'Conforme')\"},{\"Codigo\":\"Q29_RuidosAnormais\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 29. Ruídos Anormais\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r075ffa4d35c441dbb3a04acd734fff0a'], 'Conforme')\"},{\"Codigo\":\"Q30_Vidros\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 30. Vidros\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r7eb77bcdf5464486aace74af68650195'], 'Conforme')\"},{\"Codigo\":\"Q31_HigienizarCabine\",\"Item\":\"[3 - NÃO CRÍTICO / SLA 30 DIAS] 31. Higienizar a Cabine com Álcool em Gel\",\"Faixa\":\"3 - Não Crítico (30 Dias)\",\"Bloqueante\":false,\"DiasSLA\":30,\"Resposta\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r5bdee059f3e6441b9fef61fe51eb0da2'], 'Conforme')\"}]}"
+    },
+    {
+      "node_id": "Filtrar_Itens_NC",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Itens NC",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Itens NC (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Matriz_31_Itens_Anexo_C\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Compor_Matriz_31_Itens_Anexo_C')\",\"where\":\"@equals(item()?['Resposta'], 'Não Conforme')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Itens_Bloqueantes_NC",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Itens Bloqueantes NC",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Itens Bloqueantes NC (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Itens_NC\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Filtrar_Itens_NC')\",\"where\":\"@equals(item()?['Bloqueante'], true)\"}}"
+    },
+    {
+      "node_id": "Selecionar_Nomes_Itens_NC",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Nomes Itens NC",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Nomes Itens NC (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Itens_Bloqueantes_NC\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Itens_NC')\",\"select\":\"@concat(item()?['Codigo'], ' (', item()?['Faixa'], ')')\"}}"
+    },
+    {
+      "node_id": "Compor_Cabecalho_Forms",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Cabecalho Forms",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Cabecalho Forms (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Nomes_Itens_NC\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"TAG\":\"@replace(replace(replace(coalesce(body('Obter_Detalhes_Resposta_Forms')?['rfe25e525c9cb446492c9a54b52ce0be6'], '1 - A975Y07127H'), '\\\"', ''), '\\r', ' '), '\\n', ' ')\",\"Turno\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['r987d158f8a8644e19b0fdb8641026d6c'], 'Dia')\",\"Horimetro\":\"@if(empty(trim(string(coalesce(body('Obter_Detalhes_Resposta_Forms')?['ra0b6dc84929d45abb9223a578bfc8e1f'], '')))), '0', replace(replace(replace(trim(string(body('Obter_Detalhes_Resposta_Forms')?['ra0b6dc84929d45abb9223a578bfc8e1f'])), '\\\"', ''), '\\r', ''), '\\n', ''))\",\"Observacoes\":\"@if(empty(trim(string(coalesce(body('Obter_Detalhes_Resposta_Forms')?['r55dcd07f22ab46928030d469e51502a8'], '')))), 'Sem observacoes adicionais', replace(replace(replace(replace(string(body('Obter_Detalhes_Resposta_Forms')?['r55dcd07f22ab46928030d469e51502a8']), '\\\"', ''''), '\\\\', '/'), '\\r', ' '), '\\n', ' '))\",\"OperadorEmail\":\"@coalesce(body('Obter_Detalhes_Resposta_Forms')?['responder'], 'notificacoes@empresa.com.br')\",\"DataEnvio\":\"@formatDateTime(coalesce(body('Obter_Detalhes_Resposta_Forms')?['submitDate'], utcNow()), 'yyyy-MM-dd')\",\"QtdNC\":\"@length(body('Filtrar_Itens_NC'))\",\"QtdBloqueantesNC\":\"@length(body('Filtrar_Itens_Bloqueantes_NC'))\",\"MaquinaBloqueada\":\"@if(greater(length(body('Filtrar_Itens_Bloqueantes_NC')), 0), 'SIM', 'NAO')\",\"StatusGeral\":\"@if(greater(length(body('Filtrar_Itens_Bloqueantes_NC')), 0), 'Bloqueada - Item Muito Critico NC', if(greater(length(body('Filtrar_Itens_NC')), 0), 'Com Ressalva - Plano de Acao Aberto', 'Liberada - 100% Conforme'))\",\"ResumoItensNC\":\"@if(greater(length(body('Selecionar_Nomes_Itens_NC')), 0), join(body('Selecionar_Nomes_Itens_NC'), '; '), 'Nenhuma nao conformidade')\"}}"
+    },
+    {
+      "node_id": "Invocar_Agente_Concierge_Triagem_Forms",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Concierge Triagem Forms",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Concierge Triagem Forms (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Cabecalho_Forms\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: MODO_TRIAGEM_FORMS\\nequipamento: @{outputs('Compor_Cabecalho_Forms')?['TAG']}\\nOperador: @{outputs('Compor_Cabecalho_Forms')?['OperadorEmail']}\\nTurno: @{outputs('Compor_Cabecalho_Forms')?['Turno']} | Horimetro: @{outputs('Compor_Cabecalho_Forms')?['Horimetro']}\\nStatus Calculado: @{outputs('Compor_Cabecalho_Forms')?['StatusGeral']}\\nMaquina Bloqueada: @{outputs('Compor_Cabecalho_Forms')?['MaquinaBloqueada']}\\nItens Nao Conformes (@{string(outputs('Compor_Cabecalho_Forms')?['QtdNC'])}): @{outputs('Compor_Cabecalho_Forms')?['ResumoItensNC']}\\nObservacoes do Operador: @{outputs('Compor_Cabecalho_Forms')?['Observacoes']}\\n\\nGere um parecer tecnico conciso de validacao do checklist pre-uso NR-11 Template Padrão (maximo 320 caracteres, em texto corrido sem quebras de linha e sem aspas duplas).\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Parecer_Triagem_Forms",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Sanitizar Parecer Triagem Forms",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Sanitizar Parecer Triagem Forms (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invocar_Agente_Concierge_Triagem_Forms\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(replace(coalesce(actions('Invocar_Agente_Concierge_Triagem_Forms')?['outputs']?['body']?['result'], actions('Invocar_Agente_Concierge_Triagem_Forms')?['outputs']?['body']?['message'], 'Checklist Pre-Uso NR-11 (Template Padrão) processado e validado com sucesso pelo Agente Concierge operacional.'), '\\\"', ''), '\\\\', '/'), '\\r', ' '), '\\n', ' '), '```', ''), '  ', ' ')\"}"
+    },
+    {
+      "node_id": "Gravar_Checklist_equipamento_SharePoint",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Gravar Checklist operacional SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Gravar Checklist operacional SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Checklist_SharePoint\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'32e2e372-46e5-4251-ad93-6fdf7622c5ac')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Item_Checklist_SharePoint'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Notificar_Recibo_Operador_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Notificar Recibo Operador Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Notificar Recibo Operador Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Gravar_Checklist_equipamento_SharePoint\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@if(outputs('Compor_Config_Fluxo_Forms')?['ModoPiloto'], outputs('Compor_Config_Fluxo_Forms')?['EmailPiloto'], outputs('Compor_Cabecalho_Forms')?['OperadorEmail'])\",\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udccb Checklist Pr\\\\u00e9-Uso (Microsoft Forms) Processado pelo Agente IA \\\\u2014 operacional\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"operacional (TAG):\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['TAG']}\\\"}, {\\\"title\\\": \\\"Operador:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['OperadorEmail']}\\\"}, {\\\"title\\\": \\\"Turno / Hor\\\\u00edmetro:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['Turno']} | @{outputs('Compor_Cabecalho_Forms')?['Horimetro']} h\\\"}, {\\\"title\\\": \\\"Status Operacional:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['StatusGeral']}\\\"}, {\\\"title\\\": \\\"M\\\\u00e1quina Bloqueada?:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['MaquinaBloqueada']}\\\"}, {\\\"title\\\": \\\"N\\\\u00e3o Conformidades:\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Cabecalho_Forms')?['QtdNC'])} / 31 itens\\\"}, {\\\"title\\\": \\\"Observa\\\\u00e7\\\\u00f5es:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['Observacoes']}\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"style\\\": \\\"emphasis\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83e\\\\udd16 **Parecer T\\\\u00e9cnico do Agente Concierge (`new_EnterpriseCopilotAgent`):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Sanitizar_Parecer_Triagem_Forms')}\\\", \\\"wrap\\\": true}]}]}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Cond_Possui_Nao_Conformidade",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Possui Nao Conformidade",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Possui Nao Conformidade (builtin_if::If) | Condition: {\"greater\":[\"@outputs('Compor_Cabecalho_Forms')?['QtdNC']\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Cond_Possui_Bloqueio_Imediato\",\"Aplicar_a_cada_Item_NC\"]},\"runAfter\":{\"Notificar_Recibo_Operador_Teams\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"greater\":[\"@outputs('Compor_Cabecalho_Forms')?['QtdNC']\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Cond_Possui_Bloqueio_Imediato",
+      "parent_scope_id": "Cond_Possui_Nao_Conformidade",
+      "node_kind": "condition",
+      "title": "Cond Possui Bloqueio Imediato",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Possui Bloqueio Imediato (builtin_if::If) | Condition: {\"greater\":[\"@outputs('Compor_Cabecalho_Forms')?['QtdBloqueantesNC']\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Enviar_Alerta_Bloqueio_Imediato_Teams\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"greater\":[\"@outputs('Compor_Cabecalho_Forms')?['QtdBloqueantesNC']\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Enviar_Alerta_Bloqueio_Imediato_Teams",
+      "parent_scope_id": "Cond_Possui_Bloqueio_Imediato",
+      "node_kind": "action",
+      "title": "Enviar Alerta Bloqueio Imediato Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Enviar Alerta Bloqueio Imediato Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@outputs('Compor_Config_Fluxo_Forms')?['EmailManutencaoSST']\",\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udeab ALERTA DE BLOQUEIO IMEDIATO \\\\u2014 operacional INTERDITADA (NR-11 / Template Padrão)\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Attention\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Foi identificada **N\\\\u00e3o Conformidade em Item MUITO CR\\\\u00cdTICO (Faixa 1 - Bloqueante)** no Checklist Pr\\\\u00e9-Uso submetido via Microsoft Forms. **\\\\u00c9 TERMINANTEMENTE PROIBIDO OPERAR ESTA operacional AT\\\\u00c9 A LIBERA\\\\u00c7\\\\u00c3O FORMAL DA MANUTEN\\\\u00c7\\\\u00c3O / CORP.**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"operacional Interditada:\\\", \\\"value\\\": \\\"\\\\ud83d\\\\udeab @{outputs('Compor_Cabecalho_Forms')?['TAG']}\\\"}, {\\\"title\\\": \\\"Operador Relator:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['OperadorEmail']}\\\"}, {\\\"title\\\": \\\"Hor\\\\u00edmetro:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['Horimetro']} h\\\"}, {\\\"title\\\": \\\"Itens NC Identificados:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['ResumoItensNC']}\\\"}, {\\\"title\\\": \\\"Observa\\\\u00e7\\\\u00e3o do Operador:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['Observacoes']}\\\"}]}]}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Item_NC",
+      "parent_scope_id": "Cond_Possui_Nao_Conformidade",
+      "node_kind": "loop",
+      "title": "Aplicar a cada Item NC",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Item NC (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Itens_NC')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Itens_NC')\",\"actions\":{\"_nested_action_keys\":[\"Invocar_Agente_Desvios_Manutencao\",\"Sanitizar_Parecer_Manutencao_IA\",\"Espelhar_NC_Compliance_Matrix\",\"Criar_Plano_Acao_equipamento_Item_NC\",\"Enviar_Card_Tratativa_Manutencao_Teams\",\"Cond_Concluiu_E_Liberou_Maquina\",\"Compor_Item_Espelho_SST\",\"Compor_Item_Plano_equipamento\"]},\"runAfter\":{\"Cond_Possui_Bloqueio_Imediato\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Invocar_Agente_Desvios_Manutencao",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Desvios Manutencao",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Desvios Manutencao (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: MODO_TRATATIVA_MANUTENCAO\\nequipamento: @{outputs('Compor_Cabecalho_Forms')?['TAG']} (Horimetro: @{outputs('Compor_Cabecalho_Forms')?['Horimetro']} h)\\nItem Nao Conforme: @{items('Aplicar_a_cada_Item_NC')?['Item']}\\nFaixa de Criticidade Template Padrão: @{items('Aplicar_a_cada_Item_NC')?['Faixa']}\\nBloqueia Equipamento: @{string(items('Aplicar_a_cada_Item_NC')?['Bloqueante'])}\\nObservacao do Operador: @{outputs('Compor_Cabecalho_Forms')?['Observacoes']}\\n\\nGere um diagnostico tecnico e recomendacao de manutencao corretiva conforme NR-11 e 040.010.060.0757.IT (maximo 320 caracteres, em texto corrido sem quebras de linha e sem aspas duplas).\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Parecer_Manutencao_IA",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "agent_node",
+      "title": "Sanitizar Parecer Manutencao IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Parecer Manutencao IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invocar_Agente_Desvios_Manutencao\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(replace(coalesce(actions('Invocar_Agente_Desvios_Manutencao')?['outputs']?['body']?['result'], actions('Invocar_Agente_Desvios_Manutencao')?['outputs']?['body']?['message'], 'Realizar inspecao imediata e substituicao/reparo do componente nao conforme segundo Template Padrão do padrao 040.010.060.0757.IT antes da liberacao operacional.'), '\\\"', ''), '\\\\', '/'), '\\r', ' '), '\\n', ' '), '```', ''), '  ', ' ')\"}"
+    },
+    {
+      "node_id": "Espelhar_NC_Compliance_Matrix",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "action",
+      "title": "Espelhar NC Plano Acao Compliance",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Espelhar NC Plano Acao Compliance (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Espelho_SST\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'aec8ff88-b661-43b0-9a5b-f0d14ef50b47')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Item_Espelho_SST'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Criar_Plano_Acao_equipamento_Item_NC",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "action",
+      "title": "Criar Plano Acao operacional Item NC",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Criar Plano Acao operacional Item NC (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Plano_equipamento\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'2a6d3ac7-1942-42bc-bc1d-6a073e93d628')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Item_Plano_equipamento'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Enviar_Card_Tratativa_Manutencao_Teams",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "action",
+      "title": "Enviar Card Tratativa Manutencao Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardAndWaitForResponse",
+      "summary": "[ACTION] Enviar Card Tratativa Manutencao Teams (shared_teams::PostCardAndWaitForResponse)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Plano_Acao_equipamento_Item_NC\":[\"Succeeded\"]},\"limit\":{\"timeout\":\"PT72H\"},\"type\":\"OpenApiConnectionWebhook\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/body/recipient/to\":\"@outputs('Compor_Config_Fluxo_Forms')?['EmailManutencaoSST']\",\"body/body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udd27 Ordem de Tratativa de Plano de A\\\\u00e7\\\\u00e3o \\\\u2014 operacional operacional (Zero-Touch SharePoint)\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Warning\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"O **Agente de Gest\\\\u00e3o de Desvios (`new_EnterpriseCopilotAgent`)** abriu automaticamente este Plano de A\\\\u00e7\\\\u00e3o a partir do Microsoft Forms. Realize a tratativa e libere a m\\\\u00e1quina diretamente por este cart\\\\u00e3o:\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"ID do Plano:\\\", \\\"value\\\": \\\"#@{string(coalesce(body('Criar_Plano_Acao_equipamento_Item_NC')?['Id'], body('Criar_Plano_Acao_equipamento_Item_NC')?['ID'], '1'))}\\\"}, {\\\"title\\\": \\\"operacional (TAG):\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['TAG']} (Hor\\\\u00edmetro: @{outputs('Compor_Cabecalho_Forms')?['Horimetro']} h)\\\"}, {\\\"title\\\": \\\"Item N\\\\u00e3o Conforme:\\\", \\\"value\\\": \\\"@{items('Aplicar_a_cada_Item_NC')?['Item']}\\\"}, {\\\"title\\\": \\\"Criticidade / SLA:\\\", \\\"value\\\": \\\"@{items('Aplicar_a_cada_Item_NC')?['Faixa']}\\\"}, {\\\"title\\\": \\\"Bloqueia Equipamento?:\\\", \\\"value\\\": \\\"@{if(items('Aplicar_a_cada_Item_NC')?['Bloqueante'], 'SIM (BLOQUEIO IMEDIATO)', 'N\\\\u00c3O')}\\\"}, {\\\"title\\\": \\\"Relato do Operador:\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['Observacoes']}\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"style\\\": \\\"emphasis\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83e\\\\udd16 **Diagn\\\\u00f3stico e Recomenda\\\\u00e7\\\\u00e3o (`new_EnterpriseCopilotAgent`):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Sanitizar_Parecer_Manutencao_IA')}\\\", \\\"wrap\\\": true}]}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"acao_corretiva_executada\\\", \\\"label\\\": \\\"A\\\\u00e7\\\\u00e3o Corretiva Executada / Pe\\\\u00e7a Substitu\\\\u00edda:\\\", \\\"value\\\": \\\"Item inspecionado, reparado/substitu\\\\u00eddo conforme padr\\\\u00e3o NR-11 (040.010.060.0757.IT) e equipamento testado para retorno seguro \\\\u00e0 opera\\\\u00e7\\\\u00e3o.\\\", \\\"isMultiline\\\": true}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"numero_os_evidencia\\\", \\\"label\\\": \\\"N\\\\u00ba da O.S. / Nota Fiscal / Evid\\\\u00eancia:\\\", \\\"placeholder\\\": \\\"Ex.: OS-operacional-2026 / NF Extintor ABC\\\"}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.Submit\\\", \\\"title\\\": \\\"\\\\u2705 Concluir Reparo e Liberar operacional\\\", \\\"data\\\": {\\\"decisao_manutencao\\\": \\\"CONCLUIR_E_LIBERAR\\\"}}, {\\\"type\\\": \\\"Action.Submit\\\", \\\"title\\\": \\\"\\\\u23f3 Aguardando Pe\\\\u00e7a / Manter Bloqueada\\\", \\\"data\\\": {\\\"decisao_manutencao\\\": \\\"AGUARDANDO_PECA\\\"}}]}\",\"body/body/updateMessage\":\"✅ Tratativa de manutenção registrada no Teams com atualização automática no SharePoint!\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardAndWaitForResponse\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "condition",
+      "title": "Cond Concluiu E Liberou Maquina",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Concluiu E Liberou Maquina (builtin_if::If) | Condition: {\"equals\":[\"@coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['decisao_manutencao'], 'CONCLUIR_E_LIBERA",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Plano_Concluido_SharePoint\",\"Notificar_Maquina_Liberada_Teams\",\"Compor_Item_Conclusao_Plano\"]},\"runAfter\":{\"Enviar_Card_Tratativa_Manutencao_Teams\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Compor_Item_Manter_Bloqueada_Plano\",\"Atualizar_Plano_Manter_Bloqueada_SharePoint\",\"Criar_Tarefa_Manutencao_Planner\",\"Atualizar_Detalhes_Tarefa_Manutencao_Planner\"]}},\"expression\":{\"equals\":[\"@coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['decisao_manutencao'], 'CONCLUIR_E_LIBERAR')\",\"CONCLUIR_E_LIBERAR\"]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Atualizar_Plano_Concluido_SharePoint",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Atualizar Plano Concluido SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Atualizar Plano Concluido SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Conclusao_Plano\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'2a6d3ac7-1942-42bc-bc1d-6a073e93d628')/items(@{coalesce(body('Criar_Plano_Acao_equipamento_Item_NC')?['Id'], body('Criar_Plano_Acao_equipamento_Item_NC')?['ID'], 1)})\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/body\":\"@string(outputs('Compor_Item_Conclusao_Plano'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Notificar_Maquina_Liberada_Teams",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Notificar Maquina Liberada Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Notificar Maquina Liberada Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Atualizar_Plano_Concluido_SharePoint\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@if(outputs('Compor_Config_Fluxo_Forms')?['ModoPiloto'], outputs('Compor_Config_Fluxo_Forms')?['EmailPiloto'], outputs('Compor_Cabecalho_Forms')?['OperadorEmail'])\",\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\u2705 operacional LIBERADA PARA OPERA\\\\u00c7\\\\u00c3O \\\\u2014 MANUTEN\\\\u00c7\\\\u00c3O CONCLU\\\\u00cdDA (operacional)\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Good\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"operacional (TAG):\\\", \\\"value\\\": \\\"@{outputs('Compor_Cabecalho_Forms')?['TAG']}\\\"}, {\\\"title\\\": \\\"Item Regularizado:\\\", \\\"value\\\": \\\"@{items('Aplicar_a_cada_Item_NC')?['Item']}\\\"}, {\\\"title\\\": \\\"A\\\\u00e7\\\\u00e3o Corretiva:\\\", \\\"value\\\": \\\"@{coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['acao_corretiva_executada'], 'Reparo conclu\\\\u00eddo')}\\\"}, {\\\"title\\\": \\\"Evid\\\\u00eancia / O.S.:\\\", \\\"value\\\": \\\"@{coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['numero_os_evidencia'], 'Registrada via Teams')}\\\"}, {\\\"title\\\": \\\"Novo Status:\\\", \\\"value\\\": \\\"\\\\u2705 LIBERADA PARA OPERA\\\\u00c7\\\\u00c3O\\\"}]}]}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Compor_Item_Conclusao_Plano",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Compor Item Conclusao Plano",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Conclusao Plano (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"StatusPlano\":\"Concluido\",\"BloqueiaEquipamento\":\"NAO\",\"AcaoCorretiva\":\"@coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['acao_corretiva_executada'], 'Reparo concluido')\",\"EvidenciaConclusao\":\"@coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['numero_os_evidencia'], 'Via Teams')\",\"DataConclusao\":\"@formatDateTime(utcNow(), 'yyyy-MM-dd')\"}}"
+    },
+    {
+      "node_id": "Compor_Item_Manter_Bloqueada_Plano",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Compor Item Manter Bloqueada Plano",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Manter Bloqueada Plano (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"StatusPlano\":\"Em Manutencao - Bloqueada\",\"BloqueiaEquipamento\":\"SIM\",\"AcaoCorretiva\":\"@coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['acao_corretiva_executada'], 'operacional mantida bloqueada - encaminhado ao Planner CORP operacional (Jarbas Murilo)')\",\"EvidenciaConclusao\":\"@coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['numero_os_evidencia'], 'Pendente no Planner CORP - operacional')\"}}"
+    },
+    {
+      "node_id": "Atualizar_Plano_Manter_Bloqueada_SharePoint",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Atualizar Plano Manter Bloqueada SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Atualizar Plano Manter Bloqueada SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Manter_Bloqueada_Plano\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'2a6d3ac7-1942-42bc-bc1d-6a073e93d628')/items(@{coalesce(body('Criar_Plano_Acao_equipamento_Item_NC')?['Id'], body('Criar_Plano_Acao_equipamento_Item_NC')?['ID'], 1)})\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/body\":\"@string(outputs('Compor_Item_Manter_Bloqueada_Plano'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Criar_Tarefa_Manutencao_Planner",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Criar Tarefa Manutencao Planner",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V3",
+      "summary": "[ACTION] Criar Tarefa Manutencao Planner (shared_planner::CreateTask_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Atualizar_Plano_Manter_Bloqueada_SharePoint\":[\"Succeeded\",\"Failed\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateTask_V3\"},\"parameters\":{\"body/groupId\":\"4d74af3f-f87c-4ccd-8e2a-860afcf0a98f\",\"body/planId\":\"db-ARPGbu0Wuq3_Z_1P7n2QAA_LJ\",\"body/bucketId\":\"GhJZ6U1Pgk-_XMJlOIezS2QAHGfG\",\"body/title\":\"@take(toUpper(concat('[operacional BLOQUEADA • ', outputs('Compor_Cabecalho_Forms')?['TAG'], '] ', coalesce(items('Aplicar_a_cada_Item_NC')?['Item'], items('Aplicar_a_cada_Item_NC')?['Codigo'], 'Manutencao Corretiva'))), 250)\",\"body/startDateTime\":\"@utcNow()\",\"body/dueDateTime\":\"@concat(addDays(utcNow(), coalesce(items('Aplicar_a_cada_Item_NC')?['DiasSLA'], 1), 'yyyy-MM-dd'), 'T18:00:00Z')\",\"body/assignments\":\"notificacoes@empresa.com.br\"}}}"
+    },
+    {
+      "node_id": "Atualizar_Detalhes_Tarefa_Manutencao_Planner",
+      "parent_scope_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "node_kind": "action",
+      "title": "Atualizar Detalhes Tarefa Manutencao Planner",
+      "connector_id": "shared_planner",
+      "operation_id": "UpdateTaskDetails_V2",
+      "summary": "[ACTION] Atualizar Detalhes Tarefa Manutencao Planner (shared_planner::UpdateTaskDetails_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tarefa_Manutencao_Planner\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"UpdateTaskDetails_V2\"},\"parameters\":{\"id\":\"@body('Criar_Tarefa_Manutencao_Planner')?['id']\",\"body/description\":\"@concat('=== MANUTENÇÃO DE operacional BLOQUEADA (NR-11 / Template Padrão - operacional) ===', decodeUriComponent('%0A'), 'Status da Máquina: MANTER BLOQUEADA / AGUARDANDO MANUTENÇÃO', decodeUriComponent('%0A'), 'Responsável Manutenção: Jarbas Murilo dos Reis Marinho (notificacoes@empresa.com.br)', decodeUriComponent('%0A'), 'operacional (TAG): ', outputs('Compor_Cabecalho_Forms')?['TAG'], ' (Horímetro: ', outputs('Compor_Cabecalho_Forms')?['Horimetro'], ' h)', decodeUriComponent('%0A'), 'Item Não Conforme: ', coalesce(items('Aplicar_a_cada_Item_NC')?['Item'], '-'), decodeUriComponent('%0A'), 'Criticidade / SLA: ', coalesce(items('Aplicar_a_cada_Item_NC')?['Faixa'], '-'), decodeUriComponent('%0A'), 'Operador Relator: ', coalesce(outputs('Compor_Cabecalho_Forms')?['OperadorEmail'], '-'), decodeUriComponent('%0A'), 'Relato do Operador: ', coalesce(outputs('Compor_Cabecalho_Forms')?['Observacoes'], '-'), decodeUriComponent('%0A'), 'Apontamento na Tratativa Teams: ', coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['acao_corretiva_executada'], '-'), decodeUriComponent('%0A'), 'Nº O.S. / Evidência: ', coalesce(body('Enviar_Card_Tratativa_Manutencao_Teams')?['data']?['numero_os_evidencia'], '-'), decodeUriComponent('%0A'), 'Diagnóstico IA (Agente Desvios): ', coalesce(outputs('Sanitizar_Parecer_Manutencao_IA'), '-'), decodeUriComponent('%0A'), 'ID Plano SharePoint: #', string(coalesce(body('Criar_Plano_Acao_equipamento_Item_NC')?['Id'], body('Criar_Plano_Acao_equipamento_Item_NC')?['ID'], '1')))\"}}}"
+    },
+    {
+      "node_id": "Compor_Item_Espelho_SST",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "action",
+      "title": "Compor Item Espelho Compliance",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Espelho Compliance (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Parecer_Manutencao_IA\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"Title\":\"@toUpper(concat('[operacional ', outputs('Compor_Cabecalho_Forms')?['TAG'], '] ', items('Aplicar_a_cada_Item_NC')?['Codigo']))\",\"Funcionario\":\"@outputs('Compor_Cabecalho_Forms')?['OperadorEmail']\",\"DocumentoOrigem\":\"Microsoft Forms - Checklist operacional Template Padrão\",\"ReferenciaNormativa\":\"NR-11 / 040.010.060.0757.IT\",\"ItemNaoConforme\":\"@concat('Nao Conformidade em operacional - ', items('Aplicar_a_cada_Item_NC')?['Faixa'])\",\"Criticidade\":\"@if(items('Aplicar_a_cada_Item_NC')?['Bloqueante'], 'Critica', 'Alta')\",\"AcaoRecomendada\":\"@outputs('Sanitizar_Parecer_Manutencao_IA')\",\"PrazoRegularizacao\":\"@addDays(utcNow(), items('Aplicar_a_cada_Item_NC')?['DiasSLA'], 'yyyy-MM-dd')\",\"StatusAcao\":\"Aberto\",\"IdExecucao\":\"@workflow()?['run']?['name']\"}}"
+    },
+    {
+      "node_id": "Compor_Item_Plano_equipamento",
+      "parent_scope_id": "Aplicar_a_cada_Item_NC",
+      "node_kind": "action",
+      "title": "Compor Item Plano operacional",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Plano operacional (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Espelhar_NC_Compliance_Matrix\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"Title\":\"@toUpper(concat('[', outputs('Compor_Cabecalho_Forms')?['TAG'], '] ', items('Aplicar_a_cada_Item_NC')?['Codigo']))\",\"ChecklistOrigemID\":\"@string(coalesce(body('Gravar_Checklist_equipamento_SharePoint')?['Id'], body('Gravar_Checklist_equipamento_SharePoint')?['ID'], ''))\",\"TAG_equipamento\":\"@outputs('Compor_Cabecalho_Forms')?['TAG']\",\"ItemAnexoC\":\"@items('Aplicar_a_cada_Item_NC')?['Item']\",\"ClassificacaoCritica\":\"@items('Aplicar_a_cada_Item_NC')?['Faixa']\",\"BloqueiaEquipamento\":\"@if(items('Aplicar_a_cada_Item_NC')?['Bloqueante'], 'SIM', 'NAO')\",\"StatusPlano\":\"Aberto\",\"DescricaoProblema\":\"@outputs('Compor_Cabecalho_Forms')?['Observacoes']\",\"ParecerTecnicoIA\":\"@outputs('Sanitizar_Parecer_Manutencao_IA')\",\"ResponsavelEmail\":\"@outputs('Compor_Config_Fluxo_Forms')?['EmailManutencaoSST']\",\"DataAbertura\":\"@outputs('Compor_Cabecalho_Forms')?['DataEnvio']\",\"PrazoLimite\":\"@addDays(utcNow(), items('Aplicar_a_cada_Item_NC')?['DiasSLA'], 'yyyy-MM-dd')\",\"OperadorRelator\":\"@outputs('Compor_Cabecalho_Forms')?['OperadorEmail']\",\"HorimetroNoMomento\":\"@outputs('Compor_Cabecalho_Forms')?['Horimetro']\",\"IdPlanoAcaoSST\":\"@string(coalesce(body('Espelhar_NC_Compliance_Matrix')?['Id'], body('Espelhar_NC_Compliance_Matrix')?['ID'], ''))\"}}"
+    },
+    {
+      "node_id": "Compor_Item_Checklist_SharePoint",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Item Checklist SharePoint",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Checklist SharePoint (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Parecer_Triagem_Forms\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"Title\":\"@outputs('Compor_Cabecalho_Forms')?['TAG']\",\"DataHoraPreenchimento\":\"@outputs('Compor_Cabecalho_Forms')?['DataEnvio']\",\"OperadorNome\":\"@outputs('Compor_Cabecalho_Forms')?['OperadorEmail']\",\"OperadorEmail\":\"@outputs('Compor_Cabecalho_Forms')?['OperadorEmail']\",\"Turno\":\"@outputs('Compor_Cabecalho_Forms')?['Turno']\",\"Horimetro\":\"@outputs('Compor_Cabecalho_Forms')?['Horimetro']\",\"StatusGeral\":\"@outputs('Compor_Cabecalho_Forms')?['StatusGeral']\",\"MaquinaBloqueada\":\"@outputs('Compor_Cabecalho_Forms')?['MaquinaBloqueada']\",\"QtdNaoConformes\":\"@outputs('Compor_Cabecalho_Forms')?['QtdNC']\",\"ResumoItensNC\":\"@outputs('Compor_Cabecalho_Forms')?['ResumoItensNC']\",\"OrigemRegistro\":\"Microsoft Forms\",\"ParecerAgenteIA\":\"@outputs('Sanitizar_Parecer_Triagem_Forms')\",\"ObservacoesOperador\":\"@outputs('Compor_Cabecalho_Forms')?['Observacoes']\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Quando_uma_nova_resposta_e_enviada_to_Compor_Config_Fluxo_Forms",
+      "source_node_id": "Quando_uma_nova_resposta_e_enviada",
+      "target_node_id": "Compor_Config_Fluxo_Forms",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Config_Fluxo_Forms_to_Obter_Detalhes_Resposta_Forms",
+      "source_node_id": "Compor_Config_Fluxo_Forms",
+      "target_node_id": "Obter_Detalhes_Resposta_Forms",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Obter_Detalhes_Resposta_Forms_to_Compor_Matriz_31_Itens_Anexo_C",
+      "source_node_id": "Obter_Detalhes_Resposta_Forms",
+      "target_node_id": "Compor_Matriz_31_Itens_Anexo_C",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Compor_Matriz_31_Itens_Anexo_C_to_Filtrar_Itens_NC",
+      "source_node_id": "Compor_Matriz_31_Itens_Anexo_C",
+      "target_node_id": "Filtrar_Itens_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Filtrar_Itens_NC_to_Filtrar_Itens_Bloqueantes_NC",
+      "source_node_id": "Filtrar_Itens_NC",
+      "target_node_id": "Filtrar_Itens_Bloqueantes_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Filtrar_Itens_Bloqueantes_NC_to_Selecionar_Nomes_Itens_NC",
+      "source_node_id": "Filtrar_Itens_Bloqueantes_NC",
+      "target_node_id": "Selecionar_Nomes_Itens_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Selecionar_Nomes_Itens_NC_to_Compor_Cabecalho_Forms",
+      "source_node_id": "Selecionar_Nomes_Itens_NC",
+      "target_node_id": "Compor_Cabecalho_Forms",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Compor_Cabecalho_Forms_to_Invocar_Agente_Concierge_Triagem_Forms",
+      "source_node_id": "Compor_Cabecalho_Forms",
+      "target_node_id": "Invocar_Agente_Concierge_Triagem_Forms",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Invocar_Agente_Concierge_Triagem_Forms_to_Sanitizar_Parecer_Triagem_Forms",
+      "source_node_id": "Invocar_Agente_Concierge_Triagem_Forms",
+      "target_node_id": "Sanitizar_Parecer_Triagem_Forms",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_10_Compor_Item_Checklist_SharePoint_to_Gravar_Checklist_equipamento_SharePoint",
+      "source_node_id": "Compor_Item_Checklist_SharePoint",
+      "target_node_id": "Gravar_Checklist_equipamento_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Gravar_Checklist_equipamento_SharePoint_to_Notificar_Recibo_Operador_Teams",
+      "source_node_id": "Gravar_Checklist_equipamento_SharePoint",
+      "target_node_id": "Notificar_Recibo_Operador_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Notificar_Recibo_Operador_Teams_to_Cond_Possui_Nao_Conformidade",
+      "source_node_id": "Notificar_Recibo_Operador_Teams",
+      "target_node_id": "Cond_Possui_Nao_Conformidade",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Cond_Possui_Nao_Conformidade_to_Cond_Possui_Bloqueio_Imediato",
+      "source_node_id": "Cond_Possui_Nao_Conformidade",
+      "target_node_id": "Cond_Possui_Bloqueio_Imediato",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_Cond_Possui_Bloqueio_Imediato_to_Enviar_Alerta_Bloqueio_Imediato_Teams",
+      "source_node_id": "Cond_Possui_Bloqueio_Imediato",
+      "target_node_id": "Enviar_Alerta_Bloqueio_Imediato_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_Cond_Possui_Bloqueio_Imediato_to_Aplicar_a_cada_Item_NC",
+      "source_node_id": "Cond_Possui_Bloqueio_Imediato",
+      "target_node_id": "Aplicar_a_cada_Item_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_Aplicar_a_cada_Item_NC_to_Invocar_Agente_Desvios_Manutencao",
+      "source_node_id": "Aplicar_a_cada_Item_NC",
+      "target_node_id": "Invocar_Agente_Desvios_Manutencao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_17_Invocar_Agente_Desvios_Manutencao_to_Sanitizar_Parecer_Manutencao_IA",
+      "source_node_id": "Invocar_Agente_Desvios_Manutencao",
+      "target_node_id": "Sanitizar_Parecer_Manutencao_IA",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_18_Compor_Item_Espelho_corp_to_Espelhar_NC_Compliance_Matrix",
+      "source_node_id": "Compor_Item_Espelho_SST",
+      "target_node_id": "Espelhar_NC_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_19_Compor_Item_Plano_equipamento_to_Criar_Plano_Acao_equipamento_Item_NC",
+      "source_node_id": "Compor_Item_Plano_equipamento",
+      "target_node_id": "Criar_Plano_Acao_equipamento_Item_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_20_Criar_Plano_Acao_equipamento_Item_NC_to_Enviar_Card_Tratativa_Manutencao_Teams",
+      "source_node_id": "Criar_Plano_Acao_equipamento_Item_NC",
+      "target_node_id": "Enviar_Card_Tratativa_Manutencao_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_21_Enviar_Card_Tratativa_Manutencao_Teams_to_Cond_Concluiu_E_Liberou_Maquina",
+      "source_node_id": "Enviar_Card_Tratativa_Manutencao_Teams",
+      "target_node_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_22_Compor_Item_Conclusao_Plano_to_Atualizar_Plano_Concluido_SharePoint",
+      "source_node_id": "Compor_Item_Conclusao_Plano",
+      "target_node_id": "Atualizar_Plano_Concluido_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Atualizar_Plano_Concluido_SharePoint_to_Notificar_Maquina_Liberada_Teams",
+      "source_node_id": "Atualizar_Plano_Concluido_SharePoint",
+      "target_node_id": "Notificar_Maquina_Liberada_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Cond_Concluiu_E_Liberou_Maquina_to_Compor_Item_Conclusao_Plano",
+      "source_node_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "target_node_id": "Compor_Item_Conclusao_Plano",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_25_Cond_Concluiu_E_Liberou_Maquina_to_Compor_Item_Manter_Bloqueada_Plano",
+      "source_node_id": "Cond_Concluiu_E_Liberou_Maquina",
+      "target_node_id": "Compor_Item_Manter_Bloqueada_Plano",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_26_Compor_Item_Manter_Bloqueada_Plano_to_Atualizar_Plano_Manter_Bloqueada_SharePoint",
+      "source_node_id": "Compor_Item_Manter_Bloqueada_Plano",
+      "target_node_id": "Atualizar_Plano_Manter_Bloqueada_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_27_Atualizar_Plano_Manter_Bloqueada_SharePoint_to_Criar_Tarefa_Manutencao_Planner",
+      "source_node_id": "Atualizar_Plano_Manter_Bloqueada_SharePoint",
+      "target_node_id": "Criar_Tarefa_Manutencao_Planner",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_28_Criar_Tarefa_Manutencao_Planner_to_Atualizar_Detalhes_Tarefa_Manutencao_Planner",
+      "source_node_id": "Criar_Tarefa_Manutencao_Planner",
+      "target_node_id": "Atualizar_Detalhes_Tarefa_Manutencao_Planner",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_29_Sanitizar_Parecer_Manutencao_IA_to_Compor_Item_Espelho_SST",
+      "source_node_id": "Sanitizar_Parecer_Manutencao_IA",
+      "target_node_id": "Compor_Item_Espelho_SST",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_30_Espelhar_NC_Plano_Acao_corp_to_Compor_Item_Plano_equipamento",
+      "source_node_id": "Espelhar_NC_Compliance_Matrix",
+      "target_node_id": "Compor_Item_Plano_equipamento",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_31_Sanitizar_Parecer_Triagem_Forms_to_Compor_Item_Checklist_SharePoint",
+      "source_node_id": "Sanitizar_Parecer_Triagem_Forms",
+      "target_node_id": "Compor_Item_Checklist_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

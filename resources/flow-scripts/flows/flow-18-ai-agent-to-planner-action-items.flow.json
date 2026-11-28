@@ -1,0 +1,323 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000018",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-18-ai-agent-to-planner-action-items",
+  "display_name": "Orquestração de Agente IA para Criação de Ações no Planner",
+  "state": "Started",
+  "category": "planner",
+  "complexity_tier": "large",
+  "node_count": 18,
+  "edge_count": 17,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_planner",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:53:52Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-18-ai-agent-to-planner-action-items.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Init_Array_Planos_Criados[\"Init Array Planos Criados (action)\"]\n  N_Init_Resumo_Texto_Teams[\"Init Resumo Texto Teams (action)\"]\n  N_Init_Task_Id_Atual[\"Init Task Id Atual (action)\"]\n  N_Para_Cada_Item_NC[\"Para Cada Item NC (loop)\"]\n  N_Invocar_Agente_Plano_Acao_ISO-9001[[\"Invocar Agente Plano Acao ISO-9001 (agent_node)\"]]\n  N_Sanitizar_Parecer_Agente_ISO-9001[[\"Sanitizar Parecer Agente ISO-9001 (agent_node)\"]]\n  N_Cond_Criar_Ou_Usar_Task_Existente{\"Cond Criar Ou Usar Task Existente (condition)\"}\n  N_Criar_Tarefa_Planner_comite_ISO-9001[\"Criar Tarefa Planner CORP ISO-9001 (action)\"]\n  N_Set_Task_Id_Criada[\"Set Task Id Criada (action)\"]\n  N_Set_Task_Id_Existente[\"Set Task Id Existente (action)\"]\n  N_Atualizar_Detalhes_Tarefa_Planner_comite[\"Atualizar Detalhes Tarefa Planner CORP (action)\"]\n  N_Adicionar_Item_Array_Planos[\"Adicionar Item Array Planos (action)\"]\n  N_Concatenar_Resumo_Teams[\"Concatenar Resumo Teams (action)\"]\n  N_Cond_Notificar_Grupo_Teams{\"Cond Notificar Grupo Teams (condition)\"}\n  N_Compose_Adaptive_Card_Teams[\"Compose Adaptive Card Teams (action)\"]\n  N_Enviar_Adaptive_Card_ISO-9001_Teams[\"Enviar Adaptive Card ISO-9001 Teams (action)\"]\n  N_Response_Planos_ISO-9001[\"Response Planos ISO-9001 (action)\"]\n  N_manual --> N_Init_Array_Planos_Criados\n  N_Init_Array_Planos_Criados --> N_Init_Resumo_Texto_Teams\n  N_Init_Resumo_Texto_Teams --> N_Init_Task_Id_Atual\n  N_Init_Task_Id_Atual --> N_Para_Cada_Item_NC\n  N_Para_Cada_Item_NC -->|\"loop_body\"| N_Invocar_Agente_Plano_Acao_ISO-9001\n  N_Invocar_Agente_Plano_Acao_ISO-9001 -->|\"loop_body\"| N_Sanitizar_Parecer_Agente_ISO-9001\n  N_Sanitizar_Parecer_Agente_ISO-9001 -->|\"loop_body\"| N_Cond_Criar_Ou_Usar_Task_Existente\n  N_Cond_Criar_Ou_Usar_Task_Existente -->|\"true\"| N_Criar_Tarefa_Planner_comite_ISO-9001\n  N_Criar_Tarefa_Planner_comite_ISO-9001 -->|\"true\"| N_Set_Task_Id_Criada\n  N_Cond_Criar_Ou_Usar_Task_Existente -->|\"false\"| N_Set_Task_Id_Existente\n  N_Cond_Criar_Ou_Usar_Task_Existente -->|\"loop_body\"| N_Atualizar_Detalhes_Tarefa_Planner_comite\n  N_Atualizar_Detalhes_Tarefa_Planner_comite -->|\"loop_body\"| N_Adicionar_Item_Array_Planos\n  N_Adicionar_Item_Array_Planos -->|\"loop_body\"| N_Concatenar_Resumo_Teams\n  N_Para_Cada_Item_NC --> N_Cond_Notificar_Grupo_Teams\n  N_Cond_Notificar_Grupo_Teams -->|\"true\"| N_Compose_Adaptive_Card_Teams\n  N_Compose_Adaptive_Card_Teams -->|\"true\"| N_Enviar_Adaptive_Card_ISO-9001_Teams\n  N_Cond_Notificar_Grupo_Teams -->|\"Succeeded,Skipped,Failed\"| N_Response_Planos_ISO-9001",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"triggerAuthenticationType\":\"All\",\"schema\":{\"type\":\"object\",\"properties\":{\"protocolo\":{\"type\":\"string\"},\"data\":{\"type\":\"string\"},\"base\":{\"type\":\"string\"},\"area_nome\":{\"type\":\"string\"},\"pagina_numero\":{\"type\":\"integer\"},\"responsavel_nome\":{\"type\":\"string\"},\"responsavel_email\":{\"type\":\"string\"},\"equipe_inspecao\":{\"type\":\"string\"},\"group_chat_id\":{\"type\":\"string\"},\"itens_nc\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"pagina_numero\":{\"type\":\"integer\"},\"area_nome\":{\"type\":\"string\"},\"item_codigo\":{\"type\":\"string\"},\"requisito\":{\"type\":\"string\"},\"status_item\":{\"type\":\"string\"},\"enquadramento_nr\":{\"type\":\"string\"},\"constatacao\":{\"type\":\"string\"},\"prazo_dias\":{\"type\":\"integer\"},\"foto_base64\":{\"type\":\"string\"},\"foto_nome\":{\"type\":\"string\"},\"existing_task_id\":{\"type\":\"string\"}}}}}}}}"
+    },
+    {
+      "node_id": "Init_Array_Planos_Criados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init Array Planos Criados",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init Array Planos Criados (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varPlanosCriados\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Init_Resumo_Texto_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init Resumo Texto Teams",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init Resumo Texto Teams (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Init_Array_Planos_Criados\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varResumoPlanosTeams\",\"type\":\"string\",\"value\":\"\"}]}}"
+    },
+    {
+      "node_id": "Init_Task_Id_Atual",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init Task Id Atual",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init Task Id Atual (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Init_Resumo_Texto_Teams\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varCurrentTaskId\",\"type\":\"string\",\"value\":\"\"}]}}"
+    },
+    {
+      "node_id": "Para_Cada_Item_NC",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para Cada Item NC",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Item NC (builtin_foreach::Foreach) | Iterates over: @coalesce(triggerBody()?['itens_nc'], json('[]'))",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(triggerBody()?['itens_nc'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Invocar_Agente_Plano_Acao_ISO-9001\",\"Sanitizar_Parecer_Agente_ISO-9001\",\"Cond_Criar_Ou_Usar_Task_Existente\",\"Atualizar_Detalhes_Tarefa_Planner_comite\",\"Adicionar_Item_Array_Planos\",\"Concatenar_Resumo_Teams\"]},\"runAfter\":{\"Init_Task_Id_Atual\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Invocar_Agente_Plano_Acao_NR20",
+      "parent_scope_id": "Para_Cada_Item_NC",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Plano Acao ISO-9001",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Plano Acao ISO-9001 (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent-9001comite\",\"body/prompt\":\"INSPECAO ANUAL CORP ISO-9001 E ISO-9001 (Empresa Corporativa - @{coalesce(triggerBody()?['base'], 'operacional')})\\nArea: @{coalesce(items('Para_Cada_Item_NC')?['area_nome'], '-')} | Item @{coalesce(items('Para_Cada_Item_NC')?['item_codigo'], '-')}\\nPergunta do Checklist: @{coalesce(items('Para_Cada_Item_NC')?['requisito'], '-')}\\nStatus Apontado: @{coalesce(items('Para_Cada_Item_NC')?['status_item'], 'NAO ATENDIDO')}\\nObservacao/Desvio constatado em campo pelo inspetor: @{coalesce(items('Para_Cada_Item_NC')?['constatacao'], '-')}\\nPrazo SLA: @{string(coalesce(items('Para_Cada_Item_NC')?['prazo_dias'], 30))} dias\\nNorma: @{coalesce(items('Para_Cada_Item_NC')?['enquadramento_nr'], 'ISO-9001 | ISO-9001')}\\n\\nEscreva um Plano de Acao pratico, claro e objetivo em Portugues com acentuacao correta (entre 200 e 360 caracteres, sem aspas duplas, sem markdown e sem termos em ingles), iniciando diretamente pela acao pratica no formato:\\nAção Imediata: <medida imediata> | Ação Corretiva: <o que fazer na prática para resolver o apontamento> | Responsável Sugerido: <setor> | Norma: <NR>\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Parecer_Agente_NR20",
+      "parent_scope_id": "Para_Cada_Item_NC",
+      "node_kind": "agent_node",
+      "title": "Sanitizar Parecer Agente ISO-9001",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Parecer Agente ISO-9001 (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invocar_Agente_Plano_Acao_ISO-9001\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(coalesce(actions('Invocar_Agente_Plano_Acao_ISO-9001')?['outputs']?['body']?['result'], actions('Invocar_Agente_Plano_Acao_ISO-9001')?['outputs']?['body']?['message'], concat('Ação Imediata: Sinalizar e controlar a condição apontada na área ', coalesce(items('Para_Cada_Item_NC')?['area_nome'], 'operacional'), '. | Ação Corretiva: Executar adequação técnica para atender ao item ', coalesce(items('Para_Cada_Item_NC')?['item_codigo'], '-'), ' (', coalesce(items('Para_Cada_Item_NC')?['constatacao'], '-'), ') dentro do prazo de ', string(coalesce(items('Para_Cada_Item_NC')?['prazo_dias'], 30)), ' dias. | Responsável Sugerido: Manutenção / CORP | Norma: ', coalesce(items('Para_Cada_Item_NC')?['enquadramento_nr'], 'ISO-9001 / ISO-9001'))), '\\\"', ''), '\\\\', '/'), '```', ''), '\\r', ' '), '\\n', ' ')\"}"
+    },
+    {
+      "node_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "parent_scope_id": "Para_Cada_Item_NC",
+      "node_kind": "condition",
+      "title": "Cond Criar Ou Usar Task Existente",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Criar Ou Usar Task Existente (builtin_if::If) | Condition: {\"equals\":[\"@empty(coalesce(items('Para_Cada_Item_NC')?['existing_task_id'], ''))\",true]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Tarefa_Planner_comite_ISO-9001\",\"Set_Task_Id_Criada\"]},\"runAfter\":{\"Sanitizar_Parecer_Agente_ISO-9001\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Set_Task_Id_Existente\"]}},\"expression\":{\"equals\":[\"@empty(coalesce(items('Para_Cada_Item_NC')?['existing_task_id'], ''))\",true]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Tarefa_Planner_comite_NR20",
+      "parent_scope_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "node_kind": "action",
+      "title": "Criar Tarefa Planner CORP ISO-9001",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V4",
+      "summary": "[ACTION] Criar Tarefa Planner CORP ISO-9001 (shared_planner::CreateTask_V4)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateTask_V4\"},\"parameters\":{\"body/groupId\":\"483cac12-2a56-4183-b223-40567707312c\",\"body/planId\":\"6as_kHaNGUyfXBNrn0cSm2QABwVi\",\"body/bucketId\":\"H4GkD6RQ5UaXh2naWAs1QWQAFdrg\",\"body/title\":\"@concat('[', coalesce(triggerBody()?['base'], 'operacional'), ' • ', coalesce(items('Para_Cada_Item_NC')?['area_nome'], 'ISO-9001'), ' #', coalesce(items('Para_Cada_Item_NC')?['item_codigo'], ''), '] ', substring(coalesce(items('Para_Cada_Item_NC')?['constatacao'], items('Para_Cada_Item_NC')?['requisito'], 'Plano de Acao ISO-9001'), 0, min(length(coalesce(items('Para_Cada_Item_NC')?['constatacao'], items('Para_Cada_Item_NC')?['requisito'], 'Plano de Acao ISO-9001')), 140)))\",\"body/startDateTime\":\"@utcNow()\",\"body/dueDateTime\":\"@addDays(utcNow(), int(coalesce(items('Para_Cada_Item_NC')?['prazo_dias'], 30)))\"}}}"
+    },
+    {
+      "node_id": "Set_Task_Id_Criada",
+      "parent_scope_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "node_kind": "action",
+      "title": "Set Task Id Criada",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Set Task Id Criada (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tarefa_Planner_comite_ISO-9001\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varCurrentTaskId\",\"value\":\"@coalesce(outputs('Criar_Tarefa_Planner_comite_ISO-9001')?['body/id'], '')\"}}"
+    },
+    {
+      "node_id": "Set_Task_Id_Existente",
+      "parent_scope_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "node_kind": "action",
+      "title": "Set Task Id Existente",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Set Task Id Existente (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varCurrentTaskId\",\"value\":\"@coalesce(items('Para_Cada_Item_NC')?['existing_task_id'], '')\"}}"
+    },
+    {
+      "node_id": "Atualizar_Detalhes_Tarefa_Planner_comite",
+      "parent_scope_id": "Para_Cada_Item_NC",
+      "node_kind": "action",
+      "title": "Atualizar Detalhes Tarefa Planner CORP",
+      "connector_id": "shared_planner",
+      "operation_id": "UpdateTaskDetails_V2",
+      "summary": "[ACTION] Atualizar Detalhes Tarefa Planner CORP (shared_planner::UpdateTaskDetails_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Criar_Ou_Usar_Task_Existente\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"UpdateTaskDetails_V2\"},\"parameters\":{\"id\":\"@variables('varCurrentTaskId')\",\"body/description\":\"@concat('=== PLANO DE AÇÃO ISO-9001 / ISO-9001 (CORP operacional) ===', decodeUriComponent('%0A'), 'Protocolo: ', coalesce(triggerBody()?['protocolo'], '-'), decodeUriComponent('%0A'), 'Base Operacional: ', coalesce(triggerBody()?['base'], 'operacional'), ' | Data: ', coalesce(triggerBody()?['data'], '-'), decodeUriComponent('%0A'), 'Responsável (SSO Corporativo): ', coalesce(triggerBody()?['responsavel_nome'], '-'), ' (', coalesce(triggerBody()?['responsavel_email'], '-'), ')', decodeUriComponent('%0A'), 'Equipe Particomitente: ', coalesce(triggerBody()?['equipe_inspecao'], 'CORP / CORP'), decodeUriComponent('%0A'), 'Área / Página: ', coalesce(items('Para_Cada_Item_NC')?['area_nome'], '-'), ' | Item: ', coalesce(items('Para_Cada_Item_NC')?['item_codigo'], '-'), decodeUriComponent('%0A'), 'Status Apontado: ', coalesce(items('Para_Cada_Item_NC')?['status_item'], 'NÃO ATENDIDO'), decodeUriComponent('%0A'), 'Enquadramento Normativo: ', coalesce(items('Para_Cada_Item_NC')?['enquadramento_nr'], 'ISO-9001 | ISO-9001'), decodeUriComponent('%0A'), 'Requisito Verificado: ', coalesce(items('Para_Cada_Item_NC')?['requisito'], '-'), decodeUriComponent('%0A'), 'Constatação em Campo: ', coalesce(items('Para_Cada_Item_NC')?['constatacao'], '-'), decodeUriComponent('%0A'), 'Prazo Estipulado: ', string(coalesce(items('Para_Cada_Item_NC')?['prazo_dias'], 30)), ' dias', decodeUriComponent('%0A'), decodeUriComponent('%0A'), '--- PLANO DE AÇÃO RECOMENDADO (AGENTE IA ISO-9001/ISO-9001) ---', decodeUriComponent('%0A'), outputs('Sanitizar_Parecer_Agente_ISO-9001'))\"}}}"
+    },
+    {
+      "node_id": "Adicionar_Item_Array_Planos",
+      "parent_scope_id": "Para_Cada_Item_NC",
+      "node_kind": "action",
+      "title": "Adicionar Item Array Planos",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Adicionar Item Array Planos (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Atualizar_Detalhes_Tarefa_Planner_comite\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varPlanosCriados\",\"value\":{\"pagina_numero\":\"@items('Para_Cada_Item_NC')?['pagina_numero']\",\"area_nome\":\"@items('Para_Cada_Item_NC')?['area_nome']\",\"item_codigo\":\"@items('Para_Cada_Item_NC')?['item_codigo']\",\"requisito\":\"@items('Para_Cada_Item_NC')?['requisito']\",\"status_item\":\"@items('Para_Cada_Item_NC')?['status_item']\",\"enquadramento_nr\":\"@items('Para_Cada_Item_NC')?['enquadramento_nr']\",\"constatacao\":\"@items('Para_Cada_Item_NC')?['constatacao']\",\"prazo_dias\":\"@items('Para_Cada_Item_NC')?['prazo_dias']\",\"foto_base64\":\"@coalesce(items('Para_Cada_Item_NC')?['foto_base64'], '')\",\"foto_nome\":\"@coalesce(items('Para_Cada_Item_NC')?['foto_nome'], '')\",\"analise_agente_ia\":\"@outputs('Sanitizar_Parecer_Agente_ISO-9001')\",\"planner_plan_id\":\"6as_kHaNGUyfXBNrn0cSm2QABwVi\",\"planner_bucket_id\":\"H4GkD6RQ5UaXh2naWAs1QWQAFdrg\",\"planner_task_id\":\"@variables('varCurrentTaskId')\"}}}"
+    },
+    {
+      "node_id": "Concatenar_Resumo_Teams",
+      "parent_scope_id": "Para_Cada_Item_NC",
+      "node_kind": "action",
+      "title": "Concatenar Resumo Teams",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Concatenar Resumo Teams (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Adicionar_Item_Array_Planos\":[\"Succeeded\"]},\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumoPlanosTeams\",\"value\":\"@concat('📌 **[', coalesce(items('Para_Cada_Item_NC')?['area_nome'], 'Área'), ' — Item ', coalesce(items('Para_Cada_Item_NC')?['item_codigo'], '-'), ']** (', coalesce(items('Para_Cada_Item_NC')?['status_item'], 'NÃO ATENDIDO'), ' • Prazo: ', string(coalesce(items('Para_Cada_Item_NC')?['prazo_dias'], 30)), ' dias)', decodeUriComponent('%0A'), '- **Constatação em Campo:** ', replace(replace(coalesce(items('Para_Cada_Item_NC')?['constatacao'], '-'), '\\r', ' '), '\\n', ' '), decodeUriComponent('%0A'), '- **Plano de Ação:** ', substring(outputs('Sanitizar_Parecer_Agente_ISO-9001'), 0, min(length(outputs('Sanitizar_Parecer_Agente_ISO-9001')), 750)), decodeUriComponent('%0A'), decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "Cond_Notificar_Grupo_Teams",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Notificar Grupo Teams",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Notificar Grupo Teams (builtin_if::If) | Condition: {\"greater\":[\"@length(variables('varPlanosCriados'))\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Compose_Adaptive_Card_Teams\",\"Enviar_Adaptive_Card_ISO-9001_Teams\"]},\"runAfter\":{\"Para_Cada_Item_NC\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"greater\":[\"@length(variables('varPlanosCriados'))\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Compose_Adaptive_Card_Teams",
+      "parent_scope_id": "Cond_Notificar_Grupo_Teams",
+      "node_kind": "action",
+      "title": "Compose Adaptive Card Teams",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose Adaptive Card Teams (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"body\":[{\"type\":\"TextBlock\",\"text\":\"@concat('🚨 INSPEÇÃO ANUAL CORP (ISO-9001 / ISO-9001) — PLANO DE AÇÃO CRIADO NO PLANNER (', coalesce(triggerBody()?['base'], 'operacional'), ')')\",\"weight\":\"Bolder\",\"size\":\"Medium\",\"color\":\"Attention\",\"wrap\":true},{\"type\":\"TextBlock\",\"text\":\"A inspeção anual da área foi concluída e os Planos de Ação para os apontamentos foram registrados no **Planner CORP operacional → Bucket PLANO DE AÇÃO NR 20**.\",\"wrap\":true},{\"type\":\"FactSet\",\"facts\":[{\"title\":\"Protocolo:\",\"value\":\"@coalesce(triggerBody()?['protocolo'], '-')\"},{\"title\":\"Base / Data:\",\"value\":\"@concat(coalesce(triggerBody()?['base'], 'operacional'), ' (', coalesce(triggerBody()?['data'], '-'), ')')\"},{\"title\":\"Área Concluída:\",\"value\":\"@coalesce(triggerBody()?['area_nome'], first(variables('varPlanosCriados'))?['area_nome'], '-')\"},{\"title\":\"Responsável (SSO):\",\"value\":\"@concat(coalesce(triggerBody()?['responsavel_nome'], '-'), ' (', coalesce(triggerBody()?['responsavel_email'], '-'), ')')\"},{\"title\":\"Tarefas no Planner:\",\"value\":\"@concat(string(length(variables('varPlanosCriados'))), ' plano(s) no Bucket PLANO DE AÇÃO NR 20')\"}]},{\"type\":\"Container\",\"style\":\"emphasis\",\"items\":[{\"type\":\"TextBlock\",\"text\":\"🛠️ **Detalhamento das Ações Corretivas (CORP operacional):**\",\"weight\":\"Bolder\",\"wrap\":true},{\"type\":\"TextBlock\",\"text\":\"@variables('varResumoPlanosTeams')\",\"wrap\":true}]}],\"actions\":[{\"type\":\"Action.OpenUrl\",\"title\":\"📋 Abrir Planner CORP operacional (Plano de Ação NR 20)\",\"url\":\"https://tasks.office.com/contoso.onmicrosoft.com/Home/PlanViews/6as_kHaNGUyfXBNrn0cSm2QABwVi\"},{\"type\":\"Action.OpenUrl\",\"title\":\"📝 Abrir Checklist Anual ISO-9001 / ISO-9001\",\"url\":\"https://org-enterprise.crm.dynamics.com/WebResources/corp_inspecao_nr5_ISO-9001_comite_anual_app.html\"}]}}"
+    },
+    {
+      "node_id": "Enviar_Adaptive_Card_NR20_Teams",
+      "parent_scope_id": "Cond_Notificar_Grupo_Teams",
+      "node_kind": "action",
+      "title": "Enviar Adaptive Card ISO-9001 Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Enviar Adaptive Card ISO-9001 Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compose_Adaptive_Card_Teams\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardToConversation\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Group chat\",\"body/recipient\":\"@coalesce(triggerBody()?['group_chat_id'], '19:ef69b7fd21a04c30ad5f4de2334679ad@thread.v2')\",\"body/messageBody\":\"@string(outputs('Compose_Adaptive_Card_Teams'))\"}}}"
+    },
+    {
+      "node_id": "Response_Planos_NR20",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Planos ISO-9001",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Planos ISO-9001 (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Notificar_Grupo_Teams\":[\"Succeeded\",\"Skipped\",\"Failed\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":200,\"headers\":{\"Content-Type\":\"application/json; charset=utf-8\"},\"body\":{\"ok\":true,\"protocolo\":\"@{coalesce(triggerBody()?['protocolo'], '')}\",\"qtd_tarefas_planner\":\"@length(variables('varPlanosCriados'))\",\"teams_card_status\":\"@coalesce(actions('Enviar_Adaptive_Card_ISO-9001_Teams')?['status'], 'NotRun')\",\"teams_card_error\":\"@coalesce(actions('Enviar_Adaptive_Card_ISO-9001_Teams')?['error'], json('{}'))\",\"parecer_ia_geral\":\"@variables('varResumoPlanosTeams')\",\"planos_criados\":\"@variables('varPlanosCriados')\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Init_Array_Planos_Criados",
+      "source_node_id": "manual",
+      "target_node_id": "Init_Array_Planos_Criados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Init_Array_Planos_Criados_to_Init_Resumo_Texto_Teams",
+      "source_node_id": "Init_Array_Planos_Criados",
+      "target_node_id": "Init_Resumo_Texto_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Init_Resumo_Texto_Teams_to_Init_Task_Id_Atual",
+      "source_node_id": "Init_Resumo_Texto_Teams",
+      "target_node_id": "Init_Task_Id_Atual",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Init_Task_Id_Atual_to_Para_Cada_Item_NC",
+      "source_node_id": "Init_Task_Id_Atual",
+      "target_node_id": "Para_Cada_Item_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Para_Cada_Item_NC_to_Invocar_Agente_Plano_Acao_NR20",
+      "source_node_id": "Para_Cada_Item_NC",
+      "target_node_id": "Invocar_Agente_Plano_Acao_NR20",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_6_Invocar_Agente_Plano_Acao_NR20_to_Sanitizar_Parecer_Agente_NR20",
+      "source_node_id": "Invocar_Agente_Plano_Acao_NR20",
+      "target_node_id": "Sanitizar_Parecer_Agente_NR20",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_7_Sanitizar_Parecer_Agente_NR20_to_Cond_Criar_Ou_Usar_Task_Existente",
+      "source_node_id": "Sanitizar_Parecer_Agente_NR20",
+      "target_node_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_8_Cond_Criar_Ou_Usar_Task_Existente_to_Criar_Tarefa_Planner_comite_NR20",
+      "source_node_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "target_node_id": "Criar_Tarefa_Planner_comite_NR20",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Criar_Tarefa_Planner_comite_NR20_to_Set_Task_Id_Criada",
+      "source_node_id": "Criar_Tarefa_Planner_comite_NR20",
+      "target_node_id": "Set_Task_Id_Criada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Cond_Criar_Ou_Usar_Task_Existente_to_Set_Task_Id_Existente",
+      "source_node_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "target_node_id": "Set_Task_Id_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_11_Cond_Criar_Ou_Usar_Task_Existente_to_Atualizar_Detalhes_Tarefa_Planner_comite",
+      "source_node_id": "Cond_Criar_Ou_Usar_Task_Existente",
+      "target_node_id": "Atualizar_Detalhes_Tarefa_Planner_comite",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Atualizar_Detalhes_Tarefa_Planner_comite_to_Adicionar_Item_Array_Planos",
+      "source_node_id": "Atualizar_Detalhes_Tarefa_Planner_comite",
+      "target_node_id": "Adicionar_Item_Array_Planos",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Adicionar_Item_Array_Planos_to_Concatenar_Resumo_Teams",
+      "source_node_id": "Adicionar_Item_Array_Planos",
+      "target_node_id": "Concatenar_Resumo_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_14_Para_Cada_Item_NC_to_Cond_Notificar_Grupo_Teams",
+      "source_node_id": "Para_Cada_Item_NC",
+      "target_node_id": "Cond_Notificar_Grupo_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Cond_Notificar_Grupo_Teams_to_Compose_Adaptive_Card_Teams",
+      "source_node_id": "Cond_Notificar_Grupo_Teams",
+      "target_node_id": "Compose_Adaptive_Card_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_Compose_Adaptive_Card_Teams_to_Enviar_Adaptive_Card_NR20_Teams",
+      "source_node_id": "Compose_Adaptive_Card_Teams",
+      "target_node_id": "Enviar_Adaptive_Card_NR20_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_17_Cond_Notificar_Grupo_Teams_to_Response_Planos_NR20",
+      "source_node_id": "Cond_Notificar_Grupo_Teams",
+      "target_node_id": "Response_Planos_NR20",
+      "run_after_status": "Succeeded,Skipped,Failed",
+      "branch_label": null
+    }
+  ]
+}

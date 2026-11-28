@@ -1,0 +1,151 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000008",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-08-copilot-ai-root-cause-and-action-plan",
+  "display_name": "Copiloto IA de Análise de Causa Raiz e Plano de Ação",
+  "state": "Started",
+  "category": "agentes",
+  "complexity_tier": "small",
+  "node_count": 8,
+  "edge_count": 7,
+  "required_connections": [
+    "shared_agentnode"
+  ],
+  "last_modified_time": "2026-11-27T09:32:47Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-08-copilot-ai-root-cause-and-action-plan.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Compor_Prompt_Seguro[\"Compor Prompt Seguro (action)\"]\n  N_Invocar_Agente_IA[[\"Invocar Agente IA (agent_node)\"]]\n  N_Cond_Retentativa_IA{\"Cond Retentativa IA (condition)\"}\n  N_Aguardar_Retentativa_IA[[\"Aguardar Retentativa IA (agent_node)\"]]\n  N_Invocar_Agente_IA_Retentativa[[\"Invocar Agente IA Retentativa (agent_node)\"]]\n  N_Compor_Resposta_Bruta_IA[[\"Compor Resposta Bruta IA (agent_node)\"]]\n  N_Response_Copiloto_OK[[\"Response Copiloto OK (agent_node)\"]]\n  N_manual --> N_Compor_Prompt_Seguro\n  N_Compor_Prompt_Seguro --> N_Invocar_Agente_IA\n  N_Invocar_Agente_IA -->|\"Succeeded,Failed,TimedOut\"| N_Cond_Retentativa_IA\n  N_Cond_Retentativa_IA -->|\"true\"| N_Aguardar_Retentativa_IA\n  N_Aguardar_Retentativa_IA -->|\"true\"| N_Invocar_Agente_IA_Retentativa\n  N_Cond_Retentativa_IA -->|\"Succeeded,Failed,Skipped,TimedOut\"| N_Compor_Resposta_Bruta_IA\n  N_Compor_Resposta_Bruta_IA --> N_Response_Copiloto_OK",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"method\":\"POST\",\"triggerAuthenticationType\":\"All\",\"schema\":{\"type\":\"object\",\"properties\":{\"prompt\":{\"type\":\"string\"},\"modo\":{\"type\":\"string\"},\"contexto\":{}}}}}"
+    },
+    {
+      "node_id": "Compor_Prompt_Seguro",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Prompt Seguro",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Prompt Seguro (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@take(if(startsWith(trim(if(empty(trim(string(coalesce(triggerBody()?['prompt'], '')))), concat('MODO ', coalesce(triggerBody()?['modo'], 'HIPOTESES_FTA'), decodeUriComponent('%0A'), string(coalesce(triggerBody()?['contexto'], triggerBody(), ''))), string(triggerBody()?['prompt']))), 'MODO HIPOTESES_FTA'), concat(if(empty(trim(string(coalesce(triggerBody()?['prompt'], '')))), concat('MODO ', coalesce(triggerBody()?['modo'], 'HIPOTESES_FTA'), decodeUriComponent('%0A'), string(coalesce(triggerBody()?['contexto'], triggerBody(), ''))), string(triggerBody()?['prompt'])), decodeUriComponent('%0A'), 'Instrucao: Gere sempre entre 4 e 6 hipoteses causais tecnicas no array JSON hypotheses para o tipo de ocorrencia e unidade informados, mesmo que a descricao seja preliminar.'), if(empty(trim(string(coalesce(triggerBody()?['prompt'], '')))), concat('MODO ', coalesce(triggerBody()?['modo'], 'HIPOTESES_FTA'), decodeUriComponent('%0A'), string(coalesce(triggerBody()?['contexto'], triggerBody(), ''))), string(triggerBody()?['prompt']))), 5500)\"}"
+    },
+    {
+      "node_id": "Invocar_Agente_IA",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Invocar Agente IA",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente IA (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Prompt_Seguro\":[\"Succeeded\"]},\"limit\":{\"timeout\":\"PT2M\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Prompt_Seguro')}\"}}}"
+    },
+    {
+      "node_id": "Cond_Retentativa_IA",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Retentativa IA",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Retentativa IA (builtin_if::If) | Condition: {\"or\":[{\"equals\":[\"@empty(trim(string(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('In",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Aguardar_Retentativa_IA\",\"Invocar_Agente_IA_Retentativa\"]},\"runAfter\":{\"Invocar_Agente_IA\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"or\":[{\"equals\":[\"@empty(trim(string(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA')?['outputs']?['body']?['message'], ''))))\",true]},{\"less\":[\"@indexOf(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA')?['outputs']?['body']?['message'], ''), '{')\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Aguardar_Retentativa_IA",
+      "parent_scope_id": "Cond_Retentativa_IA",
+      "node_kind": "agent_node",
+      "title": "Aguardar Retentativa IA",
+      "connector_id": "builtin_wait",
+      "operation_id": "Wait",
+      "summary": "[AGENT_NODE] Aguardar Retentativa IA (builtin_wait::Wait)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Wait\",\"inputs\":{\"interval\":{\"count\":5,\"unit\":\"Second\"}}}"
+    },
+    {
+      "node_id": "Invocar_Agente_IA_Retentativa",
+      "parent_scope_id": "Cond_Retentativa_IA",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente IA Retentativa",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente IA Retentativa (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aguardar_Retentativa_IA\":[\"Succeeded\"]},\"limit\":{\"timeout\":\"PT2M\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Prompt_Seguro')}\"}}}"
+    },
+    {
+      "node_id": "Compor_Resposta_Bruta_IA",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Compor Resposta Bruta IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Resposta Bruta IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Retentativa_IA\":[\"Succeeded\",\"Failed\",\"Skipped\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@if(and(not(empty(trim(string(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA')?['outputs']?['body']?['message'], ''))))), greaterOrEquals(indexOf(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA')?['outputs']?['body']?['message'], ''), '{'), 0)), coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA')?['outputs']?['body']?['message']), coalesce(actions('Invocar_Agente_IA_Retentativa')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA_Retentativa')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA_Retentativa')?['outputs']?['body']?['message'], actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], actions('Invocar_Agente_IA')?['outputs']?['body']?['lastResponse'], actions('Invocar_Agente_IA')?['outputs']?['body']?['message'], ''))\"}"
+    },
+    {
+      "node_id": "Response_Copiloto_OK",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Response Copiloto OK",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[AGENT_NODE] Response Copiloto OK (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Resposta_Bruta_IA\":[\"Succeeded\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":200,\"headers\":{\"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Methods\":\"POST, GET, OPTIONS\",\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Content-Type\":\"application/json; charset=utf-8\"},\"body\":{\"ok\":true,\"rawResult\":\"@{outputs('Compor_Resposta_Bruta_IA')}\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Compor_Prompt_Seguro",
+      "source_node_id": "manual",
+      "target_node_id": "Compor_Prompt_Seguro",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Prompt_Seguro_to_Invocar_Agente_IA",
+      "source_node_id": "Compor_Prompt_Seguro",
+      "target_node_id": "Invocar_Agente_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Invocar_Agente_IA_to_Cond_Retentativa_IA",
+      "source_node_id": "Invocar_Agente_IA",
+      "target_node_id": "Cond_Retentativa_IA",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Cond_Retentativa_IA_to_Aguardar_Retentativa_IA",
+      "source_node_id": "Cond_Retentativa_IA",
+      "target_node_id": "Aguardar_Retentativa_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Aguardar_Retentativa_IA_to_Invocar_Agente_IA_Retentativa",
+      "source_node_id": "Aguardar_Retentativa_IA",
+      "target_node_id": "Invocar_Agente_IA_Retentativa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Cond_Retentativa_IA_to_Compor_Resposta_Bruta_IA",
+      "source_node_id": "Cond_Retentativa_IA",
+      "target_node_id": "Compor_Resposta_Bruta_IA",
+      "run_after_status": "Succeeded,Failed,Skipped,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Compor_Resposta_Bruta_IA_to_Response_Copiloto_OK",
+      "source_node_id": "Compor_Resposta_Bruta_IA",
+      "target_node_id": "Response_Copiloto_OK",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

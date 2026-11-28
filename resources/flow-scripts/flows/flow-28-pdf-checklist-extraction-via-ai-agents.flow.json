@@ -1,0 +1,256 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000028",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-28-pdf-checklist-extraction-via-ai-agents",
+  "display_name": "Extração Automática de Checklists em PDF via Agentes IA",
+  "state": "Started",
+  "category": "ocr",
+  "complexity_tier": "large",
+  "node_count": 14,
+  "edge_count": 13,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:42:01Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-28-pdf-checklist-extraction-via-ai-agents.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Quando_um_PDF_Anexo_C_e_criado([\"Quando um PDF Template Padrão e criado (trigger)\"])\n  N_Compor_Config_PDF[\"Compor Config PDF (action)\"]\n  N_Filtrar_Arquivo_PDF_Checklist{\"Filtrar Arquivo PDF Checklist (condition)\"}\n  N_Obter_Conteudo_PDF_Anexo_C[\"Obter Conteudo PDF Template Padrão (action)\"]\n  N_Extrair_Texto_OCR_AI_Builder[[\"Extrair Texto OCR AI Builder (agent_node)\"]]\n  N_Compor_Texto_Extraido_Anexo_C[[\"Compor Texto Extraido Template Padrão (agent_node)\"]]\n  N_Invocar_Agente_Concierge_OCR_PDF[[\"Invocar Agente Concierge OCR PDF (agent_node)\"]]\n  N_Limpar_JSON_Agente_PDF[[\"Limpar JSON Agente PDF (agent_node)\"]]\n  N_Parse_JSON_Anexo_C_PDF[\"Parse JSON Template Padrão PDF (action)\"]\n  N_Sanitizar_Resumo_PDF_IA[[\"Sanitizar Resumo PDF IA (agent_node)\"]]\n  N_Copiar_PDF_Biblioteca_Oficial[\"Copiar PDF Biblioteca Oficial (action)\"]\n  N_Gravar_Checklist_PDF_SharePoint[\"Gravar Checklist PDF SharePoint (action)\"]\n  N_Excluir_PDF_Pasta_Entrada[\"Excluir PDF Pasta Entrada (action)\"]\n  N_Notificar_PDF_Processado_Teams[\"Notificar PDF Processado Teams (action)\"]\n  N_Quando_um_PDF_Anexo_C_e_criado --> N_Compor_Config_PDF\n  N_Compor_Config_PDF --> N_Filtrar_Arquivo_PDF_Checklist\n  N_Filtrar_Arquivo_PDF_Checklist -->|\"true\"| N_Obter_Conteudo_PDF_Anexo_C\n  N_Obter_Conteudo_PDF_Anexo_C -->|\"true\"| N_Extrair_Texto_OCR_AI_Builder\n  N_Extrair_Texto_OCR_AI_Builder -->|\"true\"| N_Compor_Texto_Extraido_Anexo_C\n  N_Compor_Texto_Extraido_Anexo_C -->|\"true\"| N_Invocar_Agente_Concierge_OCR_PDF\n  N_Invocar_Agente_Concierge_OCR_PDF -->|\"true\"| N_Limpar_JSON_Agente_PDF\n  N_Limpar_JSON_Agente_PDF -->|\"true\"| N_Parse_JSON_Anexo_C_PDF\n  N_Parse_JSON_Anexo_C_PDF -->|\"true\"| N_Sanitizar_Resumo_PDF_IA\n  N_Sanitizar_Resumo_PDF_IA -->|\"true\"| N_Copiar_PDF_Biblioteca_Oficial\n  N_Copiar_PDF_Biblioteca_Oficial -->|\"true\"| N_Gravar_Checklist_PDF_SharePoint\n  N_Gravar_Checklist_PDF_SharePoint -->|\"true\"| N_Excluir_PDF_Pasta_Entrada\n  N_Excluir_PDF_Pasta_Entrada -->|\"true\"| N_Notificar_PDF_Processado_Teams",
+  "nodes": [
+    {
+      "node_id": "Quando_um_PDF_Anexo_C_e_criado",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Quando um PDF Template Padrão e criado",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetOnNewFileItems",
+      "summary": "[TRIGGER] Quando um PDF Template Padrão e criado (shared_sharepointonline::GetOnNewFileItems) | Schedule: every 1 Minute | Table/List: f01d1795-93bc-491c-b352-3e69283fc89e",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Minute\",\"interval\":1},\"splitOn\":\"@triggerOutputs()?['body/value']\",\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"f01d1795-93bc-491c-b352-3e69283fc89e\",\"folderPath\":\"/corp_Entrada_Documentos/Checklist_equipamento\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetOnNewFileItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Compor_Config_PDF",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config PDF",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config PDF (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"ModoPiloto\":true,\"EmailPiloto\":\"notificacoes@empresa.com.br\"}}"
+    },
+    {
+      "node_id": "Filtrar_Arquivo_PDF_Checklist",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Filtrar Arquivo PDF Checklist",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Filtrar Arquivo PDF Checklist (builtin_if::If) | Condition: {\"and\":[{\"contains\":[\"@toLower(coalesce(triggerOutputs()?['body/{Path}'], ''))\",\"checklist_equipamento\"]},{\"endsWith\":[",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_Conteudo_PDF_Anexo_C\",\"Extrair_Texto_OCR_AI_Builder\",\"Compor_Texto_Extraido_Anexo_C\",\"Invocar_Agente_Concierge_OCR_PDF\",\"Limpar_JSON_Agente_PDF\",\"Parse_JSON_Anexo_C_PDF\",\"Sanitizar_Resumo_PDF_IA\",\"Copiar_PDF_Biblioteca_Oficial\",\"Gravar_Checklist_PDF_SharePoint\",\"Excluir_PDF_Pasta_Entrada\",\"Notificar_PDF_Processado_Teams\"]},\"runAfter\":{\"Compor_Config_PDF\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"contains\":[\"@toLower(coalesce(triggerOutputs()?['body/{Path}'], ''))\",\"checklist_equipamento\"]},{\"endsWith\":[\"@toLower(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'], ''))\",\".pdf\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_Conteudo_PDF_Anexo_C",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "action",
+      "title": "Obter Conteudo PDF Template Padrão",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter Conteudo PDF Template Padrão (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@triggerOutputs()?['body/{Identifier}']\",\"inferContentType\":true},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetFileContent\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Extrair_Texto_OCR_AI_Builder",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "agent_node",
+      "title": "Extrair Texto OCR AI Builder",
+      "connector_id": "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+      "operation_id": "aibuilderpredict_textrecognition",
+      "summary": "[AGENT_NODE] Extrair Texto OCR AI Builder (providers/Microsoft.ProcessSimple/operationGroups/aibuilder::aibuilderpredict_textrecognition)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Conteudo_PDF_Anexo_C\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"recordId\":\"86419a67-205a-454f-b6fc-601394f2786d\",\"item/requestv2/base64Encoded\":\"@base64(body('Obter_Conteudo_PDF_Anexo_C'))\"},\"host\":{\"apiId\":\"providers/Microsoft.ProcessSimple/operationGroups/aibuilder\",\"operationId\":\"aibuilderpredict_textrecognition\",\"connectionName\":\"shared_commondataserviceforapps\"}}}"
+    },
+    {
+      "node_id": "Compor_Texto_Extraido_Anexo_C",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "agent_node",
+      "title": "Compor Texto Extraido Template Padrão",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Texto Extraido Template Padrão (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_Texto_OCR_AI_Builder\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@slice(coalesce(outputs('Extrair_Texto_OCR_AI_Builder')?['body/responsev2/predictionOutput/fullText'], string(outputs('Extrair_Texto_OCR_AI_Builder')?['body/responsev2/predictionOutput/results']), ''), 0, 5500)\"}"
+    },
+    {
+      "node_id": "Invocar_Agente_Concierge_OCR_PDF",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Concierge OCR PDF",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Concierge OCR PDF (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Texto_Extraido_Anexo_C\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: MODO_OCR_PDF_ANEXO_C\\nArquivo: @{triggerOutputs()?['body/{FilenameWithExtension}']}\\nAutor Upload: @{triggerOutputs()?['body/Author/DisplayName']} (@{triggerOutputs()?['body/Author/Email']})\\nTexto OCR Extraido do Template Padrão (040.010.060.0757.IT - 31 itens):\\n@{outputs('Compor_Texto_Extraido_Anexo_C')}\\n\\nRetorne EXCLUSIVAMENTE um objeto JSON valido contendo: tag_equipamento, data_inspecao, turno, horimetro, operador_nome, status_geral, maquina_bloqueada (SIM ou NAO), qtd_nao_conformes, resumo_itens_nc, observacoes_operador, parecer_agente_ia e array itens_nc (cada item com codigo_item, nome_item, faixa_criticidade, bloqueante, dias_sla, parecer_manutencao).\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Limpar_JSON_Agente_PDF",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "agent_node",
+      "title": "Limpar JSON Agente PDF",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Limpar JSON Agente PDF (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invocar_Agente_Concierge_OCR_PDF\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@if(and(greaterOrEquals(indexOf(coalesce(body('Invocar_Agente_Concierge_OCR_PDF')?['result'], ''), '{'), 0), greaterOrEquals(lastIndexOf(coalesce(body('Invocar_Agente_Concierge_OCR_PDF')?['result'], ''), '}'), 0)), slice(coalesce(body('Invocar_Agente_Concierge_OCR_PDF')?['result'], ''), indexOf(coalesce(body('Invocar_Agente_Concierge_OCR_PDF')?['result'], ''), '{'), add(lastIndexOf(coalesce(body('Invocar_Agente_Concierge_OCR_PDF')?['result'], ''), '}'), 1)), '{}')\"}"
+    },
+    {
+      "node_id": "Parse_JSON_Anexo_C_PDF",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "action",
+      "title": "Parse JSON Template Padrão PDF",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[ACTION] Parse JSON Template Padrão PDF (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Limpar_JSON_Agente_PDF\":[\"Succeeded\"]},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@outputs('Limpar_JSON_Agente_PDF')\",\"schema\":{\"type\":\"object\",\"properties\":{\"tag_equipamento\":{\"type\":[\"string\",\"null\"]},\"data_inspecao\":{\"type\":[\"string\",\"null\"]},\"turno\":{\"type\":[\"string\",\"null\"]},\"horimetro\":{\"type\":[\"string\",\"null\"]},\"operador_nome\":{\"type\":[\"string\",\"null\"]},\"status_geral\":{\"type\":[\"string\",\"null\"]},\"maquina_bloqueada\":{\"type\":[\"string\",\"null\"]},\"qtd_nao_conformes\":{\"type\":[\"integer\",\"number\",\"null\"]},\"resumo_itens_nc\":{\"type\":[\"string\",\"null\"]},\"observacoes_operador\":{\"type\":[\"string\",\"null\"]},\"parecer_agente_ia\":{\"type\":[\"string\",\"null\"]},\"itens_nc\":{\"type\":[\"array\",\"null\"],\"items\":{\"type\":\"object\",\"properties\":{\"codigo_item\":{\"type\":[\"string\",\"null\"]},\"nome_item\":{\"type\":[\"string\",\"null\"]},\"faixa_criticidade\":{\"type\":[\"string\",\"null\"]},\"bloqueante\":{\"type\":[\"boolean\",\"string\",\"null\"]},\"dias_sla\":{\"type\":[\"integer\",\"number\",\"null\"]},\"parecer_manutencao\":{\"type\":[\"string\",\"null\"]}}}}}}}}"
+    },
+    {
+      "node_id": "Sanitizar_Resumo_PDF_IA",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "agent_node",
+      "title": "Sanitizar Resumo PDF IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Resumo PDF IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Parse_JSON_Anexo_C_PDF\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(coalesce(body('Parse_JSON_Anexo_C_PDF')?['parecer_agente_ia'], 'Checklist Template Padrão digitalizado processado pelo Agente Concierge operacional.'), '\\\"', ''), '\\r', ' '), '\\n', ' '), '  ', ' ')\"}"
+    },
+    {
+      "node_id": "Copiar_PDF_Biblioteca_Oficial",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "action",
+      "title": "Copiar PDF Biblioteca Oficial",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CopyFileAsync",
+      "summary": "[ACTION] Copiar PDF Biblioteca Oficial (shared_sharepointonline::CopyFileAsync)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Resumo_PDF_IA\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/sourceFileId\":\"@triggerOutputs()?['body/{Identifier}']\",\"parameters/destinationDataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/destinationFolderPath\":\"/corp_Biblioteca_Oficial/Checklists_equipamento_Processados\",\"parameters/nameConflictBehavior\":1},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"CopyFileAsync\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Gravar_Checklist_PDF_SharePoint",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "action",
+      "title": "Gravar Checklist PDF SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Gravar Checklist PDF SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Copiar_PDF_Biblioteca_Oficial\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'32e2e372-46e5-4251-ad93-6fdf7622c5ac')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(createObject('Title', coalesce(body('Parse_JSON_Anexo_C_PDF')?['tag_equipamento'], '1 - A975Y07127H'), 'DataHoraPreenchimento', coalesce(body('Parse_JSON_Anexo_C_PDF')?['data_inspecao'], formatDateTime(utcNow(), 'yyyy-MM-dd')), 'OperadorNome', coalesce(body('Parse_JSON_Anexo_C_PDF')?['operador_nome'], triggerOutputs()?['body/Author/DisplayName']), 'OperadorEmail', coalesce(triggerOutputs()?['body/Author/Email'], 'notificacoes@empresa.com.br'), 'Turno', coalesce(body('Parse_JSON_Anexo_C_PDF')?['turno'], 'Dia'), 'Horimetro', coalesce(body('Parse_JSON_Anexo_C_PDF')?['horimetro'], '9568'), 'StatusGeral', coalesce(body('Parse_JSON_Anexo_C_PDF')?['status_geral'], 'Bloqueada - Item Muito Critico NC'), 'MaquinaBloqueada', coalesce(body('Parse_JSON_Anexo_C_PDF')?['maquina_bloqueada'], 'SIM'), 'QtdNaoConformes', coalesce(body('Parse_JSON_Anexo_C_PDF')?['qtd_nao_conformes'], 1), 'ResumoItensNC', coalesce(body('Parse_JSON_Anexo_C_PDF')?['resumo_itens_nc'], 'Q08_Extintor'), 'OrigemRegistro', 'PDF Template Padrão (OCR IA)', 'ParecerAgenteIA', outputs('Sanitizar_Resumo_PDF_IA'), 'ObservacoesOperador', coalesce(body('Parse_JSON_Anexo_C_PDF')?['observacoes_operador'], '')))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Excluir_PDF_Pasta_Entrada",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "action",
+      "title": "Excluir PDF Pasta Entrada",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "DeleteFile",
+      "summary": "[ACTION] Excluir PDF Pasta Entrada (shared_sharepointonline::DeleteFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Gravar_Checklist_PDF_SharePoint\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@triggerOutputs()?['body/{Identifier}']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"DeleteFile\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Notificar_PDF_Processado_Teams",
+      "parent_scope_id": "Filtrar_Arquivo_PDF_Checklist",
+      "node_kind": "action",
+      "title": "Notificar PDF Processado Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Notificar PDF Processado Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Excluir_PDF_Pasta_Entrada\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@outputs('Compor_Config_PDF')?['EmailPiloto']\",\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udcc4 Checklist F\\\\u00edsico (PDF Template Padrão) Processado via OCR + Agentes IA \\\\u2014 operacional\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"Arquivo PDF:\\\", \\\"value\\\": \\\"@{triggerOutputs()?['body/{FilenameWithExtension}']}\\\"}, {\\\"title\\\": \\\"operacional (TAG):\\\", \\\"value\\\": \\\"@{coalesce(body('Parse_JSON_Anexo_C_PDF')?['tag_equipamento'], '1 - A975Y07127H')}\\\"}, {\\\"title\\\": \\\"Data / Turno / Hor\\\\u00edmetro:\\\", \\\"value\\\": \\\"@{coalesce(body('Parse_JSON_Anexo_C_PDF')?['data_inspecao'], formatDateTime(utcNow(), 'yyyy-MM-dd'))} | @{coalesce(body('Parse_JSON_Anexo_C_PDF')?['turno'], 'Dia')} | @{coalesce(body('Parse_JSON_Anexo_C_PDF')?['horimetro'], '9568')} h\\\"}, {\\\"title\\\": \\\"Status Operacional:\\\", \\\"value\\\": \\\"@{coalesce(body('Parse_JSON_Anexo_C_PDF')?['status_geral'], 'Processado')}\\\"}, {\\\"title\\\": \\\"M\\\\u00e1quina Bloqueada?:\\\", \\\"value\\\": \\\"@{coalesce(body('Parse_JSON_Anexo_C_PDF')?['maquina_bloqueada'], 'SIM')}\\\"}, {\\\"title\\\": \\\"Observa\\\\u00e7\\\\u00f5es Extra\\\\u00eddas:\\\", \\\"value\\\": \\\"@{coalesce(body('Parse_JSON_Anexo_C_PDF')?['observacoes_operador'], 'N/I')}\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"style\\\": \\\"emphasis\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83e\\\\udd16 **Parecer T\\\\u00e9cnico do Agente Concierge (`new_EnterpriseCopilotAgent`):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Sanitizar_Resumo_PDF_IA')}\\\", \\\"wrap\\\": true}]}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udccb Abrir Microsoft Forms Oficial (Pr\\\\u00f3ximos Checklists)\\\", \\\"url\\\": \\\"https://forms.office.com/Pages/ResponsePage.aspx?id=FORM_TEMPLATE_ID_PLACEHOLDER\\\"}]}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Quando_um_PDF_Anexo_C_e_criado_to_Compor_Config_PDF",
+      "source_node_id": "Quando_um_PDF_Anexo_C_e_criado",
+      "target_node_id": "Compor_Config_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Config_PDF_to_Filtrar_Arquivo_PDF_Checklist",
+      "source_node_id": "Compor_Config_PDF",
+      "target_node_id": "Filtrar_Arquivo_PDF_Checklist",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Filtrar_Arquivo_PDF_Checklist_to_Obter_Conteudo_PDF_Anexo_C",
+      "source_node_id": "Filtrar_Arquivo_PDF_Checklist",
+      "target_node_id": "Obter_Conteudo_PDF_Anexo_C",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Obter_Conteudo_PDF_Anexo_C_to_Extrair_Texto_OCR_AI_Builder",
+      "source_node_id": "Obter_Conteudo_PDF_Anexo_C",
+      "target_node_id": "Extrair_Texto_OCR_AI_Builder",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Extrair_Texto_OCR_AI_Builder_to_Compor_Texto_Extraido_Anexo_C",
+      "source_node_id": "Extrair_Texto_OCR_AI_Builder",
+      "target_node_id": "Compor_Texto_Extraido_Anexo_C",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Compor_Texto_Extraido_Anexo_C_to_Invocar_Agente_Concierge_OCR_PDF",
+      "source_node_id": "Compor_Texto_Extraido_Anexo_C",
+      "target_node_id": "Invocar_Agente_Concierge_OCR_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Invocar_Agente_Concierge_OCR_PDF_to_Limpar_JSON_Agente_PDF",
+      "source_node_id": "Invocar_Agente_Concierge_OCR_PDF",
+      "target_node_id": "Limpar_JSON_Agente_PDF",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Limpar_JSON_Agente_PDF_to_Parse_JSON_Anexo_C_PDF",
+      "source_node_id": "Limpar_JSON_Agente_PDF",
+      "target_node_id": "Parse_JSON_Anexo_C_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Parse_JSON_Anexo_C_PDF_to_Sanitizar_Resumo_PDF_IA",
+      "source_node_id": "Parse_JSON_Anexo_C_PDF",
+      "target_node_id": "Sanitizar_Resumo_PDF_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Sanitizar_Resumo_PDF_IA_to_Copiar_PDF_Biblioteca_Oficial",
+      "source_node_id": "Sanitizar_Resumo_PDF_IA",
+      "target_node_id": "Copiar_PDF_Biblioteca_Oficial",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Copiar_PDF_Biblioteca_Oficial_to_Gravar_Checklist_PDF_SharePoint",
+      "source_node_id": "Copiar_PDF_Biblioteca_Oficial",
+      "target_node_id": "Gravar_Checklist_PDF_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Gravar_Checklist_PDF_SharePoint_to_Excluir_PDF_Pasta_Entrada",
+      "source_node_id": "Gravar_Checklist_PDF_SharePoint",
+      "target_node_id": "Excluir_PDF_Pasta_Entrada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_13_Excluir_PDF_Pasta_Entrada_to_Notificar_PDF_Processado_Teams",
+      "source_node_id": "Excluir_PDF_Pasta_Entrada",
+      "target_node_id": "Notificar_PDF_Processado_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}
