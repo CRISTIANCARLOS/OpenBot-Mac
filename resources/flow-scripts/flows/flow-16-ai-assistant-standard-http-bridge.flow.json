@@ -1,0 +1,83 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000016",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-16-ai-assistant-standard-http-bridge",
+  "display_name": "Bridge HTTP Padrão para Assistente de IA Corporativo",
+  "state": "Started",
+  "category": "agentes",
+  "complexity_tier": "small",
+  "node_count": 4,
+  "edge_count": 3,
+  "required_connections": [
+    "shared_agentnode"
+  ],
+  "last_modified_time": "2026-11-23T09:54:48Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-16-ai-assistant-standard-http-bridge.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Invoke_Standard_Agent[[\"Invoke Standard Agent (agent_node)\"]]\n  N_Response_Error[\"Response Error (action)\"]\n  N_Response_Success[\"Response Success (action)\"]\n  N_manual --> N_Invoke_Standard_Agent\n  N_Invoke_Standard_Agent -->|\"Failed,TimedOut,Skipped\"| N_Response_Error\n  N_Invoke_Standard_Agent --> N_Response_Success",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"schema\":{\"properties\":{\"agentId\":{\"type\":\"string\"},\"prompt\":{\"type\":\"string\"}},\"type\":\"object\"},\"triggerAuthenticationType\":\"All\"}}"
+    },
+    {
+      "node_id": "Invoke_Standard_Agent",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Invoke Standard Agent",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invoke Standard Agent (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"authentication\":\"@parameters('$authentication')\",\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"@coalesce(triggerBody()?['agentId'], 'new_EnterpriseAssistantAgent')\",\"body/prompt\":\"@coalesce(triggerBody()?['prompt'], 'Olá')\"}}}"
+    },
+    {
+      "node_id": "Response_Error",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Error",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Error (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invoke_Standard_Agent\":[\"Failed\",\"TimedOut\",\"Skipped\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"body\":{\"error\":\"@string(outputs('Invoke_Standard_Agent'))\",\"ok\":false},\"headers\":{\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Access-Control-Allow-Methods\":\"POST, OPTIONS\",\"Access-Control-Allow-Origin\":\"*\",\"Content-Type\":\"application/json\"},\"statusCode\":200}}"
+    },
+    {
+      "node_id": "Response_Success",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Success",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Success (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invoke_Standard_Agent\":[\"Succeeded\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"body\":{\"agent\":\"new_EnterpriseAssistantAgent\",\"ok\":true,\"raw\":\"@body('Invoke_Standard_Agent')\",\"reply\":\"@coalesce(body('Invoke_Standard_Agent')?['result'], body('Invoke_Standard_Agent')?['message'], body('Invoke_Standard_Agent')?['text'], string(body('Invoke_Standard_Agent')))\"},\"headers\":{\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Access-Control-Allow-Methods\":\"POST, OPTIONS\",\"Access-Control-Allow-Origin\":\"*\",\"Content-Type\":\"application/json\"},\"statusCode\":200}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Invoke_Standard_Agent",
+      "source_node_id": "manual",
+      "target_node_id": "Invoke_Standard_Agent",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Invoke_Standard_Agent_to_Response_Error",
+      "source_node_id": "Invoke_Standard_Agent",
+      "target_node_id": "Response_Error",
+      "run_after_status": "Failed,TimedOut,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Invoke_Standard_Agent_to_Response_Success",
+      "source_node_id": "Invoke_Standard_Agent",
+      "target_node_id": "Response_Success",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

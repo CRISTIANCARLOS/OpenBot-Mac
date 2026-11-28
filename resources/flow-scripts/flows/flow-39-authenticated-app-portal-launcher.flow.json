@@ -1,0 +1,47 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000039",
+  "environment_id": "00000000-0000-0000-0000-000000000002",
+  "slug": "flow-39-authenticated-app-portal-launcher",
+  "display_name": "Inicializador Autenticado de Aplicativo Corporativo Web",
+  "state": "Started",
+  "category": "dataverse",
+  "complexity_tier": "small",
+  "node_count": 2,
+  "edge_count": 1,
+  "required_connections": [],
+  "last_modified_time": "2026-11-18T11:06:03Z",
+  "harvest_source": "local_backup",
+  "script_path": "resources/flow-scripts/flows/flow-39-authenticated-app-portal-launcher.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Retornar_HTML_Portal[\"Retornar HTML Portal (action)\"]\n  N_manual --> N_Retornar_HTML_Portal",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"method\":\"GET\",\"schema\":{}}}"
+    },
+    {
+      "node_id": "Retornar_HTML_Portal",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Retornar HTML Portal",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Retornar HTML Portal (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"body\":\"<!DOCTYPE html><html lang=\\\"pt-BR\\\"><head><meta charset=\\\"utf-8\\\"><meta http-equiv=\\\"refresh\\\" content=\\\"0;url=https://org-enterprise.crm.dynamics.com/WebResources/corp_smart_multas_app.html\\\"><title>Redirecionando para SMART Multas...</title><script>window.location.replace(\\\"https://org-enterprise.crm.dynamics.com/WebResources/corp_smart_multas_app.html\\\");</script></head><body style=\\\"font-family:system-ui,sans-serif;background:#FAFCF8;color:#004415;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;\\\"><div style=\\\"text-align:center\\\"><h2 style=\\\"margin-bottom:8px\\\">Autenticando no Microsoft Dataverse...</h2><p style=\\\"color:#55665A;font-size:14px\\\">Se não for redirecionado automaticamente, <a href=\\\"https://org-enterprise.crm.dynamics.com/WebResources/corp_smart_multas_app.html\\\" style=\\\"color:#268200;font-weight:700\\\">clique aqui para abrir o Painel SMART Multas</a>.</p></div></body></html>\",\"headers\":{\"Cache-Control\":\"no-cache, no-store, must-revalidate\",\"Content-Type\":\"text/html; charset=utf-8\"},\"statusCode\":200}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Retornar_HTML_Portal",
+      "source_node_id": "manual",
+      "target_node_id": "Retornar_HTML_Portal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

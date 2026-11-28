@@ -1,0 +1,238 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000024",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-24-ai-document-compliance-analysis",
+  "display_name": "Análise de Conformidade Documental Assistida por IA",
+  "state": "Started",
+  "category": "workflows",
+  "complexity_tier": "large",
+  "node_count": 13,
+  "edge_count": 12,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:47:30Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-24-ai-document-compliance-analysis.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Quando_um_arquivo___criado__somente_propriedades_([\"Quando um arquivo criado somente propriedades (trigger)\"])\n  N_Cond_PDF_Princomitel{\"Cond PDF Princomitel (condition)\"}\n  N_Obter_conte_do_de_arquivo[\"Obter conteúdo de arquivo (action)\"]\n  N_cmp_ChaveArquivo_IA[[\"cmp ChaveArquivo IA (agent_node)\"]]\n  N_Criar_Parecer_Processando[\"Criar Parecer Processando (action)\"]\n  N_Analisador_anexo_I_desk[[\"Analisador Template Padrão CORP (agent_node)\"]]\n  N_Cond_Parecer_Preenchido{\"Cond Parecer Preenchido (condition)\"}\n  N_Atualizar_Parecer_Concluido[\"Atualizar Parecer Concluido (action)\"]\n  N_Atualizar_Parecer_Falha[\"Atualizar Parecer Falha (action)\"]\n  N_Extrair_Texto_PDF_AI_Builder[[\"Extrair Texto PDF AI Builder (agent_node)\"]]\n  N_Compor_Texto_Extraido_PDF[[\"Compor Texto Extraido PDF (agent_node)\"]]\n  N_Obter_propriedades_atuais[\"Obter propriedades atuais (action)\"]\n  N_end_6dccdbae_c764_46a4_804c_e8654af75d73[\"end-6dccdbae-c764-46a4-804c-e8654af75d73 (action)\"]\n  N_Quando_um_arquivo___criado__somente_propriedades_ --> N_Cond_PDF_Princomitel\n  N_Obter_propriedades_atuais -->|\"true\"| N_Obter_conte_do_de_arquivo\n  N_Obter_conte_do_de_arquivo -->|\"true\"| N_cmp_ChaveArquivo_IA\n  N_cmp_ChaveArquivo_IA -->|\"true\"| N_Criar_Parecer_Processando\n  N_Compor_Texto_Extraido_PDF -->|\"true\"| N_Analisador_anexo_I_desk\n  N_Analisador_anexo_I_desk -->|\"true\"| N_Cond_Parecer_Preenchido\n  N_Cond_Parecer_Preenchido -->|\"true\"| N_Atualizar_Parecer_Concluido\n  N_Cond_Parecer_Preenchido -->|\"false\"| N_Atualizar_Parecer_Falha\n  N_Criar_Parecer_Processando -->|\"true\"| N_Extrair_Texto_PDF_AI_Builder\n  N_Extrair_Texto_PDF_AI_Builder -->|\"true\"| N_Compor_Texto_Extraido_PDF\n  N_Cond_PDF_Princomitel -->|\"true\"| N_Obter_propriedades_atuais\n  N_Cond_PDF_Princomitel -->|\"false\"| N_end_6dccdbae_c764_46a4_804c_e8654af75d73",
+  "nodes": [
+    {
+      "node_id": "Quando_um_arquivo___criado__somente_propriedades_",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Quando um arquivo   criado  somente propriedades ",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetOnNewFileItems",
+      "summary": "[TRIGGER] Quando um arquivo   criado  somente propriedades  (shared_sharepointonline::GetOnNewFileItems) | Schedule: every 1 Minute | Table/List: 0a1c94d6-7485-469a-9f75-463059052f89",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Minute\",\"interval\":1},\"evaluatedRecurrence\":{\"frequency\":\"Minute\",\"interval\":1},\"splitOn\":\"@triggerOutputs()?['body/value']\",\"metadata\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"0a1c94d6-7485-469a-9f75-463059052f89\",\"folderPath\":\"/Service_Desk_Items/AprovacaoPlano\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetOnNewFileItems\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Cond_PDF_Princomitel",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond PDF Princomitel",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond PDF Princomitel (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@endsWith(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'], ''), '.pdf')\",true]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_conteúdo_de_arquivo\",\"cmp_ChaveArquivo_IA\",\"Criar_Parecer_Processando\",\"Analisador_anexo_I_desk\",\"Cond_Parecer_Preenchido\",\"Extrair_Texto_PDF_AI_Builder\",\"Compor_Texto_Extraido_PDF\",\"Obter_propriedades_atuais\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"end-6dccdbae-c764-46a4-804c-e8654af75d73\"]}},\"expression\":{\"and\":[{\"equals\":[\"@endsWith(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'], ''), '.pdf')\",true]}]},\"metadata\":{\"description\":\"Cond_PDF_Princomitel\",\"nodeId\":\"ifElse-e53464bf-e4c0-4d82-b90d-9591950f9fc4\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_conteúdo_de_arquivo",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "action",
+      "title": "Obter conteúdo de arquivo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter conteúdo de arquivo (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_propriedades_atuais\":[\"Succeeded\",\"Failed\"]},\"metadata\":{\"description\":\"Obter conteúdo de arquivo\",\"nodeId\":\"connector-58759f8f-0b80-4ed6-8c69-690c80055308\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"inferContentType\":true,\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@coalesce(body('Obter_propriedades_atuais')?['{Identifier}'], triggerOutputs()?['body/{Identifier}'])\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetFileContent\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "cmp_ChaveArquivo_IA",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "cmp ChaveArquivo IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] cmp ChaveArquivo IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_conteúdo_de_arquivo\":[\"Succeeded\"]},\"metadata\":{\"description\":\"cmp_ChaveArquivo_IA\",\"nodeId\":\"builtinFunction-483783a1-ba7b-42ef-b08a-1324840be9da\"},\"type\":\"Compose\",\"inputs\":\"@string(coalesce(body('Obter_propriedades_atuais')?['{Identifier}'], triggerOutputs()?['body/{Identifier}']))\"}"
+    },
+    {
+      "node_id": "Criar_Parecer_Processando",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "action",
+      "title": "Criar Parecer Processando",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Parecer Processando (shared_sharepointonline::PostItem) | Table/List: 78a54807-5236-43cb-8e02-1652485bdebe",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_ChaveArquivo_IA\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Criar_Parecer_Processando\",\"nodeId\":\"connector-6feec27d-c145-44a3-8571-edf18fda5e06\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"78a54807-5236-43cb-8e02-1652485bdebe\",\"item/Title\":\"@outputs('cmp_ChaveArquivo_IA')\",\"item/field_1\":\"@outputs('cmp_ChaveArquivo_IA')\",\"item/field_2\":[{\"Value\":\"Processando\"}]},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"PostItem\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Analisador_anexo_I_desk",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "Analisador Template Padrão CORP",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Analisador Template Padrão CORP (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Texto_Extraido_PDF\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Analisador_anexo_I_desk\",\"nodeId\":\"agent-453dade0-805e-4c85-88a1-6d8383541a59\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/prompt\":\"@{outputs('Compor_Texto_Extraido_PDF')}\",\"body/agentId\":\"new_DocumentAnalystAgent\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Cond_Parecer_Preenchido",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "condition",
+      "title": "Cond Parecer Preenchido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Parecer Preenchido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@actions('Analisador_anexo_I_desk')?['status']\",\"Succeeded\"]},{\"not\":{\"equals\":[\"@trim(coalesce(acti",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Parecer_Concluido\"]},\"runAfter\":{\"Analisador_anexo_I_desk\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Parecer_Falha\"]}},\"expression\":{\"and\":[{\"equals\":[\"@actions('Analisador_anexo_I_desk')?['status']\",\"Succeeded\"]},{\"not\":{\"equals\":[\"@trim(coalesce(actions('Analisador_anexo_I_desk')?['outputs']?['body']?['text'], actions('Analisador_anexo_I_desk')?['outputs']?['body']?['result'], actions('Analisador_anexo_I_desk')?['outputs']?['body']?['message'], string(coalesce(actions('Analisador_anexo_I_desk')?['outputs']?['body']?['responses'], '')), ''))\",\"\"]}}]},\"metadata\":{\"description\":\"Cond_Parecer_Preenchido\",\"nodeId\":\"ifElse-062497bc-cf34-4744-a49b-5ac099dcaf89\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Atualizar_Parecer_Concluido",
+      "parent_scope_id": "Cond_Parecer_Preenchido",
+      "node_kind": "action",
+      "title": "Atualizar Parecer Concluido",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PatchItem",
+      "summary": "[ACTION] Atualizar Parecer Concluido (shared_sharepointonline::PatchItem) | Table/List: 78a54807-5236-43cb-8e02-1652485bdebe",
+      "wdl_fragment_json": "{\"metadata\":{\"description\":\"Atualizar_Parecer_Concluido\",\"nodeId\":\"connector-9eb15e6b-30c3-4bd0-bac2-bc4d1c49ad6b\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"78a54807-5236-43cb-8e02-1652485bdebe\",\"id\":\"@outputs('Criar_Parecer_Processando')?['body/ID']\",\"item/Title\":\"@outputs('cmp_ChaveArquivo_IA')\",\"item/field_1\":\"@outputs('cmp_ChaveArquivo_IA')\",\"item/field_3\":\"@coalesce(actions('Analisador_anexo_I_desk')?['outputs']?['body']?['result'], actions('Analisador_anexo_I_desk')?['outputs']?['body']?['message'], actions('Analisador_anexo_I_desk')?['outputs']?['body']?['text'])\",\"item/field_2\":[{\"Value\":\"Concluído\"}]},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"PatchItem\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Atualizar_Parecer_Falha",
+      "parent_scope_id": "Cond_Parecer_Preenchido",
+      "node_kind": "action",
+      "title": "Atualizar Parecer Falha",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PatchItem",
+      "summary": "[ACTION] Atualizar Parecer Falha (shared_sharepointonline::PatchItem) | Table/List: 78a54807-5236-43cb-8e02-1652485bdebe",
+      "wdl_fragment_json": "{\"metadata\":{\"description\":\"Atualizar_Parecer_Falha\",\"nodeId\":\"connector-40f3c48e-b28c-4013-8abb-fbfedebff8a4\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"78a54807-5236-43cb-8e02-1652485bdebe\",\"id\":\"@outputs('Criar_Parecer_Processando')?['body/ID']\",\"item/Title\":\"@outputs('cmp_ChaveArquivo_IA')\",\"item/field_1\":\"@outputs('cmp_ChaveArquivo_IA')\",\"item/field_2\":[{\"Value\":\"Falha\"}],\"item/field_4\":\"Agente não retornou parecer utilizável\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"PatchItem\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Extrair_Texto_PDF_AI_Builder",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "Extrair Texto PDF AI Builder",
+      "connector_id": "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+      "operation_id": "aibuilderpredict_textrecognition",
+      "summary": "[AGENT_NODE] Extrair Texto PDF AI Builder (providers/Microsoft.ProcessSimple/operationGroups/aibuilder::aibuilderpredict_textrecognition)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Parecer_Processando\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Extrair texto do Template PadrãoDF usando AI Builder (Text Recognition)\",\"nodeId\":\"aibuilder-86419a67-205a-454f-b6fc-601394f2786d\",\"flowSystemMetadata\":{\"portalOperationApiDisplayNameOverride\":\"AI Builder\",\"portalOperationIconOverride\":\"https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/aibuilderIcon2026.8e878397.png\",\"portalOperationBrandColorOverride\":\"#0A76C4\",\"portalOperationApiTierOverride\":\"Standard\"}},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"recordId\":\"86419a67-205a-454f-b6fc-601394f2786d\",\"item/requestv2/base64Encoded\":\"@body('Obter_conteúdo_de_arquivo')\"},\"host\":{\"apiId\":\"providers/Microsoft.ProcessSimple/operationGroups/aibuilder\",\"operationId\":\"aibuilderpredict_textrecognition\",\"connectionName\":\"shared_commondataserviceforapps\"}}}"
+    },
+    {
+      "node_id": "Compor_Texto_Extraido_PDF",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "agent_node",
+      "title": "Compor Texto Extraido PDF",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Texto Extraido PDF (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_Texto_PDF_AI_Builder\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Texto extraído pelo AI Builder\",\"nodeId\":\"compose-texto-extraido-pdf\"},\"type\":\"Compose\",\"inputs\":\"@coalesce(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/fullText'], string(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/results']))\"}"
+    },
+    {
+      "node_id": "Obter_propriedades_atuais",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "action",
+      "title": "Obter propriedades atuais",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileItem",
+      "summary": "[ACTION] Obter propriedades atuais (shared_sharepointonline::GetFileItem) | Table/List: 0a1c94d6-7485-469a-9f75-463059052f89",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Resolve dinamicamente o {Identifier} atual do Template Padrão pelo ID numérico\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"0a1c94d6-7485-469a-9f75-463059052f89\",\"id\":\"@triggerOutputs()?['body/ID']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetFileItem\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "end-6dccdbae-c764-46a4-804c-e8654af75d73",
+      "parent_scope_id": "Cond_PDF_Princomitel",
+      "node_kind": "action",
+      "title": "end-6dccdbae-c764-46a4-804c-e8654af75d73",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] end-6dccdbae-c764-46a4-804c-e8654af75d73 (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"metadata\":{\"description\":\"End\",\"nodeId\":\"end-6dccdbae-c764-46a4-804c-e8654af75d73\"},\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Succeeded\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Quando_um_arquivo___criado__somente_propriedades__to_Cond_PDF_Princomitel",
+      "source_node_id": "Quando_um_arquivo___criado__somente_propriedades_",
+      "target_node_id": "Cond_PDF_Princomitel",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Obter_propriedades_atuais_to_Obter_conte_do_de_arquivo",
+      "source_node_id": "Obter_propriedades_atuais",
+      "target_node_id": "Obter_conteúdo_de_arquivo",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_3_Obter_conte_do_de_arquivo_to_cmp_ChaveArquivo_IA",
+      "source_node_id": "Obter_conteúdo_de_arquivo",
+      "target_node_id": "cmp_ChaveArquivo_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_cmp_ChaveArquivo_IA_to_Criar_Parecer_Processando",
+      "source_node_id": "cmp_ChaveArquivo_IA",
+      "target_node_id": "Criar_Parecer_Processando",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Compor_Texto_Extraido_PDF_to_Analisador_anexo_I_desk",
+      "source_node_id": "Compor_Texto_Extraido_PDF",
+      "target_node_id": "Analisador_anexo_I_desk",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Analisador_anexo_I_desk_to_Cond_Parecer_Preenchido",
+      "source_node_id": "Analisador_anexo_I_desk",
+      "target_node_id": "Cond_Parecer_Preenchido",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Cond_Parecer_Preenchido_to_Atualizar_Parecer_Concluido",
+      "source_node_id": "Cond_Parecer_Preenchido",
+      "target_node_id": "Atualizar_Parecer_Concluido",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Cond_Parecer_Preenchido_to_Atualizar_Parecer_Falha",
+      "source_node_id": "Cond_Parecer_Preenchido",
+      "target_node_id": "Atualizar_Parecer_Falha",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_9_Criar_Parecer_Processando_to_Extrair_Texto_PDF_AI_Builder",
+      "source_node_id": "Criar_Parecer_Processando",
+      "target_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Extrair_Texto_PDF_AI_Builder_to_Compor_Texto_Extraido_PDF",
+      "source_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "target_node_id": "Compor_Texto_Extraido_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Cond_PDF_Princomitel_to_Obter_propriedades_atuais",
+      "source_node_id": "Cond_PDF_Princomitel",
+      "target_node_id": "Obter_propriedades_atuais",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Cond_PDF_Princomitel_to_end-6dccdbae-c764-46a4-804c-e8654af75d73",
+      "source_node_id": "Cond_PDF_Princomitel",
+      "target_node_id": "end-6dccdbae-c764-46a4-804c-e8654af75d73",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    }
+  ]
+}
