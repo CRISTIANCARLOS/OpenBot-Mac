@@ -1,0 +1,1427 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000034",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-34-multi-agent-cowork-orchestration-engine",
+  "display_name": "Motor de Orquestração CoWork Multi-Agente no Copilot Studio",
+  "state": "Started",
+  "category": "agentes",
+  "complexity_tier": "large",
+  "node_count": 80,
+  "edge_count": 86,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_office365",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:40:43Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-34-multi-agent-cowork-orchestration-engine.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Compor_Hoje_Local[\"Compor Hoje Local (action)\"]\n  N_Executar_Agente_e_Aguardar[[\"Executar Agente e Aguardar (agent_node)\"]]\n  N_Aplicar_a_cada_Proposta[\"Aplicar a cada Proposta (loop)\"]\n  N_Cond_Proposta_Valida{\"Cond Proposta Valida (condition)\"}\n  N_Aplicar_Alteracoes_SP[\"Aplicar Alteracoes SP (loop)\"]\n  N_Resolver_Registro_Proposta[\"Resolver Registro Proposta (action)\"]\n  N_Cond_Registro_Dataverse_Encontrado{\"Cond Registro Dataverse Encontrado (condition)\"}\n  N_Gravar_Campo_SharePoint[\"Gravar Campo SharePoint (action)\"]\n  N_Registrar_Alteracao_Bloqueada[\"Registrar Alteracao Bloqueada (action)\"]\n  N_Preparar_Metadados_Alteracao[\"Preparar Metadados Alteracao (action)\"]\n  N_Avaliar_Seguranca_Alteracao[\"Avaliar Seguranca Alteracao (action)\"]\n  N_Registrar_Proposta_Invalida[\"Registrar Proposta Invalida (action)\"]\n  N_Limpar_JSON_Cowork[\"Limpar JSON Cowork (action)\"]\n  N_Parse_JSON_Cowork[\"Parse JSON Cowork (action)\"]\n  N_Obter_Compliance_Matrix[\"Obter Controle Compliance (action)\"]\n  N_Compactar_Compliance_Matrix[\"Compactar Controle Compliance (action)\"]\n  N_Obter_Compliance_Matrix[\"Obter Plano Acao Compliance (action)\"]\n  N_Compactar_Compliance_Matrix[\"Compactar Plano Acao Compliance (action)\"]\n  N_Validar_Resposta_Agente_SST[[\"Validar Resposta Agente Compliance (agent_node)\"]]\n  N_Texto_Bruto_Validado[\"Texto Bruto Validado (action)\"]\n  N_Compor_Painel_HTML_Gerencial[\"Compor Painel HTML Gerencial (action)\"]\n  N_Loop_Abrir_Plano_PessoasSemASO[\"Loop Abrir Plano PessoasSemASO (loop)\"]\n  N_Verificar_Plano_Existente_ASO[\"Verificar Plano Existente CORP (action)\"]\n  N_Cond_Criar_Plano_Sem_ASO{\"Cond Criar Plano Sem CORP (condition)\"}\n  N_Criar_Item_Plano_Ausencia_ASO[[\"Criar Item Plano Ausencia CORP (agent_node)\"]]\n  N_Filtrar_Planos_Sem_ASO_Abertos[\"Filtrar Planos Sem CORP Abertos (action)\"]\n  N_Loop_Baixar_Plano_ASO_Regularizado[\"Loop Baixar Plano CORP Regularizado (loop)\"]\n  N_Cond_ASO_Ja_Regularizado{\"Cond CORP Ja Regularizado (condition)\"}\n  N_Concluir_Plano_Acao_Regularizado[\"Concluir Plano Acao Regularizado (action)\"]\n  N_Loop_Sincronizar_Matriz_Aptidao[\"Loop Sincronizar Matriz Aptidao (loop)\"]\n  N_Atualizar_Item_Matriz[\"Atualizar Item Matriz (action)\"]\n  N_Atualizar_Integracao_Matriz[\"Atualizar Integracao Matriz (action)\"]\n  N_Loop_Abrir_Plano_PessoasSemIntegracao[\"Loop Abrir Plano PessoasSemIntegracao (loop)\"]\n  N_Verificar_Plano_Existente_Integracao[\"Verificar Plano Existente Integracao (action)\"]\n  N_Cond_Criar_Plano_Sem_Integracao{\"Cond Criar Plano Sem Integracao (condition)\"}\n  N_Criar_Item_Plano_Ausencia_Integracao[[\"Criar Item Plano Ausencia Integracao (agent_node)\"]]\n  N_Filtrar_Planos_Sem_Integracao_Abertos[\"Filtrar Planos Sem Integracao Abertos (action)\"]\n  N_Loop_Baixar_Plano_Integracao_Regularizada[\"Loop Baixar Plano Integracao Regularizada (loop)\"]\n  N_Cond_Integracao_Ja_Regularizada{\"Cond Integracao Ja Regularizada (condition)\"}\n  N_Concluir_Plano_Integracao_Regularizado[\"Concluir Plano Integracao Regularizado (action)\"]\n  N_Notificar_Falha_Agente_Cowork_Teams[[\"Notificar Falha Agente Cowork Teams (agent_node)\"]]\n  N_Encerrar_Falha_Agente_Cowork[[\"Encerrar Falha Agente Cowork (agent_node)\"]]\n  N_Obter_Compliance_Matrix[\"Obter Matriz Aptidao Compliance (action)\"]\n  N_Compactar_Compliance_Matrix[\"Compactar Matriz Aptidao Compliance (action)\"]\n  N_Recurrence --> N_Compor_Hoje_Local\n  N_Compactar_Compliance_Matrix --> N_Executar_Agente_e_Aguardar\n  N_Parse_JSON_Cowork --> N_Aplicar_a_cada_Proposta\n  N_Aplicar_a_cada_Proposta -->|\"loop_body\"| N_Cond_Proposta_Valida\n  N_Cond_Proposta_Valida -->|\"true\"| N_Aplicar_Alteracoes_SP\n  N_Aplicar_Alteracoes_SP -->|\"loop_body\"| N_Resolver_Registro_Proposta\n  N_Avaliar_Seguranca_Alteracao -->|\"loop_body\"| N_Cond_Registro_Dataverse_Encontrado\n  N_Cond_Registro_Dataverse_Encontrado -->|\"true\"| N_Gravar_Campo_SharePoint\n  N_Cond_Registro_Dataverse_Encontrado -->|\"false\"| N_Registrar_Alteracao_Bloqueada\n  N_Resolver_Registro_Proposta -->|\"loop_body\"| N_Preparar_Metadados_Alteracao\n  N_Preparar_Metadados_Alteracao -->|\"loop_body\"| N_Avaliar_Seguranca_Alteracao\n  N_Cond_Proposta_Valida -->|\"false\"| N_Registrar_Proposta_Invalida\n  N_Texto_Bruto_Validado --> N_Limpar_JSON_Cowork\n  N_Limpar_JSON_Cowork --> N_Parse_JSON_Cowork\n  N_Compor_Hoje_Local --> N_Obter_Compliance_Matrix\n  N_Compor_Hoje_Local --> N_Obter_Compliance_Matrix\n  N_Executar_Agente_e_Aguardar --> N_Validar_Resposta_Agente_SST\n  N_Validar_Resposta_Agente_SST -->|\"Succeeded,Failed,TimedOut\"| N_Texto_Bruto_Validado\n  N_Loop_Sincronizar_Matriz_Aptidao -->|\"Succeeded,Failed\"| N_Compor_Painel_HTML_Gerencial\n  N_Aplicar_a_cada_Proposta -->|\"Succeeded,Failed\"| N_Compor_Painel_HTML_Gerencial\n  N_Aplicar_a_cada_Proposta -->|\"Succeeded,Failed\"| N_Loop_Abrir_Plano_PessoasSemASO\n  N_Loop_Abrir_Plano_PessoasSemASO -->|\"loop_body\"| N_Verificar_Plano_Existente_ASO\n  N_Verificar_Plano_Existente_ASO -->|\"loop_body\"| N_Cond_Criar_Plano_Sem_ASO\n  N_Cond_Criar_Plano_Sem_ASO -->|\"true\"| N_Criar_Item_Plano_Ausencia_ASO\n  N_Loop_Abrir_Plano_PessoasSemIntegracao -->|\"Succeeded,Failed,Skipped\"| N_Filtrar_Planos_Sem_ASO_Abertos\n  N_Filtrar_Planos_Sem_ASO_Abertos --> N_Loop_Baixar_Plano_ASO_Regularizado\n  N_Loop_Baixar_Plano_ASO_Regularizado -->|\"loop_body\"| N_Cond_ASO_Ja_Regularizado\n  N_Cond_ASO_Ja_Regularizado -->|\"true\"| N_Concluir_Plano_Acao_Regularizado\n  N_Loop_Sincronizar_Matriz_Aptidao -->|\"loop_body\"| N_Atualizar_Item_Matriz\n  N_Atualizar_Item_Matriz -->|\"loop_body\"| N_Atualizar_Integracao_Matriz\n  N_Loop_Abrir_Plano_PessoasSemASO -->|\"Succeeded,Failed,Skipped\"| N_Loop_Abrir_Plano_PessoasSemIntegracao\n  N_Loop_Abrir_Plano_PessoasSemIntegracao -->|\"loop_body\"| N_Verificar_Plano_Existente_Integracao\n  N_Verificar_Plano_Existente_Integracao -->|\"loop_body\"| N_Cond_Criar_Plano_Sem_Integracao\n  N_Cond_Criar_Plano_Sem_Integracao -->|\"true\"| N_Criar_Item_Plano_Ausencia_Integracao\n  N_Loop_Baixar_Plano_ASO_Regularizado -->|\"Succeeded,Failed,Skipped\"| N_Filtrar_Planos_Sem_Integracao_Abertos\n  N_Filtrar_Planos_Sem_Integracao_Abertos --> N_Loop_Baixar_Plano_Integracao_Regularizada\n  N_Loop_Baixar_Plano_Integracao_Regularizada -->|\"loop_body\"| N_Cond_Integracao_Ja_Regularizada\n  N_Cond_Integracao_Ja_Regularizada -->|\"true\"| N_Concluir_Plano_Integracao_Regularizado\n  N_Executar_Agente_e_Aguardar -->|\"Failed,TimedOut\"| N_Notificar_Falha_Agente_Cowork_Teams\n  N_Notificar_Falha_Agente_Cowork_Teams -->|\"Succeeded,Failed\"| N_Encerrar_Falha_Agente_Cowork\n  N_MORE[\"... +35 additional nodes in SQLite graph\"]\n  N_Compactar_Compliance_Matrix -.-> N_MORE",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"startTime\":\"2026-10-08T13:44:00\",\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"hours\":[6,10,14,15],\"minutes\":[30]}},\"metadata\":{},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Hoje_Local",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Hoje Local",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Hoje Local (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"metadata\":{\"description\":\"Compor_Hoje_Local\",\"nodeId\":\"builtinFunction-c3a1937e-cbd2-4d6e-ac6e-7cdd1ab7f79a\"},\"type\":\"Compose\",\"inputs\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'yyyy-MM-dd')\"}"
+    },
+    {
+      "node_id": "Executar_Agente_e_Aguardar",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Executar Agente e Aguardar",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Executar Agente e Aguardar (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compactar_Compliance_Matrix\":[\"Succeeded\"],\"Filtrar_Planos_Abertos_Para_Agente\":[\"Succeeded\"],\"Compor_Pessoas_Sem_ASO_Deterministico\":[\"Succeeded\"],\"Compor_Pessoas_Sem_Integracao_Deterministico\":[\"Succeeded\"],\"Gerar_Linhas_HTML_Matriz\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Executar_Agente_e_Aguardar\",\"nodeId\":\"agent-9258c00c-f173-4842-86b1-f587ca5f6ff0\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseAssistantAgent\",\"body/prompt\":\"Hoje é dia @{outputs('Compor_Hoje_Local')}\\nEXECUÇÃO DIÁRIA DE VARREDURA Compliance (BASE operacional)\\nNesta chamada, analise os documentos auditados e planos abertos pré-carregados abaixo, identifique vencimentos/pendências e prepare propostas executáveis.\\nIMPORTANTE — CONTAGENS OFICIAIS JÁ CALCULADAS PELO MOTOR DETERMINÍSTICO DO FLUXO:\\n- Total de Colaboradores Ativos Únicos na Matriz de Aptidão: @{length(body('Normalizar_Matriz_Deterministica'))}\\n- Total de Colaboradores Sem CORP Localizado: @{length(body('Compor_Pessoas_Sem_ASO_Deterministico'))}\\n- Total de Colaboradores Sem Integração de Segurança Válida (< 12m): @{length(body('Compor_Pessoas_Sem_Integracao_Deterministico'))}\\nUse EXATAMENTE estes números oficiais no seu resumo e nas tabelas consolidadas.\\n1. DADOS PRÉ-CARREGADOS PELO FLUXO:\\n- DADOS_CONTROLE_corp_RECENTES: @{length(body('Compactar_Compliance_Matrix'))} certificados/ASOs (fichas de EPI já filtradas).\\n- DADOS_PLANO_ACAO_corp_ABERTOS: @{length(body('Filtrar_Planos_Abertos_Para_Agente'))} planos abertos de Compliance (planos de ação de Auditoria de PT / PT-* / AUD-PT-* / 040.010.040.025.PR são estritamente ignorados e excluídos deste relatório).\\n- DADOS_MATRIZ_APTIDAO_DETERMINISTICA: @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores ativos.\\nPROIBIDO pedir confirmação ao usuário ou retornar '...' no campo resumo. Não chame ferramentas externas.\\n2. REGRAS DE VALIDADE E PROPOSTAS EXECUTÁVEIS (propostas[]):\\n- Integração de Segurança: 12 meses (1 ano)\\n- ISO-9001: 2 anos | ISO-9001: 1 ano | NR-34: 1 ano | NR-18: 2 anos | ISO-9001 Básico: 3 anos | ISO-9001 Interm./Avançado I: 2 anos | ISO-9001 Avançado II: 1 ano\\n- CORP: usar a data de vencimento explícita no ResumoExecutivo.\\nInclua em propostas[] SOMENTE alterações objetivas e comprovadas nos dados carregados:\\n- Informe sempre \\\"lista\\\" exata (\\\"Compliance_Matrix\\\", \\\"Compliance_Matrix\\\" ou \\\"Compliance_Matrix\\\") e NUNCA misture campos entre listas (DataRealizacao/DataVencimento pertencem EXCLUSIVAMENTE a Compliance_Matrix; StatusAcao/PrazoRegularizacao/AcaoRecomendada pertencem EXCLUSIVAMENTE a Compliance_Matrix; ASO_Status/ASO_Validade/Integracao_Validade pertencem EXCLUSIVAMENTE a Compliance_Matrix).\\n- Toda data em novoValor DEVE estar estritamente no formato ISO YYYY-MM-DDT12:00:00Z.\\n- ESTRITAMENTE PROIBIDO incluir em propostas[] qualquer placeholder, instrução, texto entre parênteses ou sugestão vaga (ex.: \\\"(informar...)\\\", \\\"(preencher...)\\\", \\\"(providenciar...)\\\", \\\"(confirmar...)\\\", \\\"corrigir para data real\\\", \\\"N/A\\\", \\\"TBD\\\", \\\"...\\\"). Se não houver data ou status objetivo comprovado no ResumoExecutivo/dados, NÃO gere item em propostas[] — apenas registre no resumo HTML.\\n3. RESUMO DIÁRIO GERENCIAL EM HTML (campo resumo):\\nFormate o campo resumo em HTML executivo limpo (<table border=\\\"1\\\" cellpadding=\\\"6\\\" cellspacing=\\\"0\\\" style=\\\"border-collapse:collapse;width:100%;font-family:Segoe UI,sans-serif;font-size:12px;\\\">) contendo:\\n- <h4>1. Vencimentos Críticos, Documentos Vencidos e Alertas 30D</h4> (Tabela com ID, Colaborador/Empresa, Documento/NR, Vencimento e Status)\\n- <h4>2. Colaboradores Sem CORP Localizado (@{length(body('Compor_Pessoas_Sem_ASO_Deterministico'))}) e Resumo de Integração (@{length(body('Compor_Pessoas_Sem_Integracao_Deterministico'))} pendentes)</h4> (Liste nominalmente os @{length(body('Compor_Pessoas_Sem_ASO_Deterministico'))} colaboradores sem CORP e explique que @{length(body('Compor_Pessoas_Sem_Integracao_Deterministico'))} de @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores ativos encontram-se bloqueados aguardando Integração de Segurança).\\n- <h4>3. Plano de Ação Compliance e Adequações Cadastrais Propostas</h4>\\n- <h4>4. Painel de Conformidade por Empresa Contratada (Ranking de Terceirizadas — Total de @{length(body('Normalizar_Matriz_Deterministica'))} Colaboradores Ativos)</h4> (Tabela por empresa somando os @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores ativos de DADOS_MATRIZ_APTIDAO_DETERMINISTICA).\\nNOTA: A tabela individual completa dos @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores da Matriz de Aptidão será anexada automaticamente pelo motor determinístico do fluxo; NÃO repita a tabela de @{length(body('Normalizar_Matriz_Deterministica'))} linhas dentro do campo resumo.\\n4. CONTRATO OBRIGATÓRIO DE SAÍDA JSON:\\nRetorne somente um objeto JSON válido com as chaves: resumo (string HTML), propostas (array de objetos onde alteracoes DEVE SER UM ARRAY [{\\\"campo\\\": \\\"...\\\", \\\"valorAtual\\\": \\\"...\\\", \\\"novoValor\\\": \\\"...\\\"}]), pessoasSemASO ([] array vazia), pessoasSemIntegracao ([] array vazia) e matrizAptidao ([] array vazia).\\n\\nDADOS_CONTROLE_corp_RECENTES: @{string(take(body('Compactar_Compliance_Matrix'), 60))}\\nDADOS_PLANO_ACAO_corp_ABERTOS: @{string(take(body('Filtrar_Planos_Abertos_Para_Agente'), 60))}\\nDADOS_MATRIZ_APTIDAO_DETERMINISTICA: @{string(body('Normalizar_Matriz_Deterministica'))}\\nPESSOAS_MISSING_DOC_OFICIAL: @{string(body('Compor_Pessoas_Sem_ASO_Deterministico'))}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"}}}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Proposta",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Aplicar a cada Proposta",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Proposta (builtin_foreach::Foreach) | Iterates over: @coalesce(body('Parse_JSON_Cowork')?['propostas'], json('[]'))",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(body('Parse_JSON_Cowork')?['propostas'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Cond_Proposta_Valida\"]},\"runAfter\":{\"Parse_JSON_Cowork\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Grava diretamente no SharePoint todas as propostas validadas pelo Agente Validador Compliance\"},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Cond_Proposta_Valida",
+      "parent_scope_id": "Aplicar_a_cada_Proposta",
+      "node_kind": "condition",
+      "title": "Cond Proposta Valida",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Proposta Valida (builtin_if::If) | Condition: {\"and\":[{\"and\":[{\"not\":{\"equals\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['id'], '')))\",\"\"]}},{\"not\":{\"",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Aplicar_Alteracoes_SP\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Registrar_Proposta_Invalida\"]}},\"expression\":{\"and\":[{\"and\":[{\"not\":{\"equals\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['id'], '')))\",\"\"]}},{\"not\":{\"equals\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['id'], '')))\",\"0\"]}}]},{\"or\":[{\"and\":[{\"startsWith\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '[]')))\",\"[\"]},{\"not\":{\"equals\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '[]')))\",\"[]\"]}}]},{\"and\":[{\"startsWith\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '{}')))\",\"{\"]},{\"not\":{\"equals\":[\"@trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '{}')))\",\"{}\"]}}]}]}]},\"metadata\":{\"description\":\"Verifica se a proposta possui ID válido e lista de alterações preenchida\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Aplicar_Alteracoes_SP",
+      "parent_scope_id": "Cond_Proposta_Valida",
+      "node_kind": "loop",
+      "title": "Aplicar Alteracoes SP",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar Alteracoes SP (builtin_foreach::Foreach) | Iterates over: @if(startsWith(trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '[]'))), '['), ",
+      "wdl_fragment_json": "{\"foreach\":\"@if(startsWith(trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '[]'))), '['), items('Aplicar_a_cada_Proposta')?['alteracoes'], if(and(startsWith(trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '{}'))), '{'), not(equals(trim(string(coalesce(items('Aplicar_a_cada_Proposta')?['alteracoes'], '{}'))), '{}'))), createArray(items('Aplicar_a_cada_Proposta')?['alteracoes']), json('[]')))\",\"actions\":{\"_nested_action_keys\":[\"Resolver_Registro_Proposta\",\"Cond_Registro_Dataverse_Encontrado\",\"Preparar_Metadados_Alteracao\",\"Avaliar_Seguranca_Alteracao\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Resolver_Registro_Proposta",
+      "parent_scope_id": "Aplicar_Alteracoes_SP",
+      "node_kind": "action",
+      "title": "Resolver Registro Proposta",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Resolver Registro Proposta (builtin_query::Query)",
+      "wdl_fragment_json": "{\"type\":\"Query\",\"inputs\":{\"from\":\"@if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'PLANO'), contains('|StatusAcao|PrazoRegularizacao|AcaoRecomendada|ItemNaoConforme|JustificativaCriticidade|IdControleSST|corp_statusacao|corp_prazoregularizacao|corp_acaorecomendada|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"StatusAcao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"PrazoRegularizacao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"AcaoRecomendada\\\"')), body('Compactar_Compliance_Matrix'), if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'MATRIZ'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|PendenciasAtivas|Outras_NRs|Funcao|UltimaAtualizacao|corp_statusoperacional|corp_pendenciasativas|corp_outras_nrs|corp_funcao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"ASO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"INTEGRACAO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"STATUSOPERACIONAL\\\"'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"PENDENCIASATIVAS\\\"')), body('Compactar_Compliance_Matrix'), body('Compactar_Compliance_Matrix')))\",\"where\":\"@or(equals(string(item()?['ID']), string(items('Aplicar_a_cada_Proposta')?['id'])), equals(toLower(string(item()?['RecordId'])), toLower(string(items('Aplicar_a_cada_Proposta')?['id']))))\"}}"
+    },
+    {
+      "node_id": "Cond_Registro_Dataverse_Encontrado",
+      "parent_scope_id": "Aplicar_Alteracoes_SP",
+      "node_kind": "condition",
+      "title": "Cond Registro Dataverse Encontrado",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Registro Dataverse Encontrado (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['recordFound']\",true]},{\"equals\":[\"@outputs('Avaliar_Segura",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Gravar_Campo_SharePoint\"]},\"runAfter\":{\"Avaliar_Seguranca_Alteracao\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Registrar_Alteracao_Bloqueada\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['recordFound']\",true]},{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['isEmptyOrTrivial']\",false]},{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['isPlaceholder']\",false]},{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['isEntityFieldCompatible']\",true]},{\"or\":[{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['isDateField']\",false]},{\"equals\":[\"@outputs('Avaliar_Seguranca_Alteracao')?['isValidIsoDate']\",true]}]}]},\"metadata\":{\"description\":\"Só grava no Dataverse se o registro existir, novoValor não for placeholder, formato ISO de data for válido e a coluna pertencer à entidade alvo\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Gravar_Campo_SharePoint",
+      "parent_scope_id": "Cond_Registro_Dataverse_Encontrado",
+      "node_kind": "action",
+      "title": "Gravar Campo SharePoint",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Gravar Campo SharePoint (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: @if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'PLANO'), contains('|StatusAcao|PrazoRegularizacao|AcaoRecomendada|ItemNaoConforme|JustificativaCriticidade|IdControleSST|corp_statusacao|corp_prazoregularizacao|corp_acaorecomendada|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(string(items('Aplicar_Alteracoes_SP')), '\"StatusAcao\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\"PrazoRegularizacao\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\"AcaoRecomendada\"')), 'corp_actionplans', if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'MATRIZ'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|PendenciasAtivas|Outras_NRs|Funcao|UltimaAtualizacao|corp_statusoperacional|corp_pendenciasativas|corp_outras_nrs|corp_funcao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\"ASO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\"INTEGRACAO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\"STATUSOPERACIONAL\"'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\"PENDENCIASATIVAS\"')), 'corp_employees', 'corp_documents'))",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"@if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'PLANO'), contains('|StatusAcao|PrazoRegularizacao|AcaoRecomendada|ItemNaoConforme|JustificativaCriticidade|IdControleSST|corp_statusacao|corp_prazoregularizacao|corp_acaorecomendada|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"StatusAcao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"PrazoRegularizacao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"AcaoRecomendada\\\"')), 'corp_actionplans', if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'MATRIZ'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|PendenciasAtivas|Outras_NRs|Funcao|UltimaAtualizacao|corp_statusoperacional|corp_pendenciasativas|corp_outras_nrs|corp_funcao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"ASO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"INTEGRACAO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"STATUSOPERACIONAL\\\"'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"PENDENCIASATIVAS\\\"')), 'corp_employees', 'corp_documents'))\",\"recordId\":\"@first(body('Resolver_Registro_Proposta'))?['RecordId']\",\"item\":\"@setProperty(json('{}'), if(startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'sst_'), toLower(items('Aplicar_Alteracoes_SP')?['campo']), if(or(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'TITLE'), equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'COLABORADOR')), if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'MATRIZ'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|PendenciasAtivas|Outras_NRs|Funcao|UltimaAtualizacao|corp_statusoperacional|corp_pendenciasativas|corp_outras_nrs|corp_funcao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"ASO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"INTEGRACAO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"STATUSOPERACIONAL\\\"'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"PENDENCIASATIVAS\\\"')), 'corp_nomecolaborador', 'corp_titulo'), if(or(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'FUNCIONARIO'), equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NOMEFUNCIONARIO')), if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'PLANO'), contains('|StatusAcao|PrazoRegularizacao|AcaoRecomendada|ItemNaoConforme|JustificativaCriticidade|IdControleSST|corp_statusacao|corp_prazoregularizacao|corp_acaorecomendada|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"StatusAcao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"PrazoRegularizacao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"AcaoRecomendada\\\"')), 'corp_funcionario', 'corp_nomefuncionario'), if(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_VALIDADE'), 'corp_aso_validadetexto', if(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_VALIDADE'), 'corp_integracao_validadetexto', concat('sst_', toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], 'titulo')))))))), if(and(or(equals(items('Aplicar_Alteracoes_SP')?['campo'], 'StatusAcao'), equals(items('Aplicar_Alteracoes_SP')?['campo'], 'corp_statusacao')), equals(toUpper(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], ''))), 'CONCLUIDO')), 'Concluído', if(and(or(startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|corp_statusoperacional|StatusAcao|corp_statusacao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|'))), greater(length(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], ''))), 50)), if(and(contains(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'STATUS'), startsWith(toUpper(trim(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], '')))), 'VENCID')), 'VENCIDO', substring(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], '')), 0, 50)), items('Aplicar_Alteracoes_SP')?['novoValor'])))\"}}}"
+    },
+    {
+      "node_id": "Registrar_Alteracao_Bloqueada",
+      "parent_scope_id": "Cond_Registro_Dataverse_Encontrado",
+      "node_kind": "action",
+      "title": "Registrar Alteracao Bloqueada",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Registrar Alteracao Bloqueada (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":{\"motivo\":\"Alteracao bloqueada pelo validador deterministico antes de gravar no Dataverse\",\"propostaId\":\"@items('Aplicar_a_cada_Proposta')?['id']\",\"lista\":\"@coalesce(items('Aplicar_a_cada_Proposta')?['lista'], items('Aplicar_a_cada_Proposta')?['entidade'], '')\",\"campoOriginal\":\"@items('Aplicar_Alteracoes_SP')?['campo']\",\"avaliacao\":\"@outputs('Avaliar_Seguranca_Alteracao')\"}}"
+    },
+    {
+      "node_id": "Preparar_Metadados_Alteracao",
+      "parent_scope_id": "Aplicar_Alteracoes_SP",
+      "node_kind": "action",
+      "title": "Preparar Metadados Alteracao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Preparar Metadados Alteracao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Resolver_Registro_Proposta\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Normaliza entidade alvo, coluna Dataverse e valor proposto antes da validação determinística\"},\"type\":\"Compose\",\"inputs\":{\"recordFound\":\"@greater(length(body('Resolver_Registro_Proposta')), 0)\",\"entityName\":\"@if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'PLANO'), contains('|StatusAcao|PrazoRegularizacao|AcaoRecomendada|ItemNaoConforme|JustificativaCriticidade|IdControleSST|corp_statusacao|corp_prazoregularizacao|corp_acaorecomendada|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"StatusAcao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"PrazoRegularizacao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"AcaoRecomendada\\\"')), 'corp_actionplans', if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'MATRIZ'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|PendenciasAtivas|Outras_NRs|Funcao|UltimaAtualizacao|corp_statusoperacional|corp_pendenciasativas|corp_outras_nrs|corp_funcao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"ASO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"INTEGRACAO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"STATUSOPERACIONAL\\\"'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"PENDENCIASATIVAS\\\"')), 'corp_employees', 'corp_documents'))\",\"targetCol\":\"@if(startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'sst_'), toLower(items('Aplicar_Alteracoes_SP')?['campo']), if(or(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'TITLE'), equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'COLABORADOR')), if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'MATRIZ'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_'), startsWith(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NR'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_aso'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_integracao'), startsWith(toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'corp_nr'), contains('|StatusOperacional|PendenciasAtivas|Outras_NRs|Funcao|UltimaAtualizacao|corp_statusoperacional|corp_pendenciasativas|corp_outras_nrs|corp_funcao|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"ASO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"INTEGRACAO_'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"STATUSOPERACIONAL\\\"'), contains(toUpper(string(items('Aplicar_Alteracoes_SP'))), '\\\"PENDENCIASATIVAS\\\"')), 'corp_nomecolaborador', 'corp_titulo'), if(or(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'FUNCIONARIO'), equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'NOMEFUNCIONARIO')), if(or(contains(toUpper(concat(coalesce(items('Aplicar_a_cada_Proposta')?['lista'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['entidade'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tabela'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['origem'], ''), '|', coalesce(items('Aplicar_a_cada_Proposta')?['tipo'], ''))), 'PLANO'), contains('|StatusAcao|PrazoRegularizacao|AcaoRecomendada|ItemNaoConforme|JustificativaCriticidade|IdControleSST|corp_statusacao|corp_prazoregularizacao|corp_acaorecomendada|', concat('|', coalesce(items('Aplicar_Alteracoes_SP')?['campo'], ''), '|')), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"StatusAcao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"PrazoRegularizacao\\\"'), contains(string(items('Aplicar_Alteracoes_SP')), '\\\"AcaoRecomendada\\\"')), 'corp_funcionario', 'corp_nomefuncionario'), if(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'ASO_VALIDADE'), 'corp_aso_validadetexto', if(equals(toUpper(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], '')), 'INTEGRACAO_VALIDADE'), 'corp_integracao_validadetexto', concat('sst_', toLower(coalesce(items('Aplicar_Alteracoes_SP')?['campo'], 'titulo'))))))))\",\"rawVal\":\"@trim(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], '')))\",\"upperVal\":\"@toUpper(trim(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], ''))))\",\"paddedVal\":\"@concat(trim(string(coalesce(items('Aplicar_Alteracoes_SP')?['novoValor'], ''))), '                    ')\"}}"
+    },
+    {
+      "node_id": "Avaliar_Seguranca_Alteracao",
+      "parent_scope_id": "Aplicar_Alteracoes_SP",
+      "node_kind": "action",
+      "title": "Avaliar Seguranca Alteracao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Avaliar Seguranca Alteracao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Preparar_Metadados_Alteracao\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Bloqueia placeholders, datas inválidas e combinações incompatíveis entidade/campo\"},\"type\":\"Compose\",\"inputs\":{\"recordFound\":\"@outputs('Preparar_Metadados_Alteracao')?['recordFound']\",\"entityName\":\"@outputs('Preparar_Metadados_Alteracao')?['entityName']\",\"targetCol\":\"@outputs('Preparar_Metadados_Alteracao')?['targetCol']\",\"rawVal\":\"@outputs('Preparar_Metadados_Alteracao')?['rawVal']\",\"isEmptyOrTrivial\":\"@or(equals(outputs('Preparar_Metadados_Alteracao')?['rawVal'], ''), equals(outputs('Preparar_Metadados_Alteracao')?['rawVal'], '...'), equals(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'N/A'), equals(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'NA'), equals(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'TBD'), equals(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'NULL'))\",\"isPlaceholder\":\"@or(and(startsWith(outputs('Preparar_Metadados_Alteracao')?['rawVal'], '('), endsWith(outputs('Preparar_Metadados_Alteracao')?['rawVal'], ')')), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'PREENCHER'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'INFORMAR NOVA'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'INFORMAR DATA'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'DATA REAL'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'CORRIGIR PARA'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'CONFIRMAR E PREENCHER'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'PROVIDENCIAR CORP'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'INSERIR DATA'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'AGUARDANDO DATA'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'A DEFINIR'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'SEM DATA INFORMADA'), startsWith(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'CORRIGIR '), startsWith(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'PREENCHER '), startsWith(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'INFORMAR '), startsWith(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'CONFIRMAR '), and(or(equals(outputs('Preparar_Metadados_Alteracao')?['targetCol'], 'corp_aso_validadetexto'), equals(outputs('Preparar_Metadados_Alteracao')?['targetCol'], 'corp_integracao_validadetexto')), or(contains(outputs('Preparar_Metadados_Alteracao')?['rawVal'], '('), contains(outputs('Preparar_Metadados_Alteracao')?['rawVal'], ')'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'PROVIDENCIAR'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'RENOVAR'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'VERIFICAR'), contains(outputs('Preparar_Metadados_Alteracao')?['upperVal'], 'ATUALIZAR'))))\",\"isDateField\":\"@contains('|corp_datarealizacao|corp_datavencimento|corp_prazoregularizacao|corp_aso_validade|corp_integracao_validade|corp_dataelaboracao|corp_vigenciafinal|corp_ultimaatualizacao|', concat('|', outputs('Preparar_Metadados_Alteracao')?['targetCol'], '|'))\",\"isValidIsoDate\":\"@and(greaterOrEquals(length(outputs('Preparar_Metadados_Alteracao')?['rawVal']), 10), lessOrEquals(length(outputs('Preparar_Metadados_Alteracao')?['rawVal']), 25), or(startsWith(outputs('Preparar_Metadados_Alteracao')?['rawVal'], '19'), startsWith(outputs('Preparar_Metadados_Alteracao')?['rawVal'], '20')), contains('0123456789', substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 2, 1)), contains('0123456789', substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 3, 1)), equals(substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 4, 1), '-'), contains('01', substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 5, 1)), contains('0123456789', substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 6, 1)), equals(substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 7, 1), '-'), contains('0123', substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 8, 1)), contains('0123456789', substring(outputs('Preparar_Metadados_Alteracao')?['paddedVal'], 9, 1)))\",\"isEntityFieldCompatible\":\"@or(and(equals(outputs('Preparar_Metadados_Alteracao')?['entityName'], 'corp_actionplans'), contains('|corp_acaorecomendada|corp_chavedocumento|corp_chaveplano|corp_criticidade|corp_funcionario|corp_idcontrolesst|corp_itemnaoconforme|corp_justificativacriticidade|corp_origemanalise|corp_prazoregularizacao|corp_referencianormativa|corp_statusacao|corp_tipodocumento|corp_titulo|', concat('|', outputs('Preparar_Metadados_Alteracao')?['targetCol'], '|'))), and(equals(outputs('Preparar_Metadados_Alteracao')?['entityName'], 'corp_employees'), contains('|corp_aso_status|corp_aso_validade|corp_aso_validadetexto|corp_cpf|corp_empresa|corp_funcao|corp_integracao_status|corp_integracao_validade|corp_integracao_validadetexto|corp_nomecolaborador|corp_nr06_epi|corp_ISO-9001_eletrica|corp_nr11_transporte|corp_ISO-9001_maquinas|corp_nr18_construcao|corp_ISO-9001_inflamaveis|corp_ISO-9001_confinado|corp_ISO-9001_altura|corp_outras_nrs|corp_pendenciasativas|corp_statusoperacional|corp_ultimaatualizacao|', concat('|', outputs('Preparar_Metadados_Alteracao')?['targetCol'], '|'))), and(equals(outputs('Preparar_Metadados_Alteracao')?['entityName'], 'corp_documents'), contains('|corp_chavedocumento|corp_cpf|corp_criticidadegeral|corp_datarealizacao|corp_datavencimento|corp_empresa|corp_idcontrolesst|corp_nomefuncionario|corp_resumoexecutivo|corp_statusauditoria|corp_tipodocumento|corp_titulo|', concat('|', outputs('Preparar_Metadados_Alteracao')?['targetCol'], '|'))))\"}}"
+    },
+    {
+      "node_id": "Registrar_Proposta_Invalida",
+      "parent_scope_id": "Cond_Proposta_Valida",
+      "node_kind": "action",
+      "title": "Registrar Proposta Invalida",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Registrar Proposta Invalida (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@concat('Proposta ignorada por dados insuficientes: ', string(items('Aplicar_a_cada_Proposta')))\"}"
+    },
+    {
+      "node_id": "Limpar_JSON_Cowork",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Limpar JSON Cowork",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Limpar JSON Cowork (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Texto_Bruto_Validado\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Extrai o objeto JSON puro validado pelo Validador Varredura Compliance\",\"nodeId\":\"compose-limpar-json-cowork\"},\"type\":\"Compose\",\"inputs\":\"@if(and(greaterOrEquals(indexOf(outputs('Texto_Bruto_Validado'), '{'), 0), greater(lastIndexOf(outputs('Texto_Bruto_Validado'), '}'), indexOf(outputs('Texto_Bruto_Validado'), '{'))), slice(outputs('Texto_Bruto_Validado'), indexOf(outputs('Texto_Bruto_Validado'), '{'), add(lastIndexOf(outputs('Texto_Bruto_Validado'), '}'), 1)), '{\\\"aprovadoParaEnvio\\\": false, \\\"motivoRejeicao\\\": \\\"Nenhum JSON válido retornado pelos agentes\\\", \\\"resumo\\\": \\\"\\\", \\\"pessoasSemASO\\\": [], \\\"pessoasSemIntegracao\\\": [], \\\"propostas\\\": [], \\\"matrizAptidao\\\": []}')\"}"
+    },
+    {
+      "node_id": "Parse_JSON_Cowork",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Parse JSON Cowork",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[ACTION] Parse JSON Cowork (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Limpar_JSON_Cowork\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Faz o parse nativo do JSON retornado pelo Assistente Compliance\",\"nodeId\":\"parse-json-cowork\"},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@outputs('Limpar_JSON_Cowork')\",\"schema\":{\"type\":\"object\",\"properties\":{\"resumo\":{},\"aprovadoParaEnvio\":{},\"motivoRejeicao\":{},\"propostas\":{},\"pessoasSemASO\":{},\"pessoasSemIntegracao\":{},\"matrizAptidao\":{}}}}}"
+    },
+    {
+      "node_id": "Obter_Compliance_Matrix",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Controle Compliance",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Obter Controle Compliance (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_documents",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Hoje_Local\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Consulta registros de documentos na tabela relacional corp_documents (Dataverse)\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_documents\",\"$orderby\":\"modifiedon desc\",\"$top\":2000,\"$expand\":\"corp_employeesId($select=_corp_organizacaoid_value)\"}}}"
+    },
+    {
+      "node_id": "Compactar_Compliance_Matrix",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compactar Controle Compliance",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compactar Controle Compliance (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Controle_Sem_EPI\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Controle_Sem_EPI')\",\"select\":{\"ID\":\"@coalesce(item()?['corp_idsharepointorigem'], item()?['corp_documentsid'])\",\"RecordId\":\"@item()?['corp_documentsid']\",\"ColaboradorLookupId\":\"@item()?['_corp_employeesid_value']\",\"Title\":\"@coalesce(item()?['corp_titulo'], item()?['Title'])\",\"ChaveDocumento\":\"@coalesce(item()?['corp_chavedocumento'], item()?['corp_idcontrolesst'])\",\"TipoDocumento\":\"@coalesce(item()?['corp_tipodocumento'], item()?['TipoDocumento/Value'])\",\"StatusAuditoria\":\"@coalesce(item()?['corp_statusauditoria'], item()?['StatusAuditoria/Value'])\",\"CriticidadeGeral\":\"@coalesce(item()?['corp_criticidadegeral'], item()?['CriticidadeGeral/Value'])\",\"NomeFuncionario\":\"@coalesce(item()?['corp_nomefuncionario'], item()?['corp_titulo'])\",\"Empresa\":\"@item()?['corp_empresa']\",\"DataRealizacao\":\"@item()?['corp_datarealizacao']\",\"DataVencimento\":\"@item()?['corp_datavencimento']\",\"Modified\":\"@item()?['modifiedon']\",\"ResumoExecutivo\":\"@if(empty(item()?['corp_resumoexecutivo']), null, slice(string(item()?['corp_resumoexecutivo']), 0, 140))\",\"CPF\":\"@item()?['corp_cpf']\"}}}"
+    },
+    {
+      "node_id": "Obter_Compliance_Matrix_17",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Plano Acao Compliance",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Obter Plano Acao Compliance (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Hoje_Local\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Consulta planos de ação na tabela relacional corp_actionplans (Dataverse)\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"$orderby\":\"modifiedon desc\",\"$top\":2000,\"$expand\":\"corp_employeesId($select=_corp_organizacaoid_value)\"}}}"
+    },
+    {
+      "node_id": "Compactar_Compliance_Matrix_18",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compactar Plano Acao Compliance",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compactar Plano Acao Compliance (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Plano_Acao_Sem_PT\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Plano_Acao_Sem_PT')\",\"select\":{\"ID\":\"@coalesce(item()?['corp_idsharepointorigem'], item()?['corp_actionplansid'])\",\"RecordId\":\"@item()?['corp_actionplansid']\",\"ColaboradorLookupId\":\"@item()?['_corp_employeesid_value']\",\"DocumentoLookupId\":\"@item()?['_corp_documentsid_value']\",\"IdControleSST\":\"@item()?['corp_idcontrolesst']\",\"ChaveDocumento\":\"@coalesce(item()?['corp_chavedocumento'], item()?['corp_chaveplano'])\",\"TipoDocumento\":\"@item()?['corp_tipodocumento']\",\"StatusAcao\":\"@item()?['corp_statusacao']\",\"Criticidade\":\"@item()?['corp_criticidade']\",\"PrazoRegularizacao\":\"@item()?['corp_prazoregularizacao']\",\"Modified\":\"@item()?['modifiedon']\",\"Title\":\"@if(equals(item()?['corp_tipodocumento'], 'FICHA_EPI'), null, item()?['corp_titulo'])\",\"AcaoRecomendada\":\"@if(equals(item()?['corp_tipodocumento'], 'FICHA_EPI'), null, item()?['corp_acaorecomendada'])\",\"Funcionario\":\"@coalesce(item()?['corp_funcionario'], replace(coalesce(item()?['corp_titulo'], ''), 'Ausência de CORP — ', ''))\",\"ReferenciaNormativa\":\"@coalesce(item()?['corp_referencianormativa'], '')\",\"OrigemAnalise\":\"@coalesce(item()?['corp_origemanalise'], '')\"}}}"
+    },
+    {
+      "node_id": "Validar_Resposta_Agente_SST",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Validar Resposta Agente Compliance",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Validar Resposta Agente Compliance (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Executar_Agente_e_Aguardar\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Valida a resposta do Assistente Compliance e garante formatação em tabelas HTML gerenciais\",\"nodeId\":\"agent-validador-varredura-compliance\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_ValidadorVarreduraSST\",\"body/prompt\":\"VALIDE E FORMATE EM HTML GERENCIAL A RESPOSTA DA VARREDURA DIÁRIA Compliance.\\nData da execução: @{outputs('Compor_Hoje_Local')}\\nNúmeros Oficiais Determinísticos da Base operacional:\\n- Efetivo Ativo Unificado na Matriz: @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores\\n- Sem CORP Localizado: @{length(body('Compor_Pessoas_Sem_ASO_Deterministico'))} colaboradores\\n- Sem Integração de Segurança Válida (< 12m): @{length(body('Compor_Pessoas_Sem_Integracao_Deterministico'))} colaboradores\\n\\nREGRAS OBRIGATÓRIAS:\\n1. Verifique se o campo resumo contém as 4 seções executivas em HTML limpo (1. Vencimentos Críticos/Alertas, 2. Sem CORP [@{length(body('Compor_Pessoas_Sem_ASO_Deterministico'))}] e Resumo de Integração [@{length(body('Compor_Pessoas_Sem_Integracao_Deterministico'))} pendentes], 3. Plano de Ação Compliance/Propostas (exclusivamente Compliance/CORP/NRs, sem qualquer plano de ação de Permissão de Trabalho PT-*/AUD-PT-*/040.010.040.025.PR), 4. Ranking por Empresa Contratada totalizando @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores).\\n2. NÃO inclua a tabela individual de @{length(body('Normalizar_Matriz_Deterministica'))} colaboradores dentro de resumo, pois o fluxo envia a Matriz de Aptidão Completa em tabela dedicada.\\n3. Defina aprovadoParaEnvio = true (a menos que o resumo esteja vazio ou truncado). Em propostas[] (cada item com id/RecordId válido, \\\"lista\\\" explícita e alteracoes [{\\\"campo\\\": \\\"NomeColuna\\\", \\\"novoValor\\\": \\\"Valor\\\"}]), REMOVA obrigatoriamente qualquer alteração cujo novoValor seja vazio, placeholder ou instrução (ex.: \\\"(informar...)\\\", \\\"(preencher...)\\\", \\\"(providenciar...)\\\", \\\"(confirmar...)\\\", \\\"corrigir para data real\\\", \\\"N/A\\\", \\\"...\\\"), qualquer campo incompatível com a lista alvo (nunca permita DataRealizacao/DataVencimento em Compliance_Matrix) ou data fora do padrão YYYY-MM-DD.\\n4. Retorne EXCLUSIVAMENTE um único objeto JSON válido com as chaves aprovadoParaEnvio (boolean), motivoRejeicao (string), resumo (string HTML gerencial), pessoasSemASO (array), pessoasSemIntegracao (array), propostas (array) e matrizAptidao (array).\\n\\nRESPOSTA BRUTA DO AGENTE ASSISTENTE Compliance:\\n@{coalesce(body('Executar_Agente_e_Aguardar')?['result'], '')}\"}}}"
+    },
+    {
+      "node_id": "Texto_Bruto_Validado",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Texto Bruto Validado",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Texto Bruto Validado (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Validar_Resposta_Agente_SST\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"metadata\":{\"description\":\"Seleciona a saída do agente Validador (ou fallback para Assistente Compliance)\",\"nodeId\":\"compose-texto-bruto-validado\"},\"type\":\"Compose\",\"inputs\":\"@if(greaterOrEquals(indexOf(coalesce(actions('Validar_Resposta_Agente_SST')?['outputs']?['body']?['result'], ''), '{'), 0), actions('Validar_Resposta_Agente_SST')?['outputs']?['body']?['result'], coalesce(actions('Executar_Agente_e_Aguardar')?['outputs']?['body']?['result'], ''))\"}"
+    },
+    {
+      "node_id": "Compor_Painel_HTML_Gerencial",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Painel HTML Gerencial",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Painel HTML Gerencial (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Baixar_Planos_Antigos_Supridos\":[\"Succeeded\",\"Failed\",\"Skipped\"],\"Loop_Sincronizar_Matriz_Aptidao\":[\"Succeeded\",\"Failed\"],\"Gerar_Linhas_HTML_Matriz\":[\"Succeeded\"],\"Aplicar_a_cada_Proposta\":[\"Succeeded\",\"Failed\"]},\"metadata\":{\"description\":\"Monta o painel executivo HTML completo da tenant Empresa Corporativa - operacional (com resumo da IA + Matriz completa com nomes e validades) no template institucional Enterprise\",\"nodeId\":\"compose-painel-html-gerencial\"},\"type\":\"Compose\",\"inputs\":\"<!DOCTYPE html><html lang=\\\"pt-BR\\\"><head><meta charset=\\\"UTF-8\\\"></head><body bgcolor=\\\"#071510\\\" style=\\\"margin:0;padding:0;background-color:#071510;font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#071510\\\" style=\\\"background-color:#071510;width:100%;margin:0;padding:24px 0;\\\"><tr><td align=\\\"center\\\"><table width=\\\"960\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#ffffff\\\" style=\\\"width:960px;max-width:960px;background-color:#ffffff;border:1px solid #1f4736;border-collapse:collapse;\\\"><tr><td height=\\\"6\\\" bgcolor=\\\"#ffd60a\\\" style=\\\"background-color:#ffd60a;font-size:1px;line-height:6px;\\\">&nbsp;</td></tr><tr><td bgcolor=\\\"#004b2b\\\" style=\\\"background-color:#004b2b;color:#ffffff;padding:18px 24px;border-bottom:2px solid #007a3d;\\\"><div style=\\\"font-size:11px;font-weight:700;color:#ffd60a;letter-spacing:1.2px;\\\">Empresa Corporativa • TENANT: Empresa Corporativa - operacional • GOVERNANÇA Compliance</div><h3 style=\\\"margin:4px 0 0 0;font-size:18px;color:#ffffff;\\\">📊 PAINEL GERENCIAL — VARREDURA DIÁRIA Compliance (Enterprise • BASE operacional / operacional)</h3><div style=\\\"font-size:12px;color:#e2f2ea;margin-top:6px;\\\">Data de Referência: <b>@{outputs('Compor_Hoje_Local')}</b> | Tenant Isolada: <b>Empresa Corporativa - operacional</b> | Escopo Auditado: <b>@{length(coalesce(body('Compactar_Compliance_Matrix'), json('[]')))} docs Compliance (s/ EPI)</b>, <b>@{length(coalesce(body('Compactar_Compliance_Matrix'), json('[]')))} ações operacional</b> e <b>@{length(coalesce(body('Normalizar_Matriz_Deterministica'), json('[]')))} colaboradores ativos na Matriz operacional</b> | Validação IA: <b>@{if(equals(body('Parse_JSON_Cowork')?['aprovadoParaEnvio'], false), '⚠️ REJEITADO PELO VALIDADOR', '🟢 APROVADO PELO VALIDADOR')}</b></div></td></tr><tr><td style=\\\"padding:16px 24px;\\\"><table border=\\\"1\\\" cellpadding=\\\"8\\\" cellspacing=\\\"0\\\" bgcolor=\\\"#f8fafc\\\" style=\\\"border-collapse:collapse;width:100%;margin-bottom:14px;font-size:12px;background-color:#f8fafc;border-color:#cbd5e1;\\\"><tr><td style=\\\"width:16%;text-align:center;\\\"><b>👷 Efetivo operacional</b><br><span style=\\\"font-size:16px;color:#0f172a;\\\"><b>@{length(coalesce(body('Normalizar_Matriz_Deterministica'), json('[]')))}</b></span></td><td style=\\\"width:16%;text-align:center;\\\"><b>📄 Docs Compliance</b><br><span style=\\\"font-size:16px;color:#0f172a;\\\"><b>@{length(coalesce(body('Compactar_Compliance_Matrix'), json('[]')))}</b></span></td><td style=\\\"width:17%;text-align:center;\\\"><b>📋 Planos operacional</b><br><span style=\\\"font-size:16px;color:#0f172a;\\\"><b>@{length(coalesce(body('Compactar_Compliance_Matrix'), json('[]')))}</b></span></td><td style=\\\"width:17%;text-align:center;\\\"><b>🩺 Sem CORP</b><br><span style=\\\"font-size:16px;color:#b91c1c;\\\"><b>@{length(coalesce(body('Compor_Pessoas_Sem_ASO_Deterministico'), json('[]')))}</b></span></td><td style=\\\"width:17%;text-align:center;\\\"><b>🛡️ Sem Integração</b><br><span style=\\\"font-size:16px;color:#c2410c;\\\"><b>@{length(coalesce(body('Compor_Pessoas_Sem_Integracao_Deterministico'), json('[]')))}</b></span></td><td style=\\\"width:17%;text-align:center;\\\"><b>🛠️ Propostas</b><br><span style=\\\"font-size:16px;color:#0369a1;\\\"><b>@{length(coalesce(body('Parse_JSON_Cowork')?['propostas'], json('[]')))}</b></span></td></tr></table><table width=\\\"100%\\\" cellpadding=\\\"10\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#fff7ed\\\" style=\\\"background-color:#fff7ed;border-left:4px solid #ea580c;margin-bottom:14px;font-size:12px;color:#1e293b;\\\"><tr><td><b>🛡️ Status Determinístico de Portaria operacional (100% do Efetivo Ativo):</b> 🟢 Liberados: <b>@{length(coalesce(body('Filtrar_Matriz_Liberados'), json('[]')))}</b> | 🔴 Bloqueados: <b>@{sub(length(coalesce(body('Normalizar_Matriz_Deterministica'), json('[]'))), length(coalesce(body('Filtrar_Matriz_Liberados'), json('[]'))))}</b> (Sem CORP: <b>@{length(coalesce(body('Compor_Pessoas_Sem_ASO_Deterministico'), json('[]')))}</b> | Sem Integração &lt; 12m: <b>@{length(coalesce(body('Compor_Pessoas_Sem_Integracao_Deterministico'), json('[]')))}</b> | Com NR/CORP Vencido: <b>@{length(coalesce(body('Filtrar_Matriz_Com_NR_Vencida'), json('[]')))}</b>)</td></tr></table><div style=\\\"font-size:13px;line-height:1.5;color:#1e293b;margin-bottom:18px;\\\">@{if(or(equals(body('Parse_JSON_Cowork')?['aprovadoParaEnvio'], false), equals(trim(coalesce(body('Parse_JSON_Cowork')?['resumo'], '')), '...'), less(length(trim(coalesce(body('Parse_JSON_Cowork')?['resumo'], ''))), 15)), concat('<div style=\\\"padding:12px;border-left:4px solid #dc2626;background-color:#fef2f2;color:#7f1d1d;font-size:12px;\\\"><b>⚠️ Alerta do Agente Validador Compliance:</b> A resposta bruta foi bloqueada no controle de qualidade (Motivo: ', coalesce(body('Parse_JSON_Cowork')?['motivoRejeicao'], 'Resumo vazio ou truncado'), ').</div>'), coalesce(body('Parse_JSON_Cowork')?['resumo'], ''))}</div><div style=\\\"margin-top:16px;\\\"><div style=\\\"background-color:#004b2b;color:#ffffff;padding:10px 14px;font-size:13px;font-weight:700;\\\">🛡️ MATRIZ DE APTIDÃO OPERACIONAL — TENANT Empresa Corporativa - operacional (@{length(coalesce(body('Normalizar_Matriz_Deterministica'), json('[]')))} COLABORADORES ATIVOS)</div><table border=\\\"1\\\" cellpadding=\\\"5\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\" style=\\\"border-collapse:collapse;width:100%;font-size:11px;border-color:#cbd5e1;\\\"><tr bgcolor=\\\"#081812\\\" style=\\\"background-color:#081812;color:#ffd60a;font-size:11px;\\\"><th align=\\\"left\\\" style=\\\"padding:6px;\\\">Colaborador</th><th align=\\\"left\\\" style=\\\"padding:6px;\\\">Empresa</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">Portaria</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">CORP</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">Integração</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">ISO-9001</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">ISO-9001</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">ISO-9001</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">NR18</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">NR11</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">ISO-9001</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">ISO-9001</th><th align=\\\"center\\\" style=\\\"padding:6px;\\\">NR06</th></tr>@{join(coalesce(body('Gerar_Linhas_HTML_Matriz'), json('[]')), '')}</table></div></td></tr><tr><td bgcolor=\\\"#081610\\\" style=\\\"background-color:#081610;padding:16px 24px;border-top:2px solid #007a3d;text-align:center;\\\"><a href=\\\"https://apps.powerapps.com/play/e/00000000-0000-0000-0000-000000000002/app/4b8caf32-1836-407b-a7f9-f5594067b8eb?tenantId=00000000-0000-0000-0000-000000000003\\\" style=\\\"background-color:#ffd60a;color:#071510;padding:10px 22px;font-size:12px;font-weight:800;text-decoration:none;display:inline-block;border-radius:4px;\\\">🛡️ Abrir App CORP — Plano de Ação, Controle &amp; Matriz operacional (Dataverse)</a></td></tr></table></td></tr></table></body></html>\"}"
+    },
+    {
+      "node_id": "Loop_Abrir_Plano_PessoasSemASO",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Abrir Plano PessoasSemASO",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Abrir Plano PessoasSemASO (builtin_foreach::Foreach) | Iterates over: @body('Compor_Pessoas_Sem_ASO_Deterministico')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Compor_Pessoas_Sem_ASO_Deterministico')\",\"actions\":{\"_nested_action_keys\":[\"Verificar_Plano_Existente_ASO\",\"Cond_Criar_Plano_Sem_ASO\"]},\"runAfter\":{\"Aplicar_a_cada_Proposta\":[\"Succeeded\",\"Failed\"]},\"metadata\":{\"description\":\"Abre automaticamente um item no Compliance_Matrix para colaboradores com treinamentos mas sem CORP válido localizado\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":10}}}"
+    },
+    {
+      "node_id": "Verificar_Plano_Existente_ASO",
+      "parent_scope_id": "Loop_Abrir_Plano_PessoasSemASO",
+      "node_kind": "action",
+      "title": "Verificar Plano Existente CORP",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Verificar Plano Existente CORP (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_actionplans | OData Filter: @concat('corp_chaveplano eq ''MISSING_DOC|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa']",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"$filter\":\"@concat('corp_chaveplano eq ''MISSING_DOC|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], '')), '''', '''''')), ''' or corp_chavedocumento eq ''MISSING_DOC|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], '')), '''', '''''')), '''')\",\"$top\":1}}}"
+    },
+    {
+      "node_id": "Cond_Criar_Plano_Sem_ASO",
+      "parent_scope_id": "Loop_Abrir_Plano_PessoasSemASO",
+      "node_kind": "condition",
+      "title": "Cond Criar Plano Sem CORP",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Criar Plano Sem CORP (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@length(body('Verificar_Plano_Existente_ASO')?['value'])\",0]},{\"not\":{\"equals\":[\"@trim(coalesce(item",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Item_Plano_Ausencia_ASO\"]},\"runAfter\":{\"Verificar_Plano_Existente_ASO\":[\"Succeeded\"]},\"expression\":{\"and\":[{\"equals\":[\"@length(body('Verificar_Plano_Existente_ASO')?['value'])\",0]},{\"not\":{\"equals\":[\"@trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], ''))\",\"\"]}},{\"not\":{\"contains\":[\"@toUpper(string(body('Filtrar_Colaboradores_Arquivados')))\",\"@toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], '___')))\"]}}]},\"metadata\":{\"description\":\"Verifica se já não existe um plano em aberto para a ausência de CORP deste colaborador\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Item_Plano_Ausencia_ASO",
+      "parent_scope_id": "Cond_Criar_Plano_Sem_ASO",
+      "node_kind": "agent_node",
+      "title": "Criar Item Plano Ausencia CORP",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "CreateRecordWithOrganization",
+      "summary": "[AGENT_NODE] Criar Item Plano Ausencia CORP (shared_commondataserviceforapps::CreateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"CreateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"item\":{\"corp_titulo\":\"@concat('Ausência de CORP — ', items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'])\",\"corp_chaveplano\":\"@concat('MISSING_DOC|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], ''))))\",\"corp_chavedocumento\":\"@concat('MISSING_DOC|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], ''))))\",\"corp_idcontrolesst\":\"@concat('MISSING_DOC|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], ''))))\",\"corp_funcionario\":\"@toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['pessoa'], '')))\",\"corp_empresa\":\"@coalesce(items('Loop_Abrir_Plano_PessoasSemASO')?['empresa'], '')\",\"corp_itemnaoconforme\":\"Colaborador com treinamentos cadastrados porém sem CORP válido localizado no sistema.\",\"corp_referencianormativa\":\"NR-07\",\"corp_prazoregularizacao\":\"@addDays(utcNow(), 15, 'yyyy-MM-dd')\",\"corp_acaorecomendada\":\"Providenciar Atestado de Saúde Ocupacional (CORP) admissional/periódico atualizado e comprovação de aptidão física e mental para as atividades desempenhadas.\",\"corp_justificativacriticidade\":\"O exercício de atividades operacionais sem CORP válido configura risco à saúde e descumprimento legal da NR-07.\",\"corp_origemanalise\":\"Varredura Diária Compliance\",\"corp_idexecucao\":\"@outputs('Compor_Hoje_Local')\",\"corp_statusacao\":\"Aberto\",\"corp_criticidade\":\"Critica\",\"corp_tipodocumento\":\"CORP\",\"corp_employeesId@odata.bind\":\"@concat('/corp_employees(', items('Loop_Abrir_Plano_PessoasSemASO')?['RecordId'], ')')\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Sem_ASO_Abertos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos Sem CORP Abertos",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos Sem CORP Abertos (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Abrir_Plano_PessoasSemIntegracao\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(equals(item()?['StatusAcao'], 'Aberto'), startsWith(coalesce(item()?['ChaveDocumento'], ''), 'MISSING_DOC|'))\"}}"
+    },
+    {
+      "node_id": "Loop_Baixar_Plano_ASO_Regularizado",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Baixar Plano CORP Regularizado",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Baixar Plano CORP Regularizado (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Planos_Sem_ASO_Abertos')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Planos_Sem_ASO_Abertos')\",\"actions\":{\"_nested_action_keys\":[\"Cond_ASO_Ja_Regularizado\"]},\"runAfter\":{\"Filtrar_Planos_Sem_ASO_Abertos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Conclui planos de ação de falta de CORP caso o colaborador já possua CORP comprovado na varredura recente\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":5}}}"
+    },
+    {
+      "node_id": "Cond_ASO_Ja_Regularizado",
+      "parent_scope_id": "Loop_Baixar_Plano_ASO_Regularizado",
+      "node_kind": "condition",
+      "title": "Cond CORP Ja Regularizado",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond CORP Ja Regularizado (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@coalesce(items('Loop_Baixar_Plano_ASO_Regularizado')?['Funcionario'], '')\",\"\"]}},{\"not\":{\"co",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Concluir_Plano_Acao_Regularizado\"]},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@coalesce(items('Loop_Baixar_Plano_ASO_Regularizado')?['Funcionario'], '')\",\"\"]}},{\"not\":{\"contains\":[\"@toUpper(string(body('Compor_Pessoas_Sem_ASO_Deterministico')))\",\"@toUpper(items('Loop_Baixar_Plano_ASO_Regularizado')?['Funcionario'])\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Concluir_Plano_Acao_Regularizado",
+      "parent_scope_id": "Cond_ASO_Ja_Regularizado",
+      "node_kind": "action",
+      "title": "Concluir Plano Acao Regularizado",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Concluir Plano Acao Regularizado (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"recordId\":\"@items('Loop_Baixar_Plano_ASO_Regularizado')?['RecordId']\",\"item\":{\"corp_statusacao\":\"Concluído\"}}}}"
+    },
+    {
+      "node_id": "Loop_Sincronizar_Matriz_Aptidao",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Sincronizar Matriz Aptidao",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Sincronizar Matriz Aptidao (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Matriz_Apenas_Editados')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Matriz_Apenas_Editados')\",\"actions\":{\"_nested_action_keys\":[\"Atualizar_Item_Matriz\",\"Atualizar_Integracao_Matriz\"]},\"runAfter\":{\"Filtrar_Matriz_Apenas_Editados\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Sincroniza 100% dos colaboradores ativos na Compliance_Matrix diretamente pelo ID determinístico\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":20}}}"
+    },
+    {
+      "node_id": "Atualizar_Item_Matriz",
+      "parent_scope_id": "Loop_Sincronizar_Matriz_Aptidao",
+      "node_kind": "action",
+      "title": "Atualizar Item Matriz",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Item Matriz (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: corp_employees",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_employees\",\"recordId\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['RecordId']\",\"item\":{\"corp_nomecolaborador\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['colaborador']\",\"corp_empresa\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['empresa']\",\"corp_funcao\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['funcao']\",\"corp_statusoperacional\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['statusOperacional']\",\"corp_aso_status\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['asoStatus']\",\"corp_aso_validadetexto\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['asoValidade']\",\"corp_integracao_status\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['integracaoStatus'], 'PENDENTE')\",\"corp_integracao_validadetexto\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['integracaoValidade'], 'N/A')\",\"corp_ISO-9001_altura\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['ISO-9001']\",\"corp_ISO-9001_confinado\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['ISO-9001']\",\"corp_ISO-9001_inflamaveis\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['ISO-9001']\",\"corp_nr18_construcao\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['nr18']\",\"corp_nr11_transporte\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['nr11'], 'NA')\",\"corp_ISO-9001_eletrica\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['ISO-9001'], 'NA')\",\"corp_ISO-9001_maquinas\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['ISO-9001'], 'NA')\",\"corp_nr06_epi\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['nr06'], 'NA')\",\"corp_outras_nrs\":\"@coalesce(items('Loop_Sincronizar_Matriz_Aptidao')?['outrasNRs'], 'NA')\",\"corp_pendenciasativas\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['pendenciasAtivas']\",\"corp_ultimaatualizacao\":\"@outputs('Compor_Hoje_Local')\",\"corp_cpf\":\"@items('Loop_Sincronizar_Matriz_Aptidao')?['cpf']\"}}}}"
+    },
+    {
+      "node_id": "Atualizar_Integracao_Matriz",
+      "parent_scope_id": "Loop_Sincronizar_Matriz_Aptidao",
+      "node_kind": "action",
+      "title": "Atualizar Integracao Matriz",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Atualizar Integracao Matriz (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Atualizar_Item_Matriz\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"Atualização de Integração e NRs consolidada diretamente em Atualizar_Item_Matriz (Dataverse)\"}"
+    },
+    {
+      "node_id": "Loop_Abrir_Plano_PessoasSemIntegracao",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Abrir Plano PessoasSemIntegracao",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Abrir Plano PessoasSemIntegracao (builtin_foreach::Foreach) | Iterates over: @body('Compor_Pessoas_Sem_Integracao_Deterministico')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Compor_Pessoas_Sem_Integracao_Deterministico')\",\"actions\":{\"_nested_action_keys\":[\"Verificar_Plano_Existente_Integracao\",\"Cond_Criar_Plano_Sem_Integracao\"]},\"runAfter\":{\"Loop_Abrir_Plano_PessoasSemASO\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"metadata\":{\"description\":\"Abre automaticamente um item no Compliance_Matrix para colaboradores sem Integração de Segurança válida nos últimos 12 meses\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":20}}}"
+    },
+    {
+      "node_id": "Verificar_Plano_Existente_Integracao",
+      "parent_scope_id": "Loop_Abrir_Plano_PessoasSemIntegracao",
+      "node_kind": "action",
+      "title": "Verificar Plano Existente Integracao",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Verificar Plano Existente Integracao (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_actionplans | OData Filter: @concat('corp_chaveplano eq ''SEM_INTEGRACAO|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegraca",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"$filter\":\"@concat('corp_chaveplano eq ''SEM_INTEGRACAO|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], '')), '''', '''''')), ''' or corp_chavedocumento eq ''SEM_INTEGRACAO|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], '')), '''', '''''')), '''')\",\"$top\":1}}}"
+    },
+    {
+      "node_id": "Cond_Criar_Plano_Sem_Integracao",
+      "parent_scope_id": "Loop_Abrir_Plano_PessoasSemIntegracao",
+      "node_kind": "condition",
+      "title": "Cond Criar Plano Sem Integracao",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Criar Plano Sem Integracao (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@length(body('Verificar_Plano_Existente_Integracao')?['value'])\",0]},{\"not\":{\"equals\":[\"@trim(coales",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Item_Plano_Ausencia_Integracao\"]},\"runAfter\":{\"Verificar_Plano_Existente_Integracao\":[\"Succeeded\"]},\"expression\":{\"and\":[{\"equals\":[\"@length(body('Verificar_Plano_Existente_Integracao')?['value'])\",0]},{\"not\":{\"equals\":[\"@trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], ''))\",\"\"]}},{\"not\":{\"contains\":[\"@toUpper(string(body('Filtrar_Colaboradores_Arquivados')))\",\"@toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], '___')))\"]}}]},\"metadata\":{\"description\":\"Verifica se já não existe um plano aberto para ausência de Integração deste colaborador\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Item_Plano_Ausencia_Integracao",
+      "parent_scope_id": "Cond_Criar_Plano_Sem_Integracao",
+      "node_kind": "agent_node",
+      "title": "Criar Item Plano Ausencia Integracao",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "CreateRecordWithOrganization",
+      "summary": "[AGENT_NODE] Criar Item Plano Ausencia Integracao (shared_commondataserviceforapps::CreateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"CreateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"item\":{\"corp_titulo\":\"@concat('Ausência de Integração de Segurança — ', items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'])\",\"corp_chaveplano\":\"@concat('SEM_INTEGRACAO|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], ''))))\",\"corp_chavedocumento\":\"@concat('SEM_INTEGRACAO|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], ''))))\",\"corp_idcontrolesst\":\"@concat('SEM_INTEGRACAO|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], ''))))\",\"corp_funcionario\":\"@toUpper(trim(coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['pessoa'], '')))\",\"corp_empresa\":\"@coalesce(items('Loop_Abrir_Plano_PessoasSemIntegracao')?['empresa'], '')\",\"corp_itemnaoconforme\":\"Colaborador sem registro ou com Integração de Segurança vencida (> 12 meses) no sistema.\",\"corp_referencianormativa\":\"NR-01\",\"corp_prazoregularizacao\":\"@addDays(utcNow(), 15, 'yyyy-MM-dd')\",\"corp_acaorecomendada\":\"Providenciar treinamento de Integração de Segurança na Base operacional com envio de Lista de Presença ou Certificado devidamente assinado.\",\"corp_justificativacriticidade\":\"Acesso às áreas operacionais da Base operacional requer Integração de Segurança vigente (Portaria Bloqueada até regularização).\",\"corp_origemanalise\":\"Varredura Diária Compliance\",\"corp_idexecucao\":\"@outputs('Compor_Hoje_Local')\",\"corp_statusacao\":\"Aberto\",\"corp_criticidade\":\"Critica\",\"corp_tipodocumento\":\"CERTIFICADO_TREINAMENTO\",\"corp_employeesId@odata.bind\":\"@concat('/corp_employees(', items('Loop_Abrir_Plano_PessoasSemIntegracao')?['RecordId'], ')')\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Sem_Integracao_Abertos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos Sem Integracao Abertos",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos Sem Integracao Abertos (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Baixar_Plano_ASO_Regularizado\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(equals(item()?['StatusAcao'], 'Aberto'), startsWith(coalesce(item()?['ChaveDocumento'], ''), 'SEM_INTEGRACAO|'))\"}}"
+    },
+    {
+      "node_id": "Loop_Baixar_Plano_Integracao_Regularizada",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Baixar Plano Integracao Regularizada",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Baixar Plano Integracao Regularizada (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Planos_Sem_Integracao_Abertos')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Planos_Sem_Integracao_Abertos')\",\"actions\":{\"_nested_action_keys\":[\"Cond_Integracao_Ja_Regularizada\"]},\"runAfter\":{\"Filtrar_Planos_Sem_Integracao_Abertos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Conclui planos de ação de falta de Integração caso o colaborador já possua Integração comprovada na varredura recente\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":5}}}"
+    },
+    {
+      "node_id": "Cond_Integracao_Ja_Regularizada",
+      "parent_scope_id": "Loop_Baixar_Plano_Integracao_Regularizada",
+      "node_kind": "condition",
+      "title": "Cond Integracao Ja Regularizada",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Integracao Ja Regularizada (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@coalesce(items('Loop_Baixar_Plano_Integracao_Regularizada')?['Funcionario'], '')\",\"\"]}},{\"no",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Concluir_Plano_Integracao_Regularizado\"]},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@coalesce(items('Loop_Baixar_Plano_Integracao_Regularizada')?['Funcionario'], '')\",\"\"]}},{\"not\":{\"contains\":[\"@toUpper(string(body('Compor_Pessoas_Sem_Integracao_Deterministico')))\",\"@toUpper(items('Loop_Baixar_Plano_Integracao_Regularizada')?['Funcionario'])\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Concluir_Plano_Integracao_Regularizado",
+      "parent_scope_id": "Cond_Integracao_Ja_Regularizada",
+      "node_kind": "action",
+      "title": "Concluir Plano Integracao Regularizado",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Concluir Plano Integracao Regularizado (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"recordId\":\"@items('Loop_Baixar_Plano_Integracao_Regularizada')?['RecordId']\",\"item\":{\"corp_statusacao\":\"Concluído\"}}}}"
+    },
+    {
+      "node_id": "Notificar_Falha_Agente_Cowork_Teams",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Notificar Falha Agente Cowork Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostMessageToConversation",
+      "summary": "[AGENT_NODE] Notificar Falha Agente Cowork Teams (shared_teams::PostMessageToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Executar_Agente_e_Aguardar\":[\"Failed\",\"TimedOut\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/messageBody\":\"<div style=\\\"border-left: 4px solid #d9534f; padding: 12px; font-family: Segoe UI, sans-serif;\\\"><h3 style=\\\"color: #d9534f; margin: 0 0 8px 0;\\\">🚨 Falha na Execução do Agente IA Compliance (Cowork)</h3><p style=\\\"margin: 0 0 8px 0;\\\">O agente de IA Compliance falhou ou excedeu o tempo limite durante o processamento diário no ambiente <b>autoBR@x - Desenvolvimento</b>.</p><p style=\\\"margin: 0 0 8px 0;\\\"><b>Data/Hora UTC:</b> @{utcNow()}<br><b>ID da Execução:</b> @{workflow()?['run']?['name']}</p><p style=\\\"margin: 0; font-size: 12px; color: #666;\\\"><i>Verifique o histórico de execuções do fluxo flow_34_multi_agent_cowork_orchestration_engine para detalhes.</i></p></div>\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"location\":\"Chat with Flow bot\",\"poster\":\"Flow bot\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostMessageToConversation\"}}}"
+    },
+    {
+      "node_id": "Encerrar_Falha_Agente_Cowork",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Encerrar Falha Agente Cowork",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[AGENT_NODE] Encerrar Falha Agente Cowork (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Notificar_Falha_Agente_Cowork_Teams\":[\"Succeeded\",\"Failed\"]},\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"code\":\"AgentExecutionFailed\",\"message\":\"O Agente de IA Compliance falhou ou expirou no Power Automate Cowork Compliance.\"}}}"
+    },
+    {
+      "node_id": "Obter_Compliance_Matrix_43",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Matriz Aptidao Compliance",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Obter Matriz Aptidao Compliance (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_employees | OData Filter: _corp_organizacaoid_value eq 5408de56-e8d6-f111-84ea-70a8a5a985b4",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Garantir_Colunas_NRs_Matriz\":[\"Succeeded\",\"Failed\"]},\"metadata\":{\"description\":\"Consulta exclusivamente os colaboradores da tenant Empresa Corporativa - operacional (5408de56-e8d6-f111-84ea-70a8a5a985b4) na tabela relacional corp_employees (Dataverse)\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_employees\",\"$top\":500,\"$filter\":\"_corp_organizacaoid_value eq 5408de56-e8d6-f111-84ea-70a8a5a985b4\"}}}"
+    },
+    {
+      "node_id": "Compactar_Compliance_Matrix_44",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compactar Matriz Aptidao Compliance",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compactar Matriz Aptidao Compliance (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Mapa_NRs_Backfill_Controle\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Compacta a Compliance_Matrix atual\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Obter_Compliance_Matrix')?['value']\",\"select\":{\"ID\":\"@coalesce(item()?['corp_idsharepointorigem'], item()?['corp_employeesid'])\",\"RecordId\":\"@item()?['corp_employeesid']\",\"Colaborador\":\"@item()?['corp_nomecolaborador']\",\"Empresa\":\"@item()?['corp_empresa']\",\"Funcao\":\"@item()?['corp_funcao']\",\"StatusOperacional\":\"@item()?['corp_statusoperacional']\",\"ASO_Status\":\"@item()?['corp_aso_status']\",\"ASO_Validade\":\"@coalesce(item()?['corp_aso_validadetexto'], item()?['corp_aso_validade'])\",\"Integracao_Status\":\"@item()?['corp_integracao_status']\",\"Integracao_Validade\":\"@coalesce(item()?['corp_integracao_validadetexto'], item()?['corp_integracao_validade'])\",\"ISO-9001_Altura\":\"@item()?['corp_ISO-9001_altura']\",\"ISO-9001_Confinado\":\"@item()?['corp_ISO-9001_confinado']\",\"ISO-9001_Inflamaveis\":\"@item()?['corp_ISO-9001_inflamaveis']\",\"NR18_Construcao\":\"@item()?['corp_nr18_construcao']\",\"PendenciasAtivas\":\"@item()?['corp_pendenciasativas']\",\"CPF\":\"@item()?['corp_cpf']\",\"NR11_Transporte\":\"@item()?['corp_nr11_transporte']\",\"ISO-9001_Eletrica\":\"@item()?['corp_ISO-9001_eletrica']\",\"ISO-9001_Maquinas\":\"@item()?['corp_ISO-9001_maquinas']\",\"Outras_NRs\":\"@item()?['corp_outras_nrs']\",\"NR06_EPI\":\"@item()?['corp_nr06_epi']\",\"Modified\":\"@item()?['modifiedon']\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Colaboradores_Arquivados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Colaboradores Arquivados",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Colaboradores Arquivados (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Arquivar_Duplicados_Matriz\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Filtra colaboradores marcados como ARQUIVADO na Compliance_Matrix para não gerar alertas ou planos indevidos\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@or(equals(toUpper(coalesce(item()?['StatusOperacional'], '')), 'ARQUIVADO'), contains(createArray(96, 94, 91, 90, 39, 61), item()?['ID']))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Matriz_Com_NR_Vencida",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Matriz Com NR Vencida",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Matriz Com NR Vencida (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Baixar_Plano_Integracao_Regularizada\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"metadata\":{\"description\":\"Identifica colaboradores ativos na Matriz de Aptidão com ISO-9001, ISO-9001, ISO-9001, NR-18 ou CORP vencidos\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"where\":\"@or(equals(toUpper(coalesce(item()?['ISO-9001'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['ISO-9001'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['ISO-9001'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['nr18'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['nr11'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['ISO-9001'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['ISO-9001'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['nr06'], '')), 'VENCIDO'), equals(toUpper(coalesce(item()?['asoStatus'], '')), 'VENCIDO'))\"}}"
+    },
+    {
+      "node_id": "Loop_Abrir_Plano_NRs_Vencidas",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Abrir Plano NRs Vencidas",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Abrir Plano NRs Vencidas (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Matriz_Com_NR_Vencida')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Matriz_Com_NR_Vencida')\",\"actions\":{\"_nested_action_keys\":[\"Verificar_Plano_Existente_NR_Vencida\",\"Cond_Criar_Plano_NR_Vencida\"]},\"runAfter\":{\"Filtrar_Matriz_Com_NR_Vencida\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Abre automaticamente plano de ação para colaboradores ativos com NRs críticas ou CORP vencidos na Matriz\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":5}}}"
+    },
+    {
+      "node_id": "Verificar_Plano_Existente_NR_Vencida",
+      "parent_scope_id": "Loop_Abrir_Plano_NRs_Vencidas",
+      "node_kind": "action",
+      "title": "Verificar Plano Existente NR Vencida",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Verificar Plano Existente NR Vencida (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_actionplans | OData Filter: @concat('corp_chaveplano eq ''NR_VENCIDA|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colabo",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"$filter\":\"@concat('corp_chaveplano eq ''NR_VENCIDA|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], '')), '''', '''''')), ''' or corp_chavedocumento eq ''NR_VENCIDA|', toUpper(replace(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], '')), '''', '''''')), '''')\",\"$top\":1}}}"
+    },
+    {
+      "node_id": "Cond_Criar_Plano_NR_Vencida",
+      "parent_scope_id": "Loop_Abrir_Plano_NRs_Vencidas",
+      "node_kind": "condition",
+      "title": "Cond Criar Plano NR Vencida",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Criar Plano NR Vencida (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@length(body('Verificar_Plano_Existente_NR_Vencida')?['value'])\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Item_Plano_NR_Vencida\"]},\"runAfter\":{\"Verificar_Plano_Existente_NR_Vencida\":[\"Succeeded\"]},\"expression\":{\"and\":[{\"equals\":[\"@length(body('Verificar_Plano_Existente_NR_Vencida')?['value'])\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Item_Plano_NR_Vencida",
+      "parent_scope_id": "Cond_Criar_Plano_NR_Vencida",
+      "node_kind": "action",
+      "title": "Criar Item Plano NR Vencida",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "CreateRecordWithOrganization",
+      "summary": "[ACTION] Criar Item Plano NR Vencida (shared_commondataserviceforapps::CreateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"CreateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"item\":{\"corp_titulo\":\"@concat('Renovação de NR / Requisito Vencido — ', trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], '')))\",\"corp_chaveplano\":\"@concat('NR_VENCIDA|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], ''))))\",\"corp_chavedocumento\":\"@concat('NR_VENCIDA|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], ''))))\",\"corp_idcontrolesst\":\"@concat('NR_VENCIDA|', toUpper(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], ''))))\",\"corp_funcionario\":\"@toUpper(trim(coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['colaborador'], '')))\",\"corp_empresa\":\"@coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['empresa'], '')\",\"corp_itemnaoconforme\":\"@concat('Colaborador apresenta capacitação normativa ou requisito vencido na Matriz de Aptidão (CORP: ', coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['asoStatus'], 'N/A'), ' | ISO-9001: ', coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['ISO-9001'], 'NA'), ' | ISO-9001: ', coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['ISO-9001'], 'NA'), ' | ISO-9001: ', coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['ISO-9001'], 'NA'), ' | NR-18: ', coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['nr18'], 'NA'), '). Pendências: ', coalesce(items('Loop_Abrir_Plano_NRs_Vencidas')?['pendenciasAtivas'], ''))\",\"corp_referencianormativa\":\"NR-01 / NR-07 / NR-18 / ISO-9001 / ISO-9001 / ISO-9001\",\"corp_prazoregularizacao\":\"@addDays(utcNow(), 10, 'yyyy-MM-dd')\",\"corp_acaorecomendada\":\"Providenciar reciclagem/renovação imediata dos treinamentos normativos ou CORP vencidos e enviar o novo certificado/atestado para auditoria Compliance.\",\"corp_justificativacriticidade\":\"O exercício de atividades com capacitação normativa ou CORP vencido impede a liberação plena na Portaria e configura risco operacional.\",\"corp_origemanalise\":\"Varredura Diária Compliance\",\"corp_idexecucao\":\"@outputs('Compor_Hoje_Local')\",\"corp_statusacao\":\"Aberto\",\"corp_criticidade\":\"Critica\",\"corp_tipodocumento\":\"CERTIFICADO_TREINAMENTO\",\"corp_employeesId@odata.bind\":\"@concat('/corp_employees(', items('Loop_Abrir_Plano_NRs_Vencidas')?['RecordId'], ')')\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_NR_Vencida_Abertos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos NR Vencida Abertos",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos NR Vencida Abertos (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Abrir_Plano_NRs_Vencidas\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"metadata\":{\"description\":\"Filtra planos abertos de NR_VENCIDA| para verificar se já foram renovados\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(equals(item()?['StatusAcao'], 'Aberto'), startsWith(coalesce(item()?['ChaveDocumento'], ''), 'NR_VENCIDA|'))\"}}"
+    },
+    {
+      "node_id": "Loop_Baixar_Plano_NR_Regularizada",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Baixar Plano NR Regularizada",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Baixar Plano NR Regularizada (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Planos_NR_Vencida_Abertos')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Planos_NR_Vencida_Abertos')\",\"actions\":{\"_nested_action_keys\":[\"Cond_NR_Ja_Regularizada\"]},\"runAfter\":{\"Filtrar_Planos_NR_Vencida_Abertos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Conclui automaticamente planos NR_VENCIDA| quando o colaborador renova os treinamentos ou é arquivado\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":5}}}"
+    },
+    {
+      "node_id": "Cond_NR_Ja_Regularizada",
+      "parent_scope_id": "Loop_Baixar_Plano_NR_Regularizada",
+      "node_kind": "condition",
+      "title": "Cond NR Ja Regularizada",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond NR Ja Regularizada (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@trim(coalesce(items('Loop_Baixar_Plano_NR_Regularizada')?['Funcionario'], ''))\",\"\"]}},{\"not\"",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Concluir_Plano_NR_Regularizada\"]},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@trim(coalesce(items('Loop_Baixar_Plano_NR_Regularizada')?['Funcionario'], ''))\",\"\"]}},{\"not\":{\"contains\":[\"@toUpper(string(body('Filtrar_Matriz_Com_NR_Vencida')))\",\"@toUpper(trim(coalesce(items('Loop_Baixar_Plano_NR_Regularizada')?['Funcionario'], '___')))\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Concluir_Plano_NR_Regularizada",
+      "parent_scope_id": "Cond_NR_Ja_Regularizada",
+      "node_kind": "action",
+      "title": "Concluir Plano NR Regularizada",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Concluir Plano NR Regularizada (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"recordId\":\"@items('Loop_Baixar_Plano_NR_Regularizada')?['RecordId']\",\"item\":{\"corp_statusacao\":\"Concluído\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Matriz_ASO_Valido",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Matriz CORP Valido",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Matriz CORP Valido (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Loop_Baixar_Plano_NR_Regularizada\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"metadata\":{\"description\":\"Colaboradores com ASO_Status = VALIDO na matriz atual\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"where\":\"@equals(toUpper(coalesce(item()?['asoStatus'], '')), 'VALIDO')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Matriz_Liberados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Matriz Liberados",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Matriz Liberados (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Matriz_ASO_Valido\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Colaboradores 100% LIBERADOS na matriz atual (CORP válido, Integração válida e NRs válidas)\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"where\":\"@equals(toUpper(coalesce(item()?['statusOperacional'], '')), 'LIBERADO')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Antigos_Ja_Supridos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos Antigos Ja Supridos",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos Antigos Ja Supridos (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Matriz_Liberados\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Identifica planos antigos abertos cujo colaborador já está ARQUIVADO, já possui CORP VÁLIDO (para planos de CORP) ou já está 100% LIBERADO na Matriz\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(equals(item()?['StatusAcao'], 'Aberto'), not(equals(trim(coalesce(item()?['Funcionario'], '')), '')), or(contains(toUpper(string(body('Filtrar_Colaboradores_Arquivados'))), concat('\\\"', toUpper(trim(coalesce(item()?['Funcionario'], '___'))), '\\\"')), and(equals(toUpper(coalesce(item()?['TipoDocumento'], '')), 'CORP'), contains(toUpper(string(body('Filtrar_Matriz_ASO_Valido'))), concat('\\\"', toUpper(trim(coalesce(item()?['Funcionario'], '___'))), '\\\"'))), and(or(equals(toUpper(coalesce(item()?['TipoDocumento'], '')), 'CERTIFICADO_TREINAMENTO'), equals(toUpper(coalesce(item()?['TipoDocumento'], '')), 'CORP')), contains(toUpper(string(body('Filtrar_Matriz_Liberados'))), concat('\\\"', toUpper(trim(coalesce(item()?['Funcionario'], '___'))), '\\\"')))))\"}}"
+    },
+    {
+      "node_id": "Loop_Baixar_Planos_Antigos_Supridos",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Baixar Planos Antigos Supridos",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Baixar Planos Antigos Supridos (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Planos_Antigos_Ja_Supridos')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Planos_Antigos_Ja_Supridos')\",\"actions\":{\"_nested_action_keys\":[\"Concluir_Plano_Antigo_Suprido\"]},\"runAfter\":{\"Filtrar_Planos_Antigos_Ja_Supridos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Baixa automaticamente planos de ação antigos já regularizados por documentos posteriores válidos ou de colaboradores arquivados\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":10}}}"
+    },
+    {
+      "node_id": "Concluir_Plano_Antigo_Suprido",
+      "parent_scope_id": "Loop_Baixar_Planos_Antigos_Supridos",
+      "node_kind": "action",
+      "title": "Concluir Plano Antigo Suprido",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Concluir Plano Antigo Suprido (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: corp_actionplans",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"recordId\":\"@items('Loop_Baixar_Planos_Antigos_Supridos')?['RecordId']\",\"item\":{\"corp_statusacao\":\"Concluído\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Controle_Sem_EPI",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Controle Sem EPI",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Controle Sem EPI (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Compliance_Matrix\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Exclui fichas de EPI do payload para o Agente IA focar 100% em ASOs, Integração e NRs\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Obter_Compliance_Matrix')?['value']\",\"where\":\"@and(not(equals(coalesce(item()?['corp_tipodocumento'], item()?['TipoDocumento/Value'], ''), 'FICHA_EPI')), or(empty(item()?['_corp_employeesid_value']), equals(item()?['corp_employeesId']?['_corp_organizacaoid_value'], '5408de56-e8d6-f111-84ea-70a8a5a985b4')))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Abertos_Para_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Filtrar Planos Abertos Para Agente",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[AGENT_NODE] Filtrar Planos Abertos Para Agente (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compactar_Compliance_Matrix\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Envia ao Agente IA apenas planos abertos críticos de Compliance (ignorando FICHA_EPI, SEM_INTEGRACAO e todos os planos de Auditoria de PT)\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(equals(item()?['StatusAcao'], 'Aberto'), equals(item()?['Criticidade'], 'Critica'), not(equals(item()?['TipoDocumento'], 'FICHA_EPI')), not(startsWith(coalesce(item()?['ChaveDocumento'], ''), 'SEM_INTEGRACAO|')), not(startsWith(toUpper(coalesce(item()?['IdControleSST'], '')), 'PT-')), not(startsWith(toUpper(coalesce(item()?['ChaveDocumento'], '')), 'AUD-PT-')), not(startsWith(toUpper(coalesce(item()?['Title'], '')), '[AUDITORIA PT')), not(equals(toUpper(coalesce(item()?['TipoDocumento'], '')), 'AUDITORIA PT')), not(contains(toUpper(coalesce(item()?['OrigemAnalise'], '')), 'AUDITOR DE PT')), not(contains(toUpper(coalesce(item()?['ReferenciaNormativa'], '')), '040.010.040.025')))\"}}"
+    },
+    {
+      "node_id": "Loop_Garantir_Colunas_NRs_Matriz",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Garantir Colunas NRs Matriz",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Garantir Colunas NRs Matriz (builtin_foreach::Foreach) | Iterates over: @createArray('NR11_Transporte', 'ISO-9001_Eletrica', 'ISO-9001_Maquinas', 'NR06_EPI', 'Outras_NRs')",
+      "wdl_fragment_json": "{\"foreach\":\"@createArray('NR11_Transporte', 'ISO-9001_Eletrica', 'ISO-9001_Maquinas', 'NR06_EPI', 'Outras_NRs')\",\"actions\":{\"_nested_action_keys\":[\"Criar_Coluna_NR_Matriz\",\"Ignorar_Se_Coluna_Ja_Existe\"]},\"runAfter\":{\"Compor_Hoje_Local\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Garante de forma idempotente a existência das colunas NR11_Transporte, ISO-9001_Eletrica, ISO-9001_Maquinas, NR06_EPI e Outras_NRs na lista Compliance_Matrix\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Criar_Coluna_NR_Matriz",
+      "parent_scope_id": "Loop_Garantir_Colunas_NRs_Matriz",
+      "node_kind": "action",
+      "title": "Criar Coluna NR Matriz",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Criar Coluna NR Matriz (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"metadata\":{\"description\":\"Colunas nativas já provisionadas na tabela relacional corp_employees do Dataverse\"},\"type\":\"Compose\",\"inputs\":\"@items('Loop_Garantir_Colunas_NRs_Matriz')\"}"
+    },
+    {
+      "node_id": "Ignorar_Se_Coluna_Ja_Existe",
+      "parent_scope_id": "Loop_Garantir_Colunas_NRs_Matriz",
+      "node_kind": "action",
+      "title": "Ignorar Se Coluna Ja Existe",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Ignorar Se Coluna Ja Existe (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Coluna_NR_Matriz\":[\"Succeeded\",\"Failed\"]},\"type\":\"Compose\",\"inputs\":\"@items('Loop_Garantir_Colunas_NRs_Matriz')\"}"
+    },
+    {
+      "node_id": "Mapa_NRs_Backfill_Controle",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Mapa NRs Backfill Controle",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Mapa NRs Backfill Controle (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Compliance_Matrix\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Mapa determinístico de certificados de treinamento (NR-11, ISO-9001, ISO-9001, ISO-9001, ISO-9001, ISO-9001, NR-18 e Outras_NRs) extraídos do Compliance_Matrix\"},\"type\":\"Compose\",\"inputs\":{\"1\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2029-05-15) | NR-18:VALIDO(2027-08-11)\",\"nr06\":\"VALIDO\"},\"2\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"outras\":\"ISO-9001:VALIDO(2028-02-10) | NR-34:VALIDO(2027-02-09) | ISO-9001/CORP:VALIDO(2027-02-13) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VALIDO(2027-02-13) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-16)\",\"nr06\":\"VALIDO\"},\"3\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-02-09) | ISO-9001/CORP:VALIDO(2027-02-13) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VALIDO(2027-02-13) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-25)\",\"nr06\":\"VALIDO\"},\"4\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-06-26) | ISO-9001/CORP:VALIDO(2028-06-30) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-06-23) | ISO-9001:VALIDO(2027-06-25) | ISO-9001:VALIDO(2028-06-30) | NR-18:VALIDO(2028-06-03)\",\"nr06\":\"VALIDO\"},\"5\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-02-09) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VALIDO(2027-02-13) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-16)\",\"nr06\":\"NA\"},\"6\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-06-15) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-06-10) | ISO-9001:VALIDO(2027-06-12) | ISO-9001:VALIDO(2028-06-17) | NR-18:VALIDO(Vigente)\",\"nr06\":\"VALIDO\"},\"7\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VENCIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-02-09) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VENCIDO(2026-02-13) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-16)\",\"nr06\":\"VALIDO\"},\"8\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-02-09) | ISO-9001/CORP:VALIDO(Vigente) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VALIDO(2027-02-13) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-16)\",\"nr06\":\"VALIDO\"},\"9\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-02-09) | ISO-9001/CORP:VALIDO(Vigente) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VALIDO(2027-02-13) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-16)\",\"nr06\":\"VALIDO\"},\"10\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-09-28) | ISO-9001:VALIDO(2027-11-03) | NR-18:VALIDO(2028-03-19)\",\"nr06\":\"VALIDO\"},\"11\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(2028-06-02) | ISO-9001:VALIDO(2028-10-14) | ISO-9001:VALIDO(2029-06-01)\",\"nr06\":\"VALIDO\"},\"12\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-09-28) | ISO-9001:VALIDO(2027-11-03) | NR-18:VALIDO(2028-03-19)\",\"nr06\":\"VALIDO\"},\"13\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-10-02) | ISO-9001:VALIDO(2027-11-03) | NR-18:VALIDO(2028-03-19)\",\"nr06\":\"VALIDO\"},\"14\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-09-28) | ISO-9001:VALIDO(2027-11-03) | NR-18:VALIDO(2028-03-19)\",\"nr06\":\"VALIDO\"},\"15\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-10-05) | ISO-9001:VALIDO(2027-11-03) | NR-18:VALIDO(2027-08-12)\",\"nr06\":\"VALIDO\"},\"16\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(Vigente) | ISO-9001/CORP:VALIDO(Vigente) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-10-14) | ISO-9001:VALIDO(2028-10-13)\",\"nr06\":\"VALIDO\"},\"17\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-10-21) | ISO-9001:VALIDO(2027-10-15) | NR-18:VALIDO(2028-10-16)\",\"nr06\":\"VALIDO\"},\"18\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(Vigente) | ISO-9001/CORP:VALIDO(2028-10-15) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-10-13) | ISO-9001:VALIDO(2028-10-15) | NR-18:VALIDO(2028-10-16)\",\"nr06\":\"VALIDO\"},\"19\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-12-07) | NR-23/BRIGADA:VALIDO(2027-04-28) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-06) | ISO-9001:VALIDO(2027-06-02)\",\"nr06\":\"VALIDO\"},\"21\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2028-05-15) | ISO-9001:VALIDO(2028-07-11) | ISO-9001:VALIDO(2029-05-04) | NR-23/BRIGADA:VALIDO(2027-05-07) | NBR-16710/RESGATE:VALIDO(2027-08-06) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-06) | ISO-9001:VALIDO(2027-09-11) | ISO-9001:VALIDO(2\",\"nr06\":\"VALIDO\"},\"22\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-04-06) | ISO-9001:VALIDO(2028-10-20) | ISO-9001:VALIDO(2030-02-15) | NR-23/BRIGADA:VALIDO(2027-05-07) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-02-03)\",\"nr06\":\"VALIDO\"},\"23\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-09-26) | ISO-9001:VALIDO(2030-11-14) | NR-23/BRIGADA:VALIDO(2027-04-28) | NBR-16710/RESGATE:VALIDO(2027-10-09) | NR-06:VALIDO(2031-10-05) | ISO-9001:VALIDO(2028-07-28) | ISO-9001:VALIDO(2027-07-03) | ISO-9001:VALIDO(2027-10-03)\",\"nr06\":\"VALIDO\"},\"24\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-11-17) | NR-23/BRIGADA:VALIDO(2027-05-27) | NR-06:VALIDO(2030-07-27)\",\"nr06\":\"VALIDO\"},\"25\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2029-06-04) | ISO-9001:VALIDO(2028-07-28) | ISO-9001:VALIDO(2031-04-25) | NR-23/BRIGADA:VALIDO(2027-05-14) | NBR-16710/RESGATE:VALIDO(2027-06-11) | NR-06:VALIDO(2032-02-08) | ISO-9001:VALIDO(2028-07-30) | ISO-9001:VALIDO(2027-07-08) | ISO-9001:VALIDO(2\",\"nr06\":\"VALIDO\"},\"26\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-12-07) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-01-30)\",\"nr06\":\"VALIDO\"},\"27\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2030-05-10) | NR-23/BRIGADA:VALIDO(2027-04-28) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-12-10) | ISO-9001:VALIDO(2027-06-17)\",\"nr06\":\"VALIDO\"},\"28\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-08-29) | ISO-9001:VALIDO(2029-11-17) | NR-23/BRIGADA:VALIDO(2027-05-14) | ISO-9001/CORP:VALIDO(2027-04-27) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-06-17)\",\"nr06\":\"VALIDO\"},\"29\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-09-09) | ISO-9001:VALIDO(2029-12-07) | NR-23/BRIGADA:VALIDO(2027-05-06) | NBR-16710/RESGATE:VALIDO(2027-09-03) | ISO-9001/CORP:VALIDO(2027-04-27) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-08-20) | ISO-9001:VALIDO(2027-06-02)\",\"nr06\":\"VALIDO\"},\"30\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2028-04-28) | ISO-9001:VALIDO(2028-06-23) | ISO-9001:VALIDO(2030-03-08) | NR-23/BRIGADA:VALIDO(2027-05-06) | NBR-16710/RESGATE:VALIDO(2027-08-06) | NR-06:VALIDO(2030-02-03) | ISO-9001:VALIDO(2028-09-10) | ISO-9001:VALIDO(2027-03-23)\",\"nr06\":\"VALIDO\"},\"31\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-06-25) | ISO-9001:VALIDO(2029-12-07) | NR-23/BRIGADA:VALIDO(2027-05-27) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-18) | ISO-9001:VALIDO(2027-07-03) | ISO-9001:VALIDO(2027-04-17)\",\"nr06\":\"VALIDO\"},\"32\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-02-23) | ISO-9001:VALIDO(2030-08-30) | NR-23/BRIGADA:VALIDO(2027-05-20) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-09-14) | ISO-9001:VALIDO(2028-06-17)\",\"nr06\":\"VALIDO\"},\"33\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-04-26) | NR-23/BRIGADA:VALIDO(2027-05-20) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-07-30) | ISO-9001:VALIDO(2027-01-30)\",\"nr06\":\"VALIDO\"},\"34\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-06-28) | ISO-9001:VALIDO(2029-06-12) | NR-23/BRIGADA:VALIDO(2027-05-21) | NR-06:VALIDO(2030-02-03) | ISO-9001:VALIDO(2028-08-20) | ISO-9001:VALIDO(2027-04-22)\",\"nr06\":\"VALIDO\"},\"35\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-04-06) | ISO-9001:VALIDO(2030-04-18) | NR-23/BRIGADA:VALIDO(2027-04-28) | NBR-16710/RESGATE:VALIDO(2027-08-06) | ISO-9001/CORP:VALIDO(2028-04-27) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-06) | ISO-9001:VALIDO(2027-02-06)\",\"nr06\":\"VALIDO\"},\"36\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-09-01) | ISO-9001:VALIDO(2028-01-28) | NR-23/BRIGADA:VALIDO(2027-04-28) | NBR-16710/RESGATE:VALIDO(2027-07-23) | NR-06:VALIDO(2033-03-05) | ISO-9001:VALIDO(2028-01-20) | ISO-9001:VALIDO(2027-04-02) | ISO-9001:VALIDO(2027-02-06)\",\"nr06\":\"VALIDO\"},\"37\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2028-04-27) | ISO-9001:VALIDO(2029-11-17) | NR-23/BRIGADA:VALIDO(2027-05-28) | NBR-16710/RESGATE:VALIDO(2027-07-23) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-06) | ISO-9001:VALIDO(2027-06-02)\",\"nr06\":\"VALIDO\"},\"38\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-06-28) | ISO-9001:VALIDO(2029-11-17) | NR-06:VALIDO(2032-07-19) | ISO-9001:VALIDO(2028-08-18)\",\"nr06\":\"VALIDO\"},\"40\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-06-12) | NBR-16710/RESGATE:VALIDO(2027-06-11) | NR-06:VALIDO(2030-02-03) | ISO-9001:VALIDO(2027-07-14)\",\"nr06\":\"VALIDO\"},\"41\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-07-01) | ISO-9001:VALIDO(2028-11-10) | NR-23/BRIGADA:VALIDO(2027-05-27) | NR-06:VALIDO(2032-03-13) | ISO-9001:VALIDO(2027-09-11) | ISO-9001:VALIDO(2027-06-02)\",\"nr06\":\"VALIDO\"},\"42\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-05-15) | ISO-9001:VALIDO(2029-11-17) | NR-23/BRIGADA:VALIDO(2027-05-06) | NBR-16710/RESGATE:VALIDO(2027-06-11) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-17) | ISO-9001:VALIDO(2027-02-17)\",\"nr06\":\"VALIDO\"},\"43\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-09-30) | ISO-9001:VALIDO(2029-11-17) | NR-23/BRIGADA:VALIDO(2027-05-21) | NBR-16710/RESGATE:VALIDO(2027-09-03) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-02-12)\",\"nr06\":\"VALIDO\"},\"44\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2032-08-31)\",\"nr06\":\"VALIDO\"},\"45\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-06-25) | ISO-9001:VALIDO(2028-01-11) | ISO-9001:VALIDO(2030-02-15) | NR-23/BRIGADA:VALIDO(2027-05-27) | NBR-16710/RESGATE:VALIDO(2027-07-23) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-01-31)\",\"nr06\":\"VALIDO\"},\"46\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-12-07) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2027-08-03)\",\"nr06\":\"VALIDO\"},\"48\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2029-10-02) | NR-18:VALIDO(2028-10-01)\",\"nr06\":\"VALIDO\"},\"49\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2029-09-02) | ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2029-09-02)\",\"nr06\":\"VALIDO\"},\"50\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(Vigente) | ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(Vigente)\",\"nr06\":\"VALIDO\"},\"51\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(Vigente) | ISO-9001:VALIDO(Vigente) | ISO-9001/CORP:VALIDO(2029-09-02) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2029-09-02)\",\"nr06\":\"VALIDO\"},\"52\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(Vigente) | ISO-9001/CORP:VALIDO(2028-09-23) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-09-23) | ISO-9001:VALIDO(2028-09-25) | NR-18:VALIDO(2028-09-28)\",\"nr06\":\"VALIDO\"},\"55\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-03-31) | ISO-9001:VALIDO(2029-04-01)\",\"nr06\":\"VALIDO\"},\"56\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-03-10) | ISO-9001:VALIDO(2029-03-09)\",\"nr06\":\"VALIDO\"},\"57\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2029-03-09) | ISO-9001:VALIDO(2029-03-09)\",\"nr06\":\"VALIDO\"},\"58\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-10-13) | ISO-9001:VALIDO(2027-10-15) | ISO-9001:VALIDO(2027-10-18)\",\"nr06\":\"VALIDO\"},\"59\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NA\",\"nr06\":\"NA\"},\"60\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2030-11-01) | ISO-9001:VALIDO(2027-09-10)\",\"nr06\":\"VALIDO\"},\"62\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NA\",\"nr06\":\"NA\"},\"63\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2027-10-13) | ISO-9001:VALIDO(2027-10-18)\",\"nr06\":\"VALIDO\"},\"64\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2027-10-13) | ISO-9001:VALIDO(2027-10-18)\",\"nr06\":\"VALIDO\"},\"65\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2027-01-23)\",\"nr06\":\"VALIDO\"},\"66\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2030-01-25) | ISO-9001:VALIDO(2028-04-25)\",\"nr06\":\"VALIDO\"},\"67\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NA\",\"nr06\":\"NA\"},\"68\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2027-01-23) | ISO-9001:VALIDO(2027-01-23)\",\"nr06\":\"VALIDO\"},\"69\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-03-25) | NR-23/BRIGADA:VALIDO(2027-05-07) | NBR-16710/RESGATE:VALIDO(2027-10-09) | NR-06:VALIDO(2031-03-28) | ISO-9001:VALIDO(2028-03-05) | ISO-9001:VALIDO(2028-03-04)\",\"nr06\":\"VALIDO\"},\"70\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-10-28) | ISO-9001:VALIDO(2028-11-10) | NR-23/BRIGADA:VALIDO(2027-05-14) | NR-06:VALIDO(2030-07-27) | ISO-9001:VALIDO(2028-08-06) | ISO-9001:VALIDO(2027-09-11) | ISO-9001:VALIDO(2028-09-22)\",\"nr06\":\"VALIDO\"},\"71\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-03-10) | ISO-9001:VALIDO(2029-03-09)\",\"nr06\":\"VALIDO\"},\"72\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-03-20) | ISO-9001:VALIDO(2028-03-30) | ISO-9001:VALIDO(2028-03-31)\",\"nr06\":\"VALIDO\"},\"73\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-03-20) | ISO-9001:VALIDO(2028-03-30)\",\"nr06\":\"VALIDO\"},\"74\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-03-20) | ISO-9001:VALIDO(2028-03-30) | ISO-9001:VALIDO(2028-03-31)\",\"nr06\":\"VALIDO\"},\"75\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-03-31) | NR-06:VALIDO(2030-03-31) | ISO-9001:VALIDO(2028-03-18) | ISO-9001:VALIDO(2028-03-20) | NR-18:VALIDO(2028-05-08)\",\"nr06\":\"VALIDO\"},\"76\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2030-12-02) | ISO-9001:VALIDO(2026-12-08)\",\"nr06\":\"VALIDO\"},\"77\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-06-12) | NBR-16710/RESGATE:VALIDO(2027-06-11) | NR-06:VALIDO(2030-02-03) | ISO-9001:VALIDO(2027-07-14)\",\"nr06\":\"VALIDO\"},\"78\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-04-29) | ISO-9001:VALIDO(2029-04-28)\",\"nr06\":\"VALIDO\"},\"79\":{\"ISO-9001\":\"VENCIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2030-04-30) | ISO-9001:VENCIDO(2026-05-27) | ISO-9001:VALIDO(2026-12-03) | ISO-9001:VALIDO(2028-05-26)\",\"nr06\":\"VALIDO\"},\"80\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-07-07) | ISO-9001:VALIDO(2029-07-06)\",\"nr06\":\"VALIDO\"},\"81\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-06-25) | ISO-9001:VALIDO(2029-06-24)\",\"nr06\":\"VALIDO\"},\"82\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-07-01) | NR-06:VALIDO(2028-08-03) | ISO-9001:VALIDO(2028-08-10) | ISO-9001:VALIDO(2028-08-11) | NR-18:VALIDO(2028-07-02)\",\"nr06\":\"VALIDO\"},\"83\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-07-15) | NR-06:VALIDO(2028-07-14) | ISO-9001:VALIDO(2028-07-20) | ISO-9001:VALIDO(2028-07-23)\",\"nr06\":\"VALIDO\"},\"84\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-06:VALIDO(2028-07-14) | ISO-9001:VALIDO(2029-07-29)\",\"nr06\":\"VALIDO\"},\"85\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2029-07-01) | NR-06:VALIDO(2028-08-03) | ISO-9001:VALIDO(2028-08-10) | ISO-9001:VALIDO(2028-08-11) | NR-18:VALIDO(2028-07-02)\",\"nr06\":\"VALIDO\"},\"86\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"NR-11:VALIDO(2027-05-15) | ISO-9001:VALIDO(2029-06-12) | NR-23/BRIGADA:VALIDO(2027-05-14) | NBR-16710/RESGATE:VALIDO(2027-08-06) | NR-06:VALIDO(2030-02-03) | ISO-9001:VALIDO(2027-05-08) | ISO-9001:VALIDO(2027-02-06)\",\"nr06\":\"VALIDO\"},\"89\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-01-28) | NR-23/BRIGADA:VALIDO(2027-05-21) | ISO-9001/CORP:VALIDO(2028-04-27) | NR-06:VALIDO(2033-10-31) | ISO-9001:VALIDO(2027-10-24) | ISO-9001:VALIDO(2026-11-07) | ISO-9001:VALIDO(2027-10-31)\",\"nr06\":\"VALIDO\"},\"92\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"nr06\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(Vigente) | ISO-9001:VALIDO(Vigente) | ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(2029-09-03)\"},\"93\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr06\":\"VALIDO\",\"outras\":\"NR-06:VALIDO(Vigente)\"},\"95\":{\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VENCIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"VALIDO\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-34:VALIDO(2027-02-09) | ISO-9001/CORP:VALIDO(2027-02-09) | NR-06:VALIDO(Vigente) | ISO-9001:VALIDO(2028-02-10) | ISO-9001:VENCIDO(2026-02-12) | ISO-9001:VALIDO(2028-02-20) | NR-18:VALIDO(2028-02-16)\",\"nr06\":\"VALIDO\"},\"97\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NA\",\"nr06\":\"NA\"},\"98\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NR-11:VALIDO(Vigente)\",\"nr06\":\"NA\"},\"99\":{\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"outras\":\"NA\",\"nr06\":\"NA\"},\"100\":{\"empresa\":\"DYNAMUS MANUTENÇÃO E OPERAÇÃO INDUSTRIAL\",\"funcao\":\"APOIO OPERACIONAL\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr06\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-10-28) | ISO-9001:VALIDO(2028-10-27) | ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(Vigente)\"},\"101\":{\"empresa\":\"DYNAMUS MANUTENÇÃO E OPERAÇÃO INDUSTRIAL\",\"funcao\":\"APOIO OPERACIONAL\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr06\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2028-10-28) | ISO-9001:VALIDO(2028-10-27) | ISO-9001:VALIDO(Vigente) | NR-06:VALIDO(Vigente)\"},\"102\":{\"empresa\":\"APOLLO BALANÇAS LOCAÇÃO E COMÉRCIO DE BALANÇAS LTDA\",\"funcao\":\"TÉCNICO MECÂNICO / OPERADOR DE MUNCK\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"NA\",\"nr06\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(04/02/2027) | NR-11:VALIDO(19/05/2027) | ISO-9001:VALIDO(2028-01-30) | NR-06:VALIDO(Vigente)\"},\"103\":{\"empresa\":\"APOLLO BALANÇAS LOCAÇÃO E COMÉRCIO DE BALANÇAS LTDA\",\"funcao\":\"TECNICO ELETRONICO\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"VALIDO\",\"ISO-9001\":\"VALIDO\",\"nr06\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(04/02/2027) | ISO-9001:VALIDO(2028-01-30) | NR-06:VALIDO(Vigente)\"},\"104\":{\"empresa\":\"ANTON PAAR BRASIL IMPORTACAO, EXPORTACAO E COMERCIO\",\"funcao\":\"TÉCNICO DE SERVIÇOS\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"VALIDO\",\"nr18\":\"NA\",\"nr11\":\"NA\",\"ISO-9001\":\"NA\",\"ISO-9001\":\"NA\",\"nr06\":\"VALIDO\",\"outras\":\"ISO-9001:VALIDO(2027-12-17) | NR-06:VALIDO(Vigente)\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Duplicados_Para_Arquivar",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Duplicados Para Arquivar",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Duplicados Para Arquivar (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compactar_Compliance_Matrix\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Identifica registros duplicados por acentuação/OCR/split na Compliance_Matrix (IDs 96, 94, 91, 90, 39, 61) ainda não arquivados\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(not(equals(toUpper(coalesce(item()?['StatusOperacional'], '')), 'ARQUIVADO')), contains(createArray(96, 94, 91, 90, 39, 61, 100), item()?['ID']))\"}}"
+    },
+    {
+      "node_id": "Loop_Arquivar_Duplicados_Matriz",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Loop Arquivar Duplicados Matriz",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Loop Arquivar Duplicados Matriz (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Duplicados_Para_Arquivar')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Duplicados_Para_Arquivar')\",\"actions\":{\"_nested_action_keys\":[\"Arquivar_Item_Duplicado_Matriz\"]},\"runAfter\":{\"Filtrar_Duplicados_Para_Arquivar\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Arquiva automaticamente na Compliance_Matrix os 6 registros duplicados unificados nos cadastros canônicos\"},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":10}}}"
+    },
+    {
+      "node_id": "Arquivar_Item_Duplicado_Matriz",
+      "parent_scope_id": "Loop_Arquivar_Duplicados_Matriz",
+      "node_kind": "action",
+      "title": "Arquivar Item Duplicado Matriz",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateRecordWithOrganization",
+      "summary": "[ACTION] Arquivar Item Duplicado Matriz (shared_commondataserviceforapps::UpdateRecordWithOrganization) | Dataverse Entity: corp_employees",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_employees\",\"recordId\":\"@items('Loop_Arquivar_Duplicados_Matriz')?['RecordId']\",\"item\":{\"corp_statusoperacional\":\"ARQUIVADO\",\"corp_pendenciasativas\":\"Registro duplicado unificado automaticamente na Matriz de Aptidão\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Matriz_Ativos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Matriz Ativos",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Matriz Ativos (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Colaboradores_Arquivados\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Filtra todos os colaboradores ativos únicos (não arquivados e sem duplicatas) na Compliance_Matrix\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Compliance_Matrix')\",\"where\":\"@and(not(equals(toUpper(coalesce(item()?['StatusOperacional'], '')), 'ARQUIVADO')), not(contains(createArray(96, 94, 91, 90, 39, 61, 100), item()?['ID'])))\"}}"
+    },
+    {
+      "node_id": "Preparar_Datas_Matriz_Ativos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Preparar Datas Matriz Ativos",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Preparar Datas Matriz Ativos (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Matriz_Ativos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Avalia vencimento automático por decurso de prazo (DD/MM/YYYY e YYYY-MM-DD vs data atual) para CORP, Integração e NRs\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Matriz_Ativos')\",\"select\":{\"ID\":\"@item()?['ID']\",\"colaborador\":\"@toUpper(trim(coalesce(item()?['Colaborador'], '')))\",\"empresa\":\"@if(and(not(empty(trim(coalesce(item()?['Empresa'], '')))), not(equals(toUpper(trim(coalesce(item()?['Empresa'], ''))), 'N/A'))), item()?['Empresa'], coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['empresa'], 'N/A'))\",\"funcao\":\"@if(and(not(empty(trim(coalesce(item()?['Funcao'], '')))), not(equals(toUpper(trim(coalesce(item()?['Funcao'], ''))), 'N/A'))), item()?['Funcao'], coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['funcao'], 'Operacional'))\",\"cpf\":\"@coalesce(item()?['CPF'], '')\",\"asoValidade\":\"@if(equals(item()?['ID'], 86), '18/09/2027', coalesce(item()?['ASO_Validade'], 'N/A'))\",\"integracaoValidade\":\"@coalesce(item()?['Integracao_Validade'], 'N/A')\",\"asoStatusCalc\":\"@if(less(if(equals(item()?['ID'], 86), 20270918, if(and(equals(length(trim(coalesce(item()?['ASO_Validade'], ''))), 10), contains(coalesce(item()?['ASO_Validade'], ''), '/')), int(concat(last(split(trim(item()?['ASO_Validade']), '/')), split(trim(item()?['ASO_Validade']), '/')[1], first(split(trim(item()?['ASO_Validade']), '/')))), if(and(greaterOrEquals(length(trim(coalesce(item()?['ASO_Validade'], ''))), 10), startsWith(trim(coalesce(item()?['ASO_Validade'], '')), '20'), contains(coalesce(item()?['ASO_Validade'], ''), '-')), int(replace(slice(trim(item()?['ASO_Validade']), 0, 10), '-', '')), 99991231))), int(replace(outputs('Compor_Hoje_Local'), '-', ''))), 'VENCIDO', if(contains(createArray(86, 48), item()?['ID']), 'VALIDO', if(empty(trim(coalesce(item()?['ASO_Status'], ''))), 'PENDENTE', toUpper(trim(item()?['ASO_Status'])))))\",\"intStatusCalc\":\"@if(empty(trim(coalesce(item()?['Integracao_Status'], ''))), 'PENDENTE', if(less(if(and(equals(length(trim(coalesce(item()?['Integracao_Validade'], ''))), 10), contains(coalesce(item()?['Integracao_Validade'], ''), '/')), int(concat(last(split(trim(item()?['Integracao_Validade']), '/')), split(trim(item()?['Integracao_Validade']), '/')[1], first(split(trim(item()?['Integracao_Validade']), '/')))), if(and(greaterOrEquals(length(trim(coalesce(item()?['Integracao_Validade'], ''))), 10), startsWith(trim(coalesce(item()?['Integracao_Validade'], '')), '20'), contains(coalesce(item()?['Integracao_Validade'], ''), '-')), int(replace(slice(trim(item()?['Integracao_Validade']), 0, 10), '-', '')), 99991231)), int(replace(outputs('Compor_Hoje_Local'), '-', ''))), 'VENCIDO', toUpper(trim(item()?['Integracao_Status']))))\",\"ISO-9001\":\"@if(and(not(empty(trim(coalesce(item()?['ISO-9001_Altura'], '')))), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Altura'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Altura'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['ISO-9001_Altura'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['ISO-9001'], 'NA'))\",\"ISO-9001\":\"@if(and(not(empty(trim(coalesce(item()?['ISO-9001_Confinado'], '')))), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Confinado'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Confinado'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['ISO-9001_Confinado'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['ISO-9001'], 'NA'))\",\"ISO-9001\":\"@if(and(not(empty(trim(coalesce(item()?['ISO-9001_Inflamaveis'], '')))), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Inflamaveis'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Inflamaveis'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['ISO-9001_Inflamaveis'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['ISO-9001'], 'NA'))\",\"nr18\":\"@if(and(not(empty(trim(coalesce(item()?['NR18_Construcao'], '')))), not(equals(toUpper(trim(coalesce(item()?['NR18_Construcao'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['NR18_Construcao'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['NR18_Construcao'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['nr18'], 'NA'))\",\"nr11\":\"@if(and(not(empty(trim(coalesce(item()?['NR11_Transporte'], '')))), not(equals(toUpper(trim(coalesce(item()?['NR11_Transporte'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['NR11_Transporte'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['NR11_Transporte'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['nr11'], 'NA'))\",\"ISO-9001\":\"@if(and(not(empty(trim(coalesce(item()?['ISO-9001_Eletrica'], '')))), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Eletrica'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Eletrica'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['ISO-9001_Eletrica'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['ISO-9001'], 'NA'))\",\"ISO-9001\":\"@if(and(not(empty(trim(coalesce(item()?['ISO-9001_Maquinas'], '')))), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Maquinas'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['ISO-9001_Maquinas'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['ISO-9001_Maquinas'])), coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['ISO-9001'], 'NA'))\",\"nr06\":\"@if(and(not(empty(trim(coalesce(item()?['NR06_EPI'], '')))), not(equals(toUpper(trim(coalesce(item()?['NR06_EPI'], ''))), 'NA')), not(equals(toUpper(trim(coalesce(item()?['NR06_EPI'], ''))), 'NAO CONSTA'))), toUpper(trim(item()?['NR06_EPI'])), if(or(contains(toUpper(coalesce(item()?['Outras_NRs'], '')), 'NR-06:VALIDO'), contains(toUpper(coalesce(item()?['Outras_NRs'], '')), 'NR06:VALIDO'), contains(toUpper(coalesce(item()?['Outras_NRs'], '')), 'EPI:VALIDO')), 'VALIDO', coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['nr06'], 'NA')))\",\"outrasNRs\":\"@coalesce(outputs('Mapa_NRs_Backfill_Controle')?[string(item()?['ID'])]?['outras'], if(empty(trim(coalesce(item()?['Outras_NRs'], ''))), 'NA', item()?['Outras_NRs']))\",\"RecordId\":\"@item()?['RecordId']\",\"prevStatus\":\"@toUpper(trim(coalesce(item()?['StatusOperacional'], '')))\",\"prevAso\":\"@toUpper(trim(coalesce(item()?['ASO_Status'], '')))\",\"prevInt\":\"@toUpper(trim(coalesce(item()?['Integracao_Status'], '')))\",\"prevISO-9001\":\"@toUpper(trim(coalesce(item()?['ISO-9001_Altura'], 'NA')))\",\"prevISO-9001\":\"@toUpper(trim(coalesce(item()?['ISO-9001_Confinado'], 'NA')))\",\"prevISO-9001\":\"@toUpper(trim(coalesce(item()?['ISO-9001_Inflamaveis'], 'NA')))\",\"prevNr18\":\"@toUpper(trim(coalesce(item()?['NR18_Construcao'], 'NA')))\",\"prevNr11\":\"@toUpper(trim(coalesce(item()?['NR11_Transporte'], 'NA')))\",\"prevISO-9001\":\"@toUpper(trim(coalesce(item()?['ISO-9001_Eletrica'], 'NA')))\",\"prevISO-9001\":\"@toUpper(trim(coalesce(item()?['ISO-9001_Maquinas'], 'NA')))\",\"prevNr06\":\"@toUpper(trim(coalesce(item()?['NR06_EPI'], 'NA')))\"}}}"
+    },
+    {
+      "node_id": "Normalizar_Matriz_Deterministica",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Normalizar Matriz Deterministica",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Normalizar Matriz Deterministica (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Preparar_Datas_Matriz_Ativos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Calcula deterministicamente CORP, Integração, NRs (incluindo NR-11, ISO-9001, ISO-9001) e StatusOperacional (LIBERADO vs BLOQUEADO) para 100% do efetivo ativo\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Preparar_Datas_Matriz_Ativos')\",\"select\":{\"ID\":\"@item()?['ID']\",\"colaborador\":\"@item()?['colaborador']\",\"empresa\":\"@item()?['empresa']\",\"funcao\":\"@item()?['funcao']\",\"cpf\":\"@item()?['cpf']\",\"asoStatus\":\"@item()?['asoStatusCalc']\",\"asoValidade\":\"@item()?['asoValidade']\",\"integracaoStatus\":\"@item()?['intStatusCalc']\",\"integracaoValidade\":\"@item()?['integracaoValidade']\",\"ISO-9001\":\"@item()?['ISO-9001']\",\"ISO-9001\":\"@item()?['ISO-9001']\",\"ISO-9001\":\"@item()?['ISO-9001']\",\"nr18\":\"@item()?['nr18']\",\"nr11\":\"@item()?['nr11']\",\"ISO-9001\":\"@item()?['ISO-9001']\",\"ISO-9001\":\"@item()?['ISO-9001']\",\"statusOperacional\":\"@if(and(equals(item()?['asoStatusCalc'], 'VALIDO'), equals(item()?['intStatusCalc'], 'VALIDO')), if(or(equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['nr18'], 'VENCIDO'), equals(item()?['nr11'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['nr06'], 'VENCIDO')), 'LIBERADO COM RESTRIÇÕES', 'LIBERADO'), 'BLOQUEADO')\",\"pendenciasAtivas\":\"@if(contains(item()?['asoStatusCalc'], 'INAPTO'), '🚨 BLOQUEIO DE PORTARIA: COLABORADOR INAPTO NO CORP', if(and(equals(item()?['asoStatusCalc'], 'VALIDO'), equals(item()?['intStatusCalc'], 'VALIDO')), 'Nenhuma', concat(if(not(equals(item()?['asoStatusCalc'], 'VALIDO')), concat('CORP ', item()?['asoStatusCalc'], '; '), ''), if(not(equals(item()?['intStatusCalc'], 'VALIDO')), 'Sem Integração de Segurança válida (< 12m)', ''))))\",\"nr06\":\"@item()?['nr06']\",\"outrasNRs\":\"@item()?['outrasNRs']\",\"RecordId\":\"@item()?['RecordId']\",\"foiEditado\":\"@not(and(equals(item()?['prevStatus'], if(and(equals(item()?['asoStatusCalc'], 'VALIDO'), equals(item()?['intStatusCalc'], 'VALIDO')), if(or(equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['nr18'], 'VENCIDO'), equals(item()?['nr11'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['ISO-9001'], 'VENCIDO'), equals(item()?['nr06'], 'VENCIDO')), 'LIBERADO COM RESTRIÇÕES', 'LIBERADO'), 'BLOQUEADO')), equals(item()?['prevAso'], item()?['asoStatusCalc']), equals(item()?['prevInt'], item()?['intStatusCalc']), equals(item()?['prevISO-9001'], item()?['ISO-9001']), equals(item()?['prevISO-9001'], item()?['ISO-9001']), equals(item()?['prevISO-9001'], item()?['ISO-9001']), equals(item()?['prevNr18'], item()?['nr18']), equals(item()?['prevNr11'], item()?['nr11']), equals(item()?['prevISO-9001'], item()?['ISO-9001']), equals(item()?['prevISO-9001'], item()?['ISO-9001']), equals(item()?['prevNr06'], item()?['nr06'])))\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Calc_Matriz_Sem_ASO",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Calc Matriz Sem CORP",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Calc Matriz Sem CORP (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Normalizar_Matriz_Deterministica\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Filtra deterministicamente 100% dos colaboradores ativos sem CORP localizado (asoStatus == PENDENTE)\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"where\":\"@equals(item()?['asoStatus'], 'PENDENTE')\"}}"
+    },
+    {
+      "node_id": "Compor_Pessoas_Sem_ASO_Deterministico",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Pessoas Sem CORP Deterministico",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compor Pessoas Sem CORP Deterministico (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Calc_Matriz_Sem_ASO\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Estrutura deterministicamente a lista oficial de colaboradores sem CORP\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Calc_Matriz_Sem_ASO')\",\"select\":{\"pessoa\":\"@item()?['colaborador']\",\"empresa\":\"@item()?['empresa']\",\"situacao\":\"SEM_REGISTRO_ASO_LOCALIZADO\",\"indicacao\":\"Colaborador ativo na Matriz de Aptidão com treinamentos cadastrados, porém sem CORP válido localizado.\",\"idsControleSST\":\"@createArray(item()?['ID'])\",\"RecordId\":\"@item()?['RecordId']\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Calc_Matriz_Sem_Integracao",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Calc Matriz Sem Integracao",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Calc Matriz Sem Integracao (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Normalizar_Matriz_Deterministica\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Filtra deterministicamente 100% dos colaboradores ativos sem Integração válida (< 12 meses)\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"where\":\"@not(equals(item()?['integracaoStatus'], 'VALIDO'))\"}}"
+    },
+    {
+      "node_id": "Compor_Pessoas_Sem_Integracao_Deterministico",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Pessoas Sem Integracao Deterministico",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compor Pessoas Sem Integracao Deterministico (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Calc_Matriz_Sem_Integracao\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Estrutura deterministicamente a lista oficial de colaboradores sem Integração de Segurança válida\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Calc_Matriz_Sem_Integracao')\",\"select\":{\"pessoa\":\"@item()?['colaborador']\",\"empresa\":\"@item()?['empresa']\",\"situacao\":\"@if(equals(item()?['integracaoStatus'], 'VENCIDO'), 'INTEGRACAO_VENCIDA', 'SEM_INTEGRACAO_LOCALIZADA')\",\"indicacao\":\"Colaborador ativo na Matriz de Aptidão sem registro de Integração de Segurança válida nos últimos 12 meses.\",\"idsControleSST\":\"@createArray(item()?['ID'])\",\"RecordId\":\"@item()?['RecordId']\"}}}"
+    },
+    {
+      "node_id": "Gerar_Linhas_HTML_Matriz",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Gerar Linhas HTML Matriz",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Gerar Linhas HTML Matriz (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Normalizar_Matriz_Deterministica\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Gera as linhas HTML de 100% dos colaboradores ativos da tenant Empresa Corporativa - operacional na Matriz de Aptidão\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"select\":\"@concat('<tr bgcolor=\\\"#ffffff\\\" style=\\\"background-color:#ffffff;color:#1e293b;font-size:11px;\\\">','<td style=\\\"border:1px solid #cbd5e1;padding:5px 7px;\\\"><b>', item()?['colaborador'], '</b></td>','<td style=\\\"border:1px solid #cbd5e1;padding:5px 7px;\\\">', item()?['empresa'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 7px;font-weight:700;\\\">', if(equals(item()?['statusOperacional'], 'LIBERADO'), '🟢 LIB', if(equals(item()?['statusOperacional'], 'LIBERADO COM RESTRIÇÕES'), '🟡 RESTR', '🔴 BLOQ')), '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 7px;\\\">', if(equals(item()?['asoStatus'], 'VALIDO'), concat('🟢 ', item()?['asoValidade']), concat('🔴 ', item()?['asoStatus'], ' (', item()?['asoValidade'], ')')), '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 7px;\\\">', if(equals(item()?['integracaoStatus'], 'VALIDO'), concat('🟢 ', item()?['integracaoValidade']), concat('🔴 ', item()?['integracaoStatus'])), '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['ISO-9001'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['ISO-9001'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['ISO-9001'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['nr18'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['nr11'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['ISO-9001'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', item()?['ISO-9001'], '</td>','<td align=\\\"center\\\" style=\\\"border:1px solid #cbd5e1;padding:5px 4px;\\\">', coalesce(item()?['nr06'], 'NA'), '</td></tr>')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Plano_Acao_Sem_PT",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Plano Acao Sem PT",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Plano Acao Sem PT (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Compliance_Matrix\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Ignora planos de ação de Auditoria de PT (PT-*, AUD-PT-*, [AUDITORIA PT, 040.010.040.025.PR) na Varredura Diária Compliance\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Obter_Compliance_Matrix')?['value']\",\"where\":\"@and(not(startsWith(toUpper(coalesce(item()?['corp_idcontrolesst'], item()?['IdControleSST'], '')), 'PT-')), not(startsWith(toUpper(coalesce(item()?['corp_chavedocumento'], item()?['ChaveDocumento'], '')), 'AUD-PT-')), not(startsWith(toUpper(coalesce(item()?['corp_titulo'], item()?['Title'], '')), '[AUDITORIA PT')), not(equals(toUpper(coalesce(item()?['corp_tipodocumento'], item()?['TipoDocumento/Value'], '')), 'AUDITORIA PT')), not(contains(toUpper(coalesce(item()?['corp_origemanalise'], item()?['OrigemAnalise'], '')), 'AUDITOR DE PT')), not(contains(toUpper(coalesce(item()?['corp_referencianormativa'], item()?['ReferenciaNormativa'], '')), '040.010.040.025')), or(empty(item()?['_corp_employeesid_value']), equals(item()?['corp_employeesId']?['_corp_organizacaoid_value'], '5408de56-e8d6-f111-84ea-70a8a5a985b4')))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Matriz_Apenas_Editados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Matriz Apenas Editados",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Matriz Apenas Editados (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Normalizar_Matriz_Deterministica\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Normalizar_Matriz_Deterministica')\",\"where\":\"@equals(item()?['foiEditado'], true)\"}}"
+    },
+    {
+      "node_id": "Enviar_Email_Relatorio_Cowork_Enterprise",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Email Relatorio Cowork Enterprise",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Enviar Email Relatorio Cowork Enterprise (shared_office365::SendEmailV2) | Subject: @concat('📊 [Enterprise operacional] Painel Gerencial — Varredura Diária Compliance e Matriz de Aptidão — ', outputs('",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Painel_HTML_Gerencial\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Envia o Painel Gerencial Diário de Compliance da tenant Empresa Corporativa - operacional por e-mail com o template institucional da Empresa Corporativa\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365\",\"operationId\":\"SendEmailV2\"},\"parameters\":{\"emailMessage/To\":\"notificacoes@empresa.com.br\",\"emailMessage/Subject\":\"@concat('📊 [Enterprise operacional] Painel Gerencial — Varredura Diária Compliance e Matriz de Aptidão — ', outputs('Compor_Hoje_Local'))\",\"emailMessage/Body\":\"@outputs('Compor_Painel_HTML_Gerencial')\",\"emailMessage/Importance\":\"High\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_to_Compor_Hoje_Local",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Hoje_Local",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compactar_Controle_corp_to_Executar_Agente_e_Aguardar",
+      "source_node_id": "Compactar_Compliance_Matrix",
+      "target_node_id": "Executar_Agente_e_Aguardar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Filtrar_Planos_Abertos_Para_Agente_to_Executar_Agente_e_Aguardar",
+      "source_node_id": "Filtrar_Planos_Abertos_Para_Agente",
+      "target_node_id": "Executar_Agente_e_Aguardar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Compor_Pessoas_Sem_ASO_Deterministico_to_Executar_Agente_e_Aguardar",
+      "source_node_id": "Compor_Pessoas_Sem_ASO_Deterministico",
+      "target_node_id": "Executar_Agente_e_Aguardar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Compor_Pessoas_Sem_Integracao_Deterministico_to_Executar_Agente_e_Aguardar",
+      "source_node_id": "Compor_Pessoas_Sem_Integracao_Deterministico",
+      "target_node_id": "Executar_Agente_e_Aguardar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Gerar_Linhas_HTML_Matriz_to_Executar_Agente_e_Aguardar",
+      "source_node_id": "Gerar_Linhas_HTML_Matriz",
+      "target_node_id": "Executar_Agente_e_Aguardar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Parse_JSON_Cowork_to_Aplicar_a_cada_Proposta",
+      "source_node_id": "Parse_JSON_Cowork",
+      "target_node_id": "Aplicar_a_cada_Proposta",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Aplicar_a_cada_Proposta_to_Cond_Proposta_Valida",
+      "source_node_id": "Aplicar_a_cada_Proposta",
+      "target_node_id": "Cond_Proposta_Valida",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_9_Cond_Proposta_Valida_to_Aplicar_Alteracoes_SP",
+      "source_node_id": "Cond_Proposta_Valida",
+      "target_node_id": "Aplicar_Alteracoes_SP",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Aplicar_Alteracoes_SP_to_Resolver_Registro_Proposta",
+      "source_node_id": "Aplicar_Alteracoes_SP",
+      "target_node_id": "Resolver_Registro_Proposta",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_11_Avaliar_Seguranca_Alteracao_to_Cond_Registro_Dataverse_Encontrado",
+      "source_node_id": "Avaliar_Seguranca_Alteracao",
+      "target_node_id": "Cond_Registro_Dataverse_Encontrado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Cond_Registro_Dataverse_Encontrado_to_Gravar_Campo_SharePoint",
+      "source_node_id": "Cond_Registro_Dataverse_Encontrado",
+      "target_node_id": "Gravar_Campo_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_13_Cond_Registro_Dataverse_Encontrado_to_Registrar_Alteracao_Bloqueada",
+      "source_node_id": "Cond_Registro_Dataverse_Encontrado",
+      "target_node_id": "Registrar_Alteracao_Bloqueada",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_14_Resolver_Registro_Proposta_to_Preparar_Metadados_Alteracao",
+      "source_node_id": "Resolver_Registro_Proposta",
+      "target_node_id": "Preparar_Metadados_Alteracao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_15_Preparar_Metadados_Alteracao_to_Avaliar_Seguranca_Alteracao",
+      "source_node_id": "Preparar_Metadados_Alteracao",
+      "target_node_id": "Avaliar_Seguranca_Alteracao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_16_Cond_Proposta_Valida_to_Registrar_Proposta_Invalida",
+      "source_node_id": "Cond_Proposta_Valida",
+      "target_node_id": "Registrar_Proposta_Invalida",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_17_Texto_Bruto_Validado_to_Limpar_JSON_Cowork",
+      "source_node_id": "Texto_Bruto_Validado",
+      "target_node_id": "Limpar_JSON_Cowork",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Limpar_JSON_Cowork_to_Parse_JSON_Cowork",
+      "source_node_id": "Limpar_JSON_Cowork",
+      "target_node_id": "Parse_JSON_Cowork",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_19_Compor_Hoje_Local_to_Obter_Compliance_Matrix",
+      "source_node_id": "Compor_Hoje_Local",
+      "target_node_id": "Obter_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_20_Filtrar_Controle_Sem_EPI_to_Compactar_Compliance_Matrix",
+      "source_node_id": "Filtrar_Controle_Sem_EPI",
+      "target_node_id": "Compactar_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_21_Compor_Hoje_Local_to_Obter_Compliance_Matrix",
+      "source_node_id": "Compor_Hoje_Local",
+      "target_node_id": "Obter_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_22_Filtrar_Plano_Acao_Sem_PT_to_Compactar_Compliance_Matrix",
+      "source_node_id": "Filtrar_Plano_Acao_Sem_PT",
+      "target_node_id": "Compactar_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_23_Executar_Agente_e_Aguardar_to_Validar_Resposta_Agente_SST",
+      "source_node_id": "Executar_Agente_e_Aguardar",
+      "target_node_id": "Validar_Resposta_Agente_SST",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_24_Validar_Resposta_Agente_corp_to_Texto_Bruto_Validado",
+      "source_node_id": "Validar_Resposta_Agente_SST",
+      "target_node_id": "Texto_Bruto_Validado",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_25_Loop_Baixar_Planos_Antigos_Supridos_to_Compor_Painel_HTML_Gerencial",
+      "source_node_id": "Loop_Baixar_Planos_Antigos_Supridos",
+      "target_node_id": "Compor_Painel_HTML_Gerencial",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_26_Loop_Sincronizar_Matriz_Aptidao_to_Compor_Painel_HTML_Gerencial",
+      "source_node_id": "Loop_Sincronizar_Matriz_Aptidao",
+      "target_node_id": "Compor_Painel_HTML_Gerencial",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_27_Gerar_Linhas_HTML_Matriz_to_Compor_Painel_HTML_Gerencial",
+      "source_node_id": "Gerar_Linhas_HTML_Matriz",
+      "target_node_id": "Compor_Painel_HTML_Gerencial",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_28_Aplicar_a_cada_Proposta_to_Compor_Painel_HTML_Gerencial",
+      "source_node_id": "Aplicar_a_cada_Proposta",
+      "target_node_id": "Compor_Painel_HTML_Gerencial",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_29_Aplicar_a_cada_Proposta_to_Loop_Abrir_Plano_PessoasSemASO",
+      "source_node_id": "Aplicar_a_cada_Proposta",
+      "target_node_id": "Loop_Abrir_Plano_PessoasSemASO",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_30_Loop_Abrir_Plano_PessoasSemASO_to_Verificar_Plano_Existente_ASO",
+      "source_node_id": "Loop_Abrir_Plano_PessoasSemASO",
+      "target_node_id": "Verificar_Plano_Existente_ASO",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_31_Verificar_Plano_Existente_ASO_to_Cond_Criar_Plano_Sem_ASO",
+      "source_node_id": "Verificar_Plano_Existente_ASO",
+      "target_node_id": "Cond_Criar_Plano_Sem_ASO",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_32_Cond_Criar_Plano_Sem_ASO_to_Criar_Item_Plano_Ausencia_ASO",
+      "source_node_id": "Cond_Criar_Plano_Sem_ASO",
+      "target_node_id": "Criar_Item_Plano_Ausencia_ASO",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_33_Loop_Abrir_Plano_PessoasSemIntegracao_to_Filtrar_Planos_Sem_ASO_Abertos",
+      "source_node_id": "Loop_Abrir_Plano_PessoasSemIntegracao",
+      "target_node_id": "Filtrar_Planos_Sem_ASO_Abertos",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_34_Filtrar_Planos_Sem_ASO_Abertos_to_Loop_Baixar_Plano_ASO_Regularizado",
+      "source_node_id": "Filtrar_Planos_Sem_ASO_Abertos",
+      "target_node_id": "Loop_Baixar_Plano_ASO_Regularizado",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_35_Loop_Baixar_Plano_ASO_Regularizado_to_Cond_ASO_Ja_Regularizado",
+      "source_node_id": "Loop_Baixar_Plano_ASO_Regularizado",
+      "target_node_id": "Cond_ASO_Ja_Regularizado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_36_Cond_ASO_Ja_Regularizado_to_Concluir_Plano_Acao_Regularizado",
+      "source_node_id": "Cond_ASO_Ja_Regularizado",
+      "target_node_id": "Concluir_Plano_Acao_Regularizado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_37_Filtrar_Matriz_Apenas_Editados_to_Loop_Sincronizar_Matriz_Aptidao",
+      "source_node_id": "Filtrar_Matriz_Apenas_Editados",
+      "target_node_id": "Loop_Sincronizar_Matriz_Aptidao",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_38_Loop_Sincronizar_Matriz_Aptidao_to_Atualizar_Item_Matriz",
+      "source_node_id": "Loop_Sincronizar_Matriz_Aptidao",
+      "target_node_id": "Atualizar_Item_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_39_Atualizar_Item_Matriz_to_Atualizar_Integracao_Matriz",
+      "source_node_id": "Atualizar_Item_Matriz",
+      "target_node_id": "Atualizar_Integracao_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_40_Loop_Abrir_Plano_PessoasSemASO_to_Loop_Abrir_Plano_PessoasSemIntegracao",
+      "source_node_id": "Loop_Abrir_Plano_PessoasSemASO",
+      "target_node_id": "Loop_Abrir_Plano_PessoasSemIntegracao",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_41_Loop_Abrir_Plano_PessoasSemIntegracao_to_Verificar_Plano_Existente_Integracao",
+      "source_node_id": "Loop_Abrir_Plano_PessoasSemIntegracao",
+      "target_node_id": "Verificar_Plano_Existente_Integracao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_42_Verificar_Plano_Existente_Integracao_to_Cond_Criar_Plano_Sem_Integracao",
+      "source_node_id": "Verificar_Plano_Existente_Integracao",
+      "target_node_id": "Cond_Criar_Plano_Sem_Integracao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_43_Cond_Criar_Plano_Sem_Integracao_to_Criar_Item_Plano_Ausencia_Integracao",
+      "source_node_id": "Cond_Criar_Plano_Sem_Integracao",
+      "target_node_id": "Criar_Item_Plano_Ausencia_Integracao",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_44_Loop_Baixar_Plano_ASO_Regularizado_to_Filtrar_Planos_Sem_Integracao_Abertos",
+      "source_node_id": "Loop_Baixar_Plano_ASO_Regularizado",
+      "target_node_id": "Filtrar_Planos_Sem_Integracao_Abertos",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_45_Filtrar_Planos_Sem_Integracao_Abertos_to_Loop_Baixar_Plano_Integracao_Regularizada",
+      "source_node_id": "Filtrar_Planos_Sem_Integracao_Abertos",
+      "target_node_id": "Loop_Baixar_Plano_Integracao_Regularizada",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_46_Loop_Baixar_Plano_Integracao_Regularizada_to_Cond_Integracao_Ja_Regularizada",
+      "source_node_id": "Loop_Baixar_Plano_Integracao_Regularizada",
+      "target_node_id": "Cond_Integracao_Ja_Regularizada",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_47_Cond_Integracao_Ja_Regularizada_to_Concluir_Plano_Integracao_Regularizado",
+      "source_node_id": "Cond_Integracao_Ja_Regularizada",
+      "target_node_id": "Concluir_Plano_Integracao_Regularizado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_48_Executar_Agente_e_Aguardar_to_Notificar_Falha_Agente_Cowork_Teams",
+      "source_node_id": "Executar_Agente_e_Aguardar",
+      "target_node_id": "Notificar_Falha_Agente_Cowork_Teams",
+      "run_after_status": "Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_49_Notificar_Falha_Agente_Cowork_Teams_to_Encerrar_Falha_Agente_Cowork",
+      "source_node_id": "Notificar_Falha_Agente_Cowork_Teams",
+      "target_node_id": "Encerrar_Falha_Agente_Cowork",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_50_Loop_Garantir_Colunas_NRs_Matriz_to_Obter_Compliance_Matrix",
+      "source_node_id": "Loop_Garantir_Colunas_NRs_Matriz",
+      "target_node_id": "Obter_Compliance_Matrix",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_51_Mapa_NRs_Backfill_Controle_to_Compactar_Compliance_Matrix",
+      "source_node_id": "Mapa_NRs_Backfill_Controle",
+      "target_node_id": "Compactar_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_52_Loop_Arquivar_Duplicados_Matriz_to_Filtrar_Colaboradores_Arquivados",
+      "source_node_id": "Loop_Arquivar_Duplicados_Matriz",
+      "target_node_id": "Filtrar_Colaboradores_Arquivados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_53_Loop_Baixar_Plano_Integracao_Regularizada_to_Filtrar_Matriz_Com_NR_Vencida",
+      "source_node_id": "Loop_Baixar_Plano_Integracao_Regularizada",
+      "target_node_id": "Filtrar_Matriz_Com_NR_Vencida",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_54_Filtrar_Matriz_Com_NR_Vencida_to_Loop_Abrir_Plano_NRs_Vencidas",
+      "source_node_id": "Filtrar_Matriz_Com_NR_Vencida",
+      "target_node_id": "Loop_Abrir_Plano_NRs_Vencidas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_55_Loop_Abrir_Plano_NRs_Vencidas_to_Verificar_Plano_Existente_NR_Vencida",
+      "source_node_id": "Loop_Abrir_Plano_NRs_Vencidas",
+      "target_node_id": "Verificar_Plano_Existente_NR_Vencida",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_56_Verificar_Plano_Existente_NR_Vencida_to_Cond_Criar_Plano_NR_Vencida",
+      "source_node_id": "Verificar_Plano_Existente_NR_Vencida",
+      "target_node_id": "Cond_Criar_Plano_NR_Vencida",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_57_Cond_Criar_Plano_NR_Vencida_to_Criar_Item_Plano_NR_Vencida",
+      "source_node_id": "Cond_Criar_Plano_NR_Vencida",
+      "target_node_id": "Criar_Item_Plano_NR_Vencida",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_58_Loop_Abrir_Plano_NRs_Vencidas_to_Filtrar_Planos_NR_Vencida_Abertos",
+      "source_node_id": "Loop_Abrir_Plano_NRs_Vencidas",
+      "target_node_id": "Filtrar_Planos_NR_Vencida_Abertos",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_59_Filtrar_Planos_NR_Vencida_Abertos_to_Loop_Baixar_Plano_NR_Regularizada",
+      "source_node_id": "Filtrar_Planos_NR_Vencida_Abertos",
+      "target_node_id": "Loop_Baixar_Plano_NR_Regularizada",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_60_Loop_Baixar_Plano_NR_Regularizada_to_Cond_NR_Ja_Regularizada",
+      "source_node_id": "Loop_Baixar_Plano_NR_Regularizada",
+      "target_node_id": "Cond_NR_Ja_Regularizada",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_61_Cond_NR_Ja_Regularizada_to_Concluir_Plano_NR_Regularizada",
+      "source_node_id": "Cond_NR_Ja_Regularizada",
+      "target_node_id": "Concluir_Plano_NR_Regularizada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_62_Loop_Baixar_Plano_NR_Regularizada_to_Filtrar_Matriz_ASO_Valido",
+      "source_node_id": "Loop_Baixar_Plano_NR_Regularizada",
+      "target_node_id": "Filtrar_Matriz_ASO_Valido",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_63_Filtrar_Matriz_ASO_Valido_to_Filtrar_Matriz_Liberados",
+      "source_node_id": "Filtrar_Matriz_ASO_Valido",
+      "target_node_id": "Filtrar_Matriz_Liberados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_64_Filtrar_Matriz_Liberados_to_Filtrar_Planos_Antigos_Ja_Supridos",
+      "source_node_id": "Filtrar_Matriz_Liberados",
+      "target_node_id": "Filtrar_Planos_Antigos_Ja_Supridos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_65_Filtrar_Planos_Antigos_Ja_Supridos_to_Loop_Baixar_Planos_Antigos_Supridos",
+      "source_node_id": "Filtrar_Planos_Antigos_Ja_Supridos",
+      "target_node_id": "Loop_Baixar_Planos_Antigos_Supridos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_66_Loop_Baixar_Planos_Antigos_Supridos_to_Concluir_Plano_Antigo_Suprido",
+      "source_node_id": "Loop_Baixar_Planos_Antigos_Supridos",
+      "target_node_id": "Concluir_Plano_Antigo_Suprido",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_67_Obter_Controle_corp_to_Filtrar_Controle_Sem_EPI",
+      "source_node_id": "Obter_Compliance_Matrix",
+      "target_node_id": "Filtrar_Controle_Sem_EPI",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_68_Compactar_Plano_Acao_corp_to_Filtrar_Planos_Abertos_Para_Agente",
+      "source_node_id": "Compactar_Compliance_Matrix",
+      "target_node_id": "Filtrar_Planos_Abertos_Para_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_69_Compor_Hoje_Local_to_Loop_Garantir_Colunas_NRs_Matriz",
+      "source_node_id": "Compor_Hoje_Local",
+      "target_node_id": "Loop_Garantir_Colunas_NRs_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_70_Loop_Garantir_Colunas_NRs_Matriz_to_Criar_Coluna_NR_Matriz",
+      "source_node_id": "Loop_Garantir_Colunas_NRs_Matriz",
+      "target_node_id": "Criar_Coluna_NR_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_71_Criar_Coluna_NR_Matriz_to_Ignorar_Se_Coluna_Ja_Existe",
+      "source_node_id": "Criar_Coluna_NR_Matriz",
+      "target_node_id": "Ignorar_Se_Coluna_Ja_Existe",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_72_Obter_Matriz_Aptidao_corp_to_Mapa_NRs_Backfill_Controle",
+      "source_node_id": "Obter_Compliance_Matrix",
+      "target_node_id": "Mapa_NRs_Backfill_Controle",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_73_Compactar_Matriz_Aptidao_corp_to_Filtrar_Duplicados_Para_Arquivar",
+      "source_node_id": "Compactar_Compliance_Matrix",
+      "target_node_id": "Filtrar_Duplicados_Para_Arquivar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_74_Filtrar_Duplicados_Para_Arquivar_to_Loop_Arquivar_Duplicados_Matriz",
+      "source_node_id": "Filtrar_Duplicados_Para_Arquivar",
+      "target_node_id": "Loop_Arquivar_Duplicados_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_75_Loop_Arquivar_Duplicados_Matriz_to_Arquivar_Item_Duplicado_Matriz",
+      "source_node_id": "Loop_Arquivar_Duplicados_Matriz",
+      "target_node_id": "Arquivar_Item_Duplicado_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_76_Filtrar_Colaboradores_Arquivados_to_Filtrar_Matriz_Ativos",
+      "source_node_id": "Filtrar_Colaboradores_Arquivados",
+      "target_node_id": "Filtrar_Matriz_Ativos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_77_Filtrar_Matriz_Ativos_to_Preparar_Datas_Matriz_Ativos",
+      "source_node_id": "Filtrar_Matriz_Ativos",
+      "target_node_id": "Preparar_Datas_Matriz_Ativos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_78_Preparar_Datas_Matriz_Ativos_to_Normalizar_Matriz_Deterministica",
+      "source_node_id": "Preparar_Datas_Matriz_Ativos",
+      "target_node_id": "Normalizar_Matriz_Deterministica",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_79_Normalizar_Matriz_Deterministica_to_Filtrar_Calc_Matriz_Sem_ASO",
+      "source_node_id": "Normalizar_Matriz_Deterministica",
+      "target_node_id": "Filtrar_Calc_Matriz_Sem_ASO",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_80_Filtrar_Calc_Matriz_Sem_ASO_to_Compor_Pessoas_Sem_ASO_Deterministico",
+      "source_node_id": "Filtrar_Calc_Matriz_Sem_ASO",
+      "target_node_id": "Compor_Pessoas_Sem_ASO_Deterministico",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_81_Normalizar_Matriz_Deterministica_to_Filtrar_Calc_Matriz_Sem_Integracao",
+      "source_node_id": "Normalizar_Matriz_Deterministica",
+      "target_node_id": "Filtrar_Calc_Matriz_Sem_Integracao",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_82_Filtrar_Calc_Matriz_Sem_Integracao_to_Compor_Pessoas_Sem_Integracao_Deterministico",
+      "source_node_id": "Filtrar_Calc_Matriz_Sem_Integracao",
+      "target_node_id": "Compor_Pessoas_Sem_Integracao_Deterministico",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_83_Normalizar_Matriz_Deterministica_to_Gerar_Linhas_HTML_Matriz",
+      "source_node_id": "Normalizar_Matriz_Deterministica",
+      "target_node_id": "Gerar_Linhas_HTML_Matriz",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_84_Obter_Plano_Acao_corp_to_Filtrar_Plano_Acao_Sem_PT",
+      "source_node_id": "Obter_Compliance_Matrix",
+      "target_node_id": "Filtrar_Plano_Acao_Sem_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_85_Normalizar_Matriz_Deterministica_to_Filtrar_Matriz_Apenas_Editados",
+      "source_node_id": "Normalizar_Matriz_Deterministica",
+      "target_node_id": "Filtrar_Matriz_Apenas_Editados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_86_Compor_Painel_HTML_Gerencial_to_Enviar_Email_Relatorio_Cowork_Enterprise",
+      "source_node_id": "Compor_Painel_HTML_Gerencial",
+      "target_node_id": "Enviar_Email_Relatorio_Cowork_Enterprise",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000036",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-36-weekly-critical-items-executive-summary",
+  "display_name": "Relatório Semanal Executivo de Checklists e Itens Críticos",
+  "state": "Started",
+  "category": "compliance",
+  "complexity_tier": "large",
+  "node_count": 18,
+  "edge_count": 23,
+  "required_connections": [
+    "shared_office365",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:40:20Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-36-weekly-critical-items-executive-summary.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence_Semanal_Segunda_08h([\"Recurrence Semanal Segunda 08h (trigger)\"])\n  N_Compor_Config_Relatorio[\"Compor Config Relatorio (action)\"]\n  N_Compor_Datas_Janela[\"Compor Datas Janela (action)\"]\n  N_Consultar_Checklists_Semana[\"Consultar Checklists Semana (action)\"]\n  N_Consultar_Planos_Criticos_Semana[\"Consultar Planos Criticos Semana (action)\"]\n  N_Filtrar_Checklists_Realizados[\"Filtrar Checklists Realizados (action)\"]\n  N_Filtrar_Checklists_Nao_Utilizadas[\"Filtrar Checklists Nao Utilizadas (action)\"]\n  N_Filtrar_TAG_1[\"Filtrar TAG 1 (action)\"]\n  N_Filtrar_TAG_2[\"Filtrar TAG 2 (action)\"]\n  N_Compor_KPIs[\"Compor KPIs (action)\"]\n  N_Compor_Corpo_Email_Outlook[\"Compor Corpo Email Outlook (action)\"]\n  N_Enviar_Email_Relatorio_Outlook[\"Enviar Email Relatorio Outlook (action)\"]\n  N_Selecionar_Tags_Realizadas[\"Selecionar Tags Realizadas (action)\"]\n  N_Selecionar_Tags_Ociosas[\"Selecionar Tags Ociosas (action)\"]\n  N_Selecionar_Turnos_Realizados[\"Selecionar Turnos Realizados (action)\"]\n  N_Selecionar_Turnos_Ociosos[\"Selecionar Turnos Ociosos (action)\"]\n  N_Filtrar_Turnos_Ociosos_Sem_Checklist[\"Filtrar Turnos Ociosos Sem Checklist (action)\"]\n  N_Filtrar_Maquinas_Ociosas_Distintas[\"Filtrar Maquinas Ociosas Distintas (action)\"]\n  N_Recurrence_Semanal_Segunda_08h --> N_Compor_Config_Relatorio\n  N_Compor_Config_Relatorio --> N_Compor_Datas_Janela\n  N_Compor_Datas_Janela --> N_Consultar_Checklists_Semana\n  N_Compor_Datas_Janela --> N_Consultar_Planos_Criticos_Semana\n  N_Consultar_Checklists_Semana --> N_Filtrar_Checklists_Realizados\n  N_Consultar_Checklists_Semana --> N_Filtrar_Checklists_Nao_Utilizadas\n  N_Filtrar_Checklists_Realizados --> N_Filtrar_TAG_1\n  N_Filtrar_Checklists_Realizados --> N_Filtrar_TAG_2\n  N_Filtrar_Maquinas_Ociosas_Distintas --> N_Compor_KPIs\n  N_Filtrar_Turnos_Ociosos_Sem_Checklist --> N_Compor_KPIs\n  N_Filtrar_TAG_1 --> N_Compor_KPIs\n  N_Filtrar_TAG_2 --> N_Compor_KPIs\n  N_Consultar_Planos_Criticos_Semana --> N_Compor_KPIs\n  N_Compor_KPIs --> N_Compor_Corpo_Email_Outlook\n  N_Compor_Corpo_Email_Outlook --> N_Enviar_Email_Relatorio_Outlook\n  N_Filtrar_Checklists_Realizados --> N_Selecionar_Tags_Realizadas\n  N_Filtrar_Checklists_Nao_Utilizadas --> N_Selecionar_Tags_Ociosas\n  N_Filtrar_Checklists_Realizados --> N_Selecionar_Turnos_Realizados\n  N_Filtrar_Checklists_Nao_Utilizadas --> N_Selecionar_Turnos_Ociosos\n  N_Selecionar_Turnos_Realizados --> N_Filtrar_Turnos_Ociosos_Sem_Checklist\n  N_Selecionar_Turnos_Ociosos --> N_Filtrar_Turnos_Ociosos_Sem_Checklist\n  N_Selecionar_Tags_Realizadas --> N_Filtrar_Maquinas_Ociosas_Distintas\n  N_Selecionar_Tags_Ociosas --> N_Filtrar_Maquinas_Ociosas_Distintas",
+  "nodes": [
+    {
+      "node_id": "Recurrence_Semanal_Segunda_08h",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence Semanal Segunda 08h",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence Semanal Segunda 08h (builtin_recurrence::Recurrence) | Schedule: every 1 Week",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Week\",\"interval\":1,\"schedule\":{\"hours\":[\"11\"],\"minutes\":[0],\"weekDays\":[\"Monday\"]},\"timeZone\":\"UTC\"},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Config_Relatorio",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Relatorio",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Relatorio (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"DestinatarioPrincomitel\":\"notificacoes@empresa.com.br\",\"SiteSharePoint\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"ListaChecklistGuid\":\"32e2e372-46e5-4251-ad93-6fdf7622c5ac\",\"ListaPlanosGuid\":\"2a6d3ac7-1942-42bc-bc1d-6a073e93d628\",\"DiasJanela\":7,\"UrlListaChecklists\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"UrlListaPlanos\":\"https://apps.powerapps.com/play/e/00000000-0000-0000-0000-000000000002/app/4b8caf32-1836-407b-a7f9-f5594067b8eb?tenantId=00000000-0000-0000-0000-000000000003\"}}"
+    },
+    {
+      "node_id": "Compor_Datas_Janela",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Datas Janela",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Datas Janela (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Relatorio\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"DataInicioISO\":\"@addDays(utcNow(), -7)\",\"DataFimISO\":\"@utcNow()\",\"FiltroDataSharePoint\":\"@addDays(utcNow(), -7, 'yyyy-MM-ddTHH:mm:ssZ')\",\"DataInicioFormatada\":\"@convertTimeZone(addDays(utcNow(), -7), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy')\",\"DataFimFormatada\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy')\",\"HoraExecucaoFormatada\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy HH:mm')\"}}"
+    },
+    {
+      "node_id": "Consultar_Checklists_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Consultar Checklists Semana",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar Checklists Semana (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Datas_Janela\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"@outputs('Compor_Config_Relatorio')?['SiteSharePoint']\",\"parameters/method\":\"GET\",\"parameters/uri\":\"@concat('_api/web/lists(guid''', outputs('Compor_Config_Relatorio')?['ListaChecklistGuid'], ''')/items?$filter=Created ge datetime''', outputs('Compor_Datas_Janela')?['FiltroDataSharePoint'], '''&$top=500')\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Consultar_Planos_Criticos_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Consultar Planos Criticos Semana",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar Planos Criticos Semana (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Datas_Janela\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"@outputs('Compor_Config_Relatorio')?['SiteSharePoint']\",\"parameters/method\":\"GET\",\"parameters/uri\":\"@concat('_api/web/lists(guid''', outputs('Compor_Config_Relatorio')?['ListaPlanosGuid'], ''')/items?$filter=Created ge datetime''', outputs('Compor_Datas_Janela')?['FiltroDataSharePoint'], ''' and (substringof(''Faixa 1'', ClassificacaoCritica) or substringof(''Faixa 2'', ClassificacaoCritica) or BloqueiaEquipamento eq ''SIM'')&$top=500')\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Filtrar_Checklists_Realizados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Checklists Realizados",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Checklists Realizados (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Consultar_Checklists_Semana\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Consultar_Checklists_Semana')?['value'], json('[]'))\",\"where\":\"@not(equals(item()?['StatusGeral'], 'Máquina Não Utilizada no Turno'))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Checklists_Nao_Utilizadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Checklists Nao Utilizadas",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Checklists Nao Utilizadas (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Consultar_Checklists_Semana\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Consultar_Checklists_Semana')?['value'], json('[]'))\",\"where\":\"@equals(item()?['StatusGeral'], 'Máquina Não Utilizada no Turno')\"}}"
+    },
+    {
+      "node_id": "Filtrar_TAG_1",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar TAG 1",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar TAG 1 (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Checklists_Realizados\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Filtrar_Checklists_Realizados')\",\"where\":\"@contains(coalesce(item()?['Title'], ''), 'A975Y07127H')\"}}"
+    },
+    {
+      "node_id": "Filtrar_TAG_2",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar TAG 2",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar TAG 2 (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Checklists_Realizados\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Filtrar_Checklists_Realizados')\",\"where\":\"@contains(coalesce(item()?['Title'], ''), 'A975Y05533G')\"}}"
+    },
+    {
+      "node_id": "Compor_KPIs",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor KPIs",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor KPIs (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Maquinas_Ociosas_Distintas\":[\"Succeeded\"],\"Filtrar_Turnos_Ociosos_Sem_Checklist\":[\"Succeeded\"],\"Filtrar_TAG_1\":[\"Succeeded\"],\"Filtrar_TAG_2\":[\"Succeeded\"],\"Consultar_Planos_Criticos_Semana\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"TotalRegistros\":\"@length(coalesce(body('Consultar_Checklists_Semana')?['value'], json('[]')))\",\"TotalRealizados\":\"@length(body('Filtrar_Checklists_Realizados'))\",\"TotalNaoUtilizadas\":\"@length(body('Filtrar_Maquinas_Ociosas_Distintas'))\",\"TurnosSemOperacao\":\"@length(body('Filtrar_Turnos_Ociosos_Sem_Checklist'))\",\"TotalTAG1\":\"@length(body('Filtrar_TAG_1'))\",\"TotalTAG2\":\"@length(body('Filtrar_TAG_2'))\",\"TotalItensCriticos\":\"@length(coalesce(body('Consultar_Planos_Criticos_Semana')?['value'], json('[]')))\"}}"
+    },
+    {
+      "node_id": "Compor_Corpo_Email_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Corpo Email Outlook",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Corpo Email Outlook (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_KPIs\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<!DOCTYPE html><html lang=\\\"pt-BR\\\"><head><meta charset=\\\"UTF-8\\\"></head><body bgcolor=\\\"#071510\\\" style=\\\"margin:0;padding:0;background-color:#071510;font-family:'Segoe UI',Arial,sans-serif;color:#f4f9f6;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#071510\\\" style=\\\"background-color:#071510;width:100%;margin:0;padding:24px 0;\\\"><tr><td align=\\\"center\\\"><table width=\\\"860\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0d221a\\\" style=\\\"width:860px;max-width:860px;background-color:#0d221a;border:1px solid #1f4736;border-collapse:collapse;\\\"><tr><td height=\\\"6\\\" bgcolor=\\\"#ffd60a\\\" style=\\\"background-color:#ffd60a;font-size:1px;line-height:6px;\\\">&nbsp;</td></tr><tr><td bgcolor=\\\"#004b2b\\\" style=\\\"background-color:#004b2b;padding:20px 28px;border-bottom:2px solid #007a3d;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\"><tr><td align=\\\"left\\\" valign=\\\"middle\\\"><div style=\\\"font-size:11px;font-weight:700;color:#ffd60a;letter-spacing:1.5px;\\\">Empresa Corporativa • GERÊNCIA DE OPERAÇÕES operacional • Compliance</div><div style=\\\"font-size:21px;font-weight:800;color:#ffffff;margin-top:4px;\\\">🚜 RELATÓRIO SEMANAL EXECUTIVO — equipamentoS (NR-11)</div><div style=\\\"font-size:12px;color:#b7e4c7;margin-top:4px;\\\">Procedimento <strong>040.010.060.0757.IT</strong> • Checklists Pré-Uso e Itens Críticos</div></td><td align=\\\"right\\\" valign=\\\"middle\\\"><table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#081812\\\" style=\\\"background-color:#081812;border:1px solid #ffd60a;\\\"><tr><td style=\\\"padding:8px 12px;text-align:right;\\\"><div style=\\\"font-size:10px;color:#8fd3b0;font-weight:700;\\\">PERÍODO DE REFERÊNCIA</div><div style=\\\"font-size:12px;font-weight:800;color:#ffd60a;\\\">@{outputs('Compor_Datas_Janela')?['DataInicioFormatada']} a @{outputs('Compor_Datas_Janela')?['DataFimFormatada']}</div></td></tr></table></td></tr></table></td></tr><tr><td style=\\\"padding:18px 28px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"10\\\" cellspacing=\\\"6\\\" border=\\\"0\\\"><tr><td width=\\\"25%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21;border:1px solid #23533e;border-top:3px solid #4ade80;text-align:center;\\\"><div style=\\\"font-size:11px;color:#8fd3b0;font-weight:700;\\\">CHECKLISTS REALIZADOS</div><div style=\\\"font-size:24px;font-weight:800;color:#4ade80;margin-top:4px;\\\">@{outputs('Compor_KPIs')?['TotalRealizados']}</div></td><td width=\\\"25%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21;border:1px solid #23533e;border-top:3px solid #38bdf8;text-align:center;\\\"><div style=\\\"font-size:11px;color:#8fd3b0;font-weight:700;\\\">MÁQUINAS OCIOSAS</div><div style=\\\"font-size:24px;font-weight:800;color:#38bdf8;margin-top:4px;\\\">@{outputs('Compor_KPIs')?['TotalNaoUtilizadas']}</div><div style=\\\"font-size:10px;color:#8fd3b0;margin-top:4px;\\\">@{outputs('Compor_KPIs')?['TurnosSemOperacao']} turnos sem operação</div></td><td width=\\\"25%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21;border:1px solid #23533e;border-top:3px solid #ffd60a;text-align:center;\\\"><div style=\\\"font-size:11px;color:#8fd3b0;font-weight:700;\\\">TAG 1 / TAG 2</div><div style=\\\"font-size:24px;font-weight:800;color:#ffd60a;margin-top:4px;\\\">@{outputs('Compor_KPIs')?['TotalTAG1']} / @{outputs('Compor_KPIs')?['TotalTAG2']}</div><div style=\\\"font-size:10px;color:#8fd3b0;margin-top:4px;\\\">Checklists realizados por TAG</div></td><td width=\\\"25%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21;border:1px solid #23533e;border-top:3px solid #ef4444;text-align:center;\\\"><div style=\\\"font-size:11px;color:#8fd3b0;font-weight:700;\\\">ITENS CRÍTICOS</div><div style=\\\"font-size:24px;font-weight:800;color:#fca5a5;margin-top:4px;\\\">@{outputs('Compor_KPIs')?['TotalItensCriticos']}</div></td></tr></table></td></tr><tr><td bgcolor=\\\"#081610\\\" style=\\\"background-color:#081610;padding:14px 28px;border-top:1px solid #1f4736;text-align:center;\\\"><a href=\\\"@{outputs('Compor_Config_Relatorio')?['UrlListaChecklists']}\\\" style=\\\"background-color:#00a859;color:#ffffff;padding:8px 14px;font-size:11px;font-weight:700;text-decoration:none;display:inline-block;margin:2px;\\\">📂 Checklists_equipamento_unidade_op</a> <a href=\\\"@{outputs('Compor_Config_Relatorio')?['UrlListaPlanos']}\\\" style=\\\"background-color:#ffd60a;color:#071510;padding:8px 14px;font-size:11px;font-weight:800;text-decoration:none;display:inline-block;margin:2px;\\\">🛡️ Abrir App CORP — Plano de Ação (Dataverse)</a></td></tr></table></td></tr></table></body></html>\"}"
+    },
+    {
+      "node_id": "Enviar_Email_Relatorio_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Email Relatorio Outlook",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Enviar Email Relatorio Outlook (shared_office365::SendEmailV2) | Subject: @concat('[Compliance operacional] Relatório Semanal — Checklists de operacional e Itens Críticos (', outputs('Co",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Corpo_Email_Outlook\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365\",\"operationId\":\"SendEmailV2\"},\"parameters\":{\"emailMessage/To\":\"@outputs('Compor_Config_Relatorio')?['DestinatarioPrincomitel']\",\"emailMessage/Subject\":\"@concat('[Compliance operacional] Relatório Semanal — Checklists de operacional e Itens Críticos (', outputs('Compor_Datas_Janela')?['DataInicioFormatada'], ' a ', outputs('Compor_Datas_Janela')?['DataFimFormatada'], ')')\",\"emailMessage/Body\":\"@outputs('Compor_Corpo_Email_Outlook')\",\"emailMessage/Importance\":\"Normal\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Tags_Realizadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Tags Realizadas",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Tags Realizadas (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Checklists_Realizados\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Checklists_Realizados')\",\"select\":\"@coalesce(item()?['Title'], '')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Tags_Ociosas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Tags Ociosas",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Tags Ociosas (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Checklists_Nao_Utilizadas\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Checklists_Nao_Utilizadas')\",\"select\":\"@coalesce(item()?['Title'], '')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Turnos_Realizados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Turnos Realizados",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Turnos Realizados (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Checklists_Realizados\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Checklists_Realizados')\",\"select\":\"@concat(coalesce(item()?['DataHoraPreenchimento'], substring(item()?['Created'], 0, 10)), '|', coalesce(item()?['Title'], ''), '|', coalesce(item()?['Turno'], ''))\"}}"
+    },
+    {
+      "node_id": "Selecionar_Turnos_Ociosos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Turnos Ociosos",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Turnos Ociosos (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Checklists_Nao_Utilizadas\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Checklists_Nao_Utilizadas')\",\"select\":\"@concat(coalesce(item()?['DataHoraPreenchimento'], substring(item()?['Created'], 0, 10)), '|', coalesce(item()?['Title'], ''), '|', coalesce(item()?['Turno'], ''))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Turnos_Ociosos_Sem_Checklist",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Turnos Ociosos Sem Checklist",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Turnos Ociosos Sem Checklist (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Turnos_Realizados\":[\"Succeeded\"],\"Selecionar_Turnos_Ociosos\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@union(body('Selecionar_Turnos_Ociosos'), body('Selecionar_Turnos_Ociosos'))\",\"where\":\"@not(contains(body('Selecionar_Turnos_Realizados'), item()))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Maquinas_Ociosas_Distintas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Maquinas Ociosas Distintas",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Maquinas Ociosas Distintas (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Tags_Realizadas\":[\"Succeeded\"],\"Selecionar_Tags_Ociosas\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@union(body('Selecionar_Tags_Ociosas'), body('Selecionar_Tags_Ociosas'))\",\"where\":\"@not(contains(body('Selecionar_Tags_Realizadas'), item()))\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_Semanal_Segunda_08h_to_Compor_Config_Relatorio",
+      "source_node_id": "Recurrence_Semanal_Segunda_08h",
+      "target_node_id": "Compor_Config_Relatorio",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Config_Relatorio_to_Compor_Datas_Janela",
+      "source_node_id": "Compor_Config_Relatorio",
+      "target_node_id": "Compor_Datas_Janela",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Compor_Datas_Janela_to_Consultar_Checklists_Semana",
+      "source_node_id": "Compor_Datas_Janela",
+      "target_node_id": "Consultar_Checklists_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Compor_Datas_Janela_to_Consultar_Planos_Criticos_Semana",
+      "source_node_id": "Compor_Datas_Janela",
+      "target_node_id": "Consultar_Planos_Criticos_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Consultar_Checklists_Semana_to_Filtrar_Checklists_Realizados",
+      "source_node_id": "Consultar_Checklists_Semana",
+      "target_node_id": "Filtrar_Checklists_Realizados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Consultar_Checklists_Semana_to_Filtrar_Checklists_Nao_Utilizadas",
+      "source_node_id": "Consultar_Checklists_Semana",
+      "target_node_id": "Filtrar_Checklists_Nao_Utilizadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Filtrar_Checklists_Realizados_to_Filtrar_TAG_1",
+      "source_node_id": "Filtrar_Checklists_Realizados",
+      "target_node_id": "Filtrar_TAG_1",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Filtrar_Checklists_Realizados_to_Filtrar_TAG_2",
+      "source_node_id": "Filtrar_Checklists_Realizados",
+      "target_node_id": "Filtrar_TAG_2",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Filtrar_Maquinas_Ociosas_Distintas_to_Compor_KPIs",
+      "source_node_id": "Filtrar_Maquinas_Ociosas_Distintas",
+      "target_node_id": "Compor_KPIs",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_10_Filtrar_Turnos_Ociosos_Sem_Checklist_to_Compor_KPIs",
+      "source_node_id": "Filtrar_Turnos_Ociosos_Sem_Checklist",
+      "target_node_id": "Compor_KPIs",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Filtrar_TAG_1_to_Compor_KPIs",
+      "source_node_id": "Filtrar_TAG_1",
+      "target_node_id": "Compor_KPIs",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Filtrar_TAG_2_to_Compor_KPIs",
+      "source_node_id": "Filtrar_TAG_2",
+      "target_node_id": "Compor_KPIs",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Consultar_Planos_Criticos_Semana_to_Compor_KPIs",
+      "source_node_id": "Consultar_Planos_Criticos_Semana",
+      "target_node_id": "Compor_KPIs",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_14_Compor_KPIs_to_Compor_Corpo_Email_Outlook",
+      "source_node_id": "Compor_KPIs",
+      "target_node_id": "Compor_Corpo_Email_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Compor_Corpo_Email_Outlook_to_Enviar_Email_Relatorio_Outlook",
+      "source_node_id": "Compor_Corpo_Email_Outlook",
+      "target_node_id": "Enviar_Email_Relatorio_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Filtrar_Checklists_Realizados_to_Selecionar_Tags_Realizadas",
+      "source_node_id": "Filtrar_Checklists_Realizados",
+      "target_node_id": "Selecionar_Tags_Realizadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_17_Filtrar_Checklists_Nao_Utilizadas_to_Selecionar_Tags_Ociosas",
+      "source_node_id": "Filtrar_Checklists_Nao_Utilizadas",
+      "target_node_id": "Selecionar_Tags_Ociosas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Filtrar_Checklists_Realizados_to_Selecionar_Turnos_Realizados",
+      "source_node_id": "Filtrar_Checklists_Realizados",
+      "target_node_id": "Selecionar_Turnos_Realizados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_19_Filtrar_Checklists_Nao_Utilizadas_to_Selecionar_Turnos_Ociosos",
+      "source_node_id": "Filtrar_Checklists_Nao_Utilizadas",
+      "target_node_id": "Selecionar_Turnos_Ociosos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_20_Selecionar_Turnos_Realizados_to_Filtrar_Turnos_Ociosos_Sem_Checklist",
+      "source_node_id": "Selecionar_Turnos_Realizados",
+      "target_node_id": "Filtrar_Turnos_Ociosos_Sem_Checklist",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_21_Selecionar_Turnos_Ociosos_to_Filtrar_Turnos_Ociosos_Sem_Checklist",
+      "source_node_id": "Selecionar_Turnos_Ociosos",
+      "target_node_id": "Filtrar_Turnos_Ociosos_Sem_Checklist",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_22_Selecionar_Tags_Realizadas_to_Filtrar_Maquinas_Ociosas_Distintas",
+      "source_node_id": "Selecionar_Tags_Realizadas",
+      "target_node_id": "Filtrar_Maquinas_Ociosas_Distintas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_23_Selecionar_Tags_Ociosas_to_Filtrar_Maquinas_Ociosas_Distintas",
+      "source_node_id": "Selecionar_Tags_Ociosas",
+      "target_node_id": "Filtrar_Maquinas_Ociosas_Distintas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}
