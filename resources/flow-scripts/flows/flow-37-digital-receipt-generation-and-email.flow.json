@@ -1,0 +1,117 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000037",
+  "environment_id": "00000000-0000-0000-0000-000000000002",
+  "slug": "flow-37-digital-receipt-generation-and-email",
+  "display_name": "Emissão Digital de Comprovante e Envio por E-mail",
+  "state": "Started",
+  "category": "email",
+  "complexity_tier": "small",
+  "node_count": 6,
+  "edge_count": 5,
+  "required_connections": [
+    "shared_office365"
+  ],
+  "last_modified_time": "2026-11-03T21:03:20Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-37-digital-receipt-generation-and-email.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Compose_Envelope_Id[\"Compose Envelope Id (action)\"]\n  N_Compose_Recipient_To[\"Compose Recipient To (action)\"]\n  N_Compose_Signature_Url[\"Compose Signature Url (action)\"]\n  N_Response_Success[\"Response Success (action)\"]\n  N_Send_Envelope_Email[\"Send Envelope Email (action)\"]\n  N_manual --> N_Compose_Envelope_Id\n  N_Compose_Envelope_Id --> N_Compose_Recipient_To\n  N_Compose_Recipient_To --> N_Compose_Signature_Url\n  N_Send_Envelope_Email --> N_Response_Success\n  N_Compose_Signature_Url --> N_Send_Envelope_Email",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"metadata\":{},\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"schema\":{\"properties\":{\"action\":{\"type\":\"string\"},\"cc_email\":{\"type\":\"string\"},\"employee_cargo\":{\"type\":\"string\"},\"employee_name\":{\"type\":\"string\"},\"employee_registro\":{\"type\":\"string\"},\"employee_setor\":{\"type\":\"string\"},\"envelope_id\":{\"type\":\"string\"},\"epi_count\":{\"type\":\"integer\"},\"estabelecimento\":{\"type\":\"string\"},\"ficha_html\":{\"type\":\"string\"},\"ficha_id\":{\"type\":\"string\"},\"localidade\":{\"type\":\"string\"},\"message\":{\"type\":\"string\"},\"organization_id\":{\"type\":\"string\"},\"provider\":{\"type\":\"string\"},\"recipient_email\":{\"type\":\"string\"},\"recipient_name\":{\"type\":\"string\"},\"sender_email\":{\"type\":\"string\"},\"signature_url\":{\"type\":\"string\"},\"subject\":{\"type\":\"string\"}},\"type\":\"object\"},\"triggerAuthenticationType\":\"All\"}}"
+    },
+    {
+      "node_id": "Compose_Envelope_Id",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compose Envelope Id",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose Envelope Id (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@coalesce(triggerBody()?['envelope_id'], concat('ENV-Enterprise-', toUpper(substring(guid(), 0, 8))))\"}"
+    },
+    {
+      "node_id": "Compose_Recipient_To",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compose Recipient To",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose Recipient To (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compose_Envelope_Id\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(and(not(empty(triggerBody()?['cc_email'])), not(equals(toLower(triggerBody()?['recipient_email']), toLower(triggerBody()?['cc_email'])))), concat(coalesce(triggerBody()?['recipient_email'], 'notificacoes@empresa.com.br'), ';', triggerBody()?['cc_email']), coalesce(triggerBody()?['recipient_email'], 'notificacoes@empresa.com.br'))\"}"
+    },
+    {
+      "node_id": "Compose_Signature_Url",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compose Signature Url",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose Signature Url (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compose_Recipient_To\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(triggerBody()?['signature_url'], 'https://apps.powerapps.com/play/e/00000000-0000-0000-0000-000000000002/app/0e7e0134-3c46-4c5c-b592-f0db756090ed?tenantId=00000000-0000-0000-0000-000000000003')\"}"
+    },
+    {
+      "node_id": "Response_Success",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Success",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Success (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Send_Envelope_Email\":[\"Succeeded\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"body\":{\"envelopeId\":\"@{outputs('Compose_Envelope_Id')}\",\"fichaId\":\"@{triggerBody()?['ficha_id']}\",\"message\":\"Envelope de Assinatura Eletrônica CORP enviado por e-mail com sucesso!\",\"ok\":true,\"provider\":\"CORP-Assinatura-Eletronica-SHA256\",\"recipientEmail\":\"@{outputs('Compose_Recipient_To')}\",\"signatureUrl\":\"@{outputs('Compose_Signature_Url')}\",\"status\":\"sent\"},\"headers\":{\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Access-Control-Allow-Methods\":\"POST, OPTIONS\",\"Access-Control-Allow-Origin\":\"*\",\"Content-Type\":\"application/json\"},\"statusCode\":200}}"
+    },
+    {
+      "node_id": "Send_Envelope_Email",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Send Envelope Email",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Send Envelope Email (shared_office365::SendEmailV2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compose_Signature_Url\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365\",\"operationId\":\"SendEmailV2\"},\"parameters\":{\"emailMessage\":{\"Body\":\"<div style=\\\"font-family:'Segoe UI',Helvetica,Arial,sans-serif;background:#F5F0EA;padding:24px;color:#2D2926;\\\"><div style=\\\"max-width:760px;margin:0 auto;background:#FFFFFF;border:1px solid #E6DDD3;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.06);\\\"><div style=\\\"background:#006847;color:#FFFFFF;padding:22px 28px;\\\"><div style=\\\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;opacity:0.9;font-weight:700;\\\">Empresa Corporativa • PORTAL DE ASSINATURA ELETRÔNICA CORP (NR-06)</div><h2 style=\\\"margin:6px 0 0 0;font-size:20px;font-weight:700;\\\">Ficha de EPI Disponível para Assinatura Eletrônica</h2></div><div style=\\\"padding:24px 28px;\\\"><p style=\\\"margin:0 0 14px 0;font-size:14px;line-height:1.5;\\\">Olá, <strong>@{coalesce(triggerBody()?['recipient_name'], triggerBody()?['employee_name'], 'Colaborador')}</strong>,</p><p style=\\\"margin:0 0 18px 0;font-size:13px;color:#5C5550;line-height:1.5;\\\">Sua <strong>Ficha de Controle de Fornecimento de EPI (Padrão 040.010.060.006.PR - Template Padrão)</strong> foi emitida no sistema CORP e aguarda sua assinatura eletrônica pessoal com geração de Certificado Digital SHA-256 e Relatório Técnico ABNT NBR 14724 (MP 2.200-2/2001 e Lei 14.063/2020).</p><div style=\\\"background:#FDF6EE;border:1px solid #E6DDD3;border-radius:12px;padding:14px 18px;margin-bottom:20px;font-size:12px;\\\"><div style=\\\"margin-bottom:6px;\\\"><strong>🔑 ID do Envelope:</strong> <code style=\\\"font-family:monospace;font-weight:700;color:#006847;\\\">@{outputs('Compose_Envelope_Id')}</code></div><div style=\\\"margin-bottom:6px;\\\"><strong>👤 Colaborador Titular:</strong> @{coalesce(triggerBody()?['employee_name'], triggerBody()?['recipient_name'], '—')} (Matrícula: @{coalesce(triggerBody()?['employee_registro'], '—')})</div><div style=\\\"margin-bottom:6px;\\\"><strong>🏢 Setor / Cargo:</strong> @{coalesce(triggerBody()?['employee_setor'], '—')} • @{coalesce(triggerBody()?['employee_cargo'], '—')}</div><div style=\\\"margin-bottom:6px;\\\"><strong>📦 Quantidade de EPIs no pacote:</strong> @{coalesce(triggerBody()?['epi_count'], 1)} item(ns)</div><div><strong>📍 Localidade / Estabelecimento:</strong> @{coalesce(triggerBody()?['localidade'], 'operacional, SP')} (@{coalesce(triggerBody()?['estabelecimento'], 'operacional')})</div></div><div style=\\\"text-align:center;margin:26px 0;\\\"><a href=\\\"@{outputs('Compose_Signature_Url')}\\\" style=\\\"display:inline-block;background:#C8A951;color:#1F1B18;text-decoration:none;font-weight:700;font-size:14px;padding:14px 32px;border-radius:999px;border:1px solid #B3933B;\\\">✍️ REVISAR E ASSINAR FICHA DE EPI AGORA</a></div><p style=\\\"font-size:11px;color:#7A716A;text-align:center;margin:0 0 20px 0;\\\">Ao clicar no botão acima, você abrirá a tela de assinatura eletrônica no CORP (Power Apps), onde será validada sua identidade (Hora, IP e E-mail) e emitido o Relatório Técnico em formato ABNT com chancela padrão DocuSign.</p><hr style=\\\"border:0;border-top:1px solid #E6DDD3;margin:20px 0;\\\" /><div style=\\\"font-size:12px;font-weight:700;color:#2D2926;margin-bottom:10px;\\\">📄 Pré-visualização da Ficha de Controle de EPI (Template Padrão):</div><div style=\\\"border:1px solid #D5CBC0;border-radius:10px;padding:12px;background:#FFFFFF;overflow-x:auto;\\\">@{triggerBody()?['ficha_html']}</div></div></div></div>\",\"Importance\":\"High\",\"IsHtml\":true,\"Subject\":\"@{coalesce(triggerBody()?['subject'], concat('[Enterprise Compliance] Assinatura Eletrônica de Ficha de EPI - ', coalesce(triggerBody()?['employee_name'], triggerBody()?['recipient_name'], 'Colaborador')))}\",\"To\":\"@{outputs('Compose_Recipient_To')}\"}}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Compose_Envelope_Id",
+      "source_node_id": "manual",
+      "target_node_id": "Compose_Envelope_Id",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compose_Envelope_Id_to_Compose_Recipient_To",
+      "source_node_id": "Compose_Envelope_Id",
+      "target_node_id": "Compose_Recipient_To",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Compose_Recipient_To_to_Compose_Signature_Url",
+      "source_node_id": "Compose_Recipient_To",
+      "target_node_id": "Compose_Signature_Url",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Send_Envelope_Email_to_Response_Success",
+      "source_node_id": "Send_Envelope_Email",
+      "target_node_id": "Response_Success",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Compose_Signature_Url_to_Send_Envelope_Email",
+      "source_node_id": "Compose_Signature_Url",
+      "target_node_id": "Send_Envelope_Email",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

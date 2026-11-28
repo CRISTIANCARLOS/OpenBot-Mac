@@ -1,0 +1,441 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000006",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-06-action-plan-tasks-in-planner",
+  "display_name": "Geração Automática de Plano de Ação no Microsoft Planner",
+  "state": "Started",
+  "category": "planner",
+  "complexity_tier": "large",
+  "node_count": 25,
+  "edge_count": 24,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_planner"
+  ],
+  "last_modified_time": "2026-11-27T10:04:37Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-06-action-plan-tasks-in-planner.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Compose_Nome_Bucket[\"Compose Nome Bucket (action)\"]\n  N_Init_varBucketId[\"Init varBucketId (action)\"]\n  N_Init_varTasksCriadas[\"Init varTasksCriadas (action)\"]\n  N_Listar_Buckets_corp_OBRAS[\"Listar Buckets CORP OBRAS (action)\"]\n  N_Filtrar_Bucket_Existente[\"Filtrar Bucket Existente (action)\"]\n  N_Cond_Bucket_Existe{\"Cond Bucket Existe (condition)\"}\n  N_Set_BucketId_Existente[\"Set BucketId Existente (action)\"]\n  N_Criar_Bucket_Periodo[\"Criar Bucket Periodo (action)\"]\n  N_Set_BucketId_Novo[\"Set BucketId Novo (action)\"]\n  N_ForEach_Criar_Tarefas_NC[\"ForEach Criar Tarefas NC (loop)\"]\n  N_Invocar_Agente_Plano_Acao_Obras[[\"Invocar Agente Plano Acao Obras (agent_node)\"]]\n  N_Sanitizar_Plano_Acao_IA[[\"Sanitizar Plano Acao IA (agent_node)\"]]\n  N_Compose_Tarefa_Meta[\"Compose Tarefa Meta (action)\"]\n  N_Cond_Tem_Responsavel_Email{\"Cond Tem Responsavel Email (condition)\"}\n  N_Criar_Tarefa_NC_Com_Responsavel[\"Criar Tarefa NC Com Responsavel (action)\"]\n  N_Criar_Tarefa_NC_Fallback_Sem_Resp[\"Criar Tarefa NC Fallback Sem Resp (action)\"]\n  N_Criar_Tarefa_NC_Sem_Responsavel[\"Criar Tarefa NC Sem Responsavel (action)\"]\n  N_Compose_TaskId_Iter[\"Compose TaskId Iter (action)\"]\n  N_Atualizar_Detalhes_Tarefa_NC[\"Atualizar Detalhes Tarefa NC (action)\"]\n  N_Append_Task_Criada[\"Append Task Criada (action)\"]\n  N_Cond_Retentativa_Analise_IA{\"Cond Retentativa Analise IA (condition)\"}\n  N_Aguardar_Retentativa_IA[[\"Aguardar Retentativa IA (agent_node)\"]]\n  N_Invocar_Agente_Plano_Acao_Retentativa[[\"Invocar Agente Plano Acao Retentativa (agent_node)\"]]\n  N_Response_Planner_OK[\"Response Planner OK (action)\"]\n  N_manual --> N_Compose_Nome_Bucket\n  N_Compose_Nome_Bucket --> N_Init_varBucketId\n  N_Init_varBucketId --> N_Init_varTasksCriadas\n  N_Init_varTasksCriadas --> N_Listar_Buckets_corp_OBRAS\n  N_Listar_Buckets_corp_OBRAS --> N_Filtrar_Bucket_Existente\n  N_Filtrar_Bucket_Existente --> N_Cond_Bucket_Existe\n  N_Cond_Bucket_Existe -->|\"true\"| N_Set_BucketId_Existente\n  N_Cond_Bucket_Existe -->|\"false\"| N_Criar_Bucket_Periodo\n  N_Criar_Bucket_Periodo -->|\"false\"| N_Set_BucketId_Novo\n  N_Cond_Bucket_Existe --> N_ForEach_Criar_Tarefas_NC\n  N_ForEach_Criar_Tarefas_NC -->|\"loop_body\"| N_Invocar_Agente_Plano_Acao_Obras\n  N_Cond_Retentativa_Analise_IA -->|\"loop_body\"| N_Sanitizar_Plano_Acao_IA\n  N_Sanitizar_Plano_Acao_IA -->|\"loop_body\"| N_Compose_Tarefa_Meta\n  N_Compose_Tarefa_Meta -->|\"loop_body\"| N_Cond_Tem_Responsavel_Email\n  N_Cond_Tem_Responsavel_Email -->|\"true\"| N_Criar_Tarefa_NC_Com_Responsavel\n  N_Criar_Tarefa_NC_Com_Responsavel -->|\"true\"| N_Criar_Tarefa_NC_Fallback_Sem_Resp\n  N_Cond_Tem_Responsavel_Email -->|\"false\"| N_Criar_Tarefa_NC_Sem_Responsavel\n  N_Cond_Tem_Responsavel_Email -->|\"loop_body\"| N_Compose_TaskId_Iter\n  N_Compose_TaskId_Iter -->|\"loop_body\"| N_Atualizar_Detalhes_Tarefa_NC\n  N_Atualizar_Detalhes_Tarefa_NC -->|\"loop_body\"| N_Append_Task_Criada\n  N_Invocar_Agente_Plano_Acao_Obras -->|\"loop_body\"| N_Cond_Retentativa_Analise_IA\n  N_Cond_Retentativa_Analise_IA -->|\"true\"| N_Aguardar_Retentativa_IA\n  N_Aguardar_Retentativa_IA -->|\"true\"| N_Invocar_Agente_Plano_Acao_Retentativa\n  N_ForEach_Criar_Tarefas_NC --> N_Response_Planner_OK",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"triggerAuthenticationType\":\"All\",\"schema\":{\"type\":\"object\",\"properties\":{\"protocolo\":{\"type\":\"string\"},\"unidade\":{\"type\":\"string\"},\"empresa_auditada\":{\"type\":\"string\"},\"frente_servico\":{\"type\":\"string\"},\"gestor_corp\":{\"type\":\"string\"},\"grupo_auditores\":{\"type\":\"string\"},\"auditor_sso_nome\":{\"type\":\"string\"},\"auditor_sso_email\":{\"type\":\"string\"},\"data_inicio\":{\"type\":\"string\"},\"data_fim\":{\"type\":\"string\"},\"periodo_texto\":{\"type\":\"string\"},\"itens_nc\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"grupo_codigo\":{\"type\":\"string\"},\"grupo_nome\":{\"type\":\"string\"},\"item_codigo\":{\"type\":\"string\"},\"descricao\":{\"type\":\"string\"},\"observacao\":{\"type\":\"string\"},\"acao_realizar\":{\"type\":\"string\"},\"responsavel_acao\":{\"type\":\"string\"},\"responsavel_email\":{\"type\":\"string\"},\"prazo_acao\":{\"type\":\"string\"},\"tem_foto\":{\"type\":\"boolean\"}}}}}}}}"
+    },
+    {
+      "node_id": "Compose_Nome_Bucket",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compose Nome Bucket",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose Nome Bucket (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@take(concat(coalesce(triggerBody()?['unidade'], 'BASE'), ' | ', coalesce(triggerBody()?['periodo_texto'], formatDateTime(utcNow(), 'dd.MM.yyyy'))), 95)\"}"
+    },
+    {
+      "node_id": "Init_varBucketId",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varBucketId",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varBucketId (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compose_Nome_Bucket\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varBucketId\",\"type\":\"string\",\"value\":\"\"}]}}"
+    },
+    {
+      "node_id": "Init_varTasksCriadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varTasksCriadas",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varTasksCriadas (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Init_varBucketId\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varTasksCriadas\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Listar_Buckets_corp_OBRAS",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Buckets CORP OBRAS",
+      "connector_id": "shared_planner",
+      "operation_id": "ListBuckets_V3",
+      "summary": "[ACTION] Listar Buckets CORP OBRAS (shared_planner::ListBuckets_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Init_varTasksCriadas\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"ListBuckets_V3\"},\"parameters\":{\"groupId\":\"a1dec183-6396-4472-ad1e-5857b7c7f203\",\"id\":\"hLCtYeFxQUCq2cq2z1qsKWQAF1vz\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Bucket_Existente",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Bucket Existente",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Bucket Existente (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Listar_Buckets_corp_OBRAS\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Listar_Buckets_corp_OBRAS')?['body/value']\",\"where\":\"@equals(toUpper(trim(string(item()?['name']))), toUpper(trim(string(outputs('Compose_Nome_Bucket')))))\"}}"
+    },
+    {
+      "node_id": "Cond_Bucket_Existe",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Bucket Existe",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Bucket Existe (builtin_if::If) | Condition: {\"and\":[{\"greater\":[\"@length(body('Filtrar_Bucket_Existente'))\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Set_BucketId_Existente\"]},\"runAfter\":{\"Filtrar_Bucket_Existente\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Criar_Bucket_Periodo\",\"Set_BucketId_Novo\"]}},\"expression\":{\"and\":[{\"greater\":[\"@length(body('Filtrar_Bucket_Existente'))\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Set_BucketId_Existente",
+      "parent_scope_id": "Cond_Bucket_Existe",
+      "node_kind": "action",
+      "title": "Set BucketId Existente",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Set BucketId Existente (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varBucketId\",\"value\":\"@first(body('Filtrar_Bucket_Existente'))?['id']\"}}"
+    },
+    {
+      "node_id": "Criar_Bucket_Periodo",
+      "parent_scope_id": "Cond_Bucket_Existe",
+      "node_kind": "action",
+      "title": "Criar Bucket Periodo",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateBucket_V2",
+      "summary": "[ACTION] Criar Bucket Periodo (shared_planner::CreateBucket_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateBucket_V2\"},\"parameters\":{\"body/groupId\":\"a1dec183-6396-4472-ad1e-5857b7c7f203\",\"body/planId\":\"hLCtYeFxQUCq2cq2z1qsKWQAF1vz\",\"body/name\":\"@outputs('Compose_Nome_Bucket')\"}}}"
+    },
+    {
+      "node_id": "Set_BucketId_Novo",
+      "parent_scope_id": "Cond_Bucket_Existe",
+      "node_kind": "action",
+      "title": "Set BucketId Novo",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Set BucketId Novo (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Bucket_Periodo\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varBucketId\",\"value\":\"@outputs('Criar_Bucket_Periodo')?['body/id']\"}}"
+    },
+    {
+      "node_id": "ForEach_Criar_Tarefas_NC",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "ForEach Criar Tarefas NC",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] ForEach Criar Tarefas NC (builtin_foreach::Foreach) | Iterates over: @coalesce(triggerBody()?['itens_nc'], json('[]'))",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(triggerBody()?['itens_nc'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Invocar_Agente_Plano_Acao_Obras\",\"Sanitizar_Plano_Acao_IA\",\"Compose_Tarefa_Meta\",\"Cond_Tem_Responsavel_Email\",\"Compose_TaskId_Iter\",\"Atualizar_Detalhes_Tarefa_NC\",\"Append_Task_Criada\",\"Cond_Retentativa_Analise_IA\"]},\"runAfter\":{\"Cond_Bucket_Existe\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":3}}}"
+    },
+    {
+      "node_id": "Invocar_Agente_Plano_Acao_Obras",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Plano Acao Obras",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Plano Acao Obras (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"AUDITORIA PERIODICA EM OBRAS Template Padrão (Empresa Corporativa - @{coalesce(triggerBody()?['unidade'], 'BASE')})\\nEmpresa Auditada: @{coalesce(triggerBody()?['empresa_auditada'], '-')}\\nFrente de Servico: @{coalesce(triggerBody()?['frente_servico'], '-')}\\nGrupo @{coalesce(items('ForEach_Criar_Tarefas_NC')?['grupo_codigo'], '-')} - @{coalesce(items('ForEach_Criar_Tarefas_NC')?['grupo_nome'], '-')}\\nItem @{coalesce(items('ForEach_Criar_Tarefas_NC')?['item_codigo'], '-')}: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['descricao'], '-')}\\nConstatacao / Nao Conformidade de Campo: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['observacao'], '-')}\\nDiretriz opcional do auditor: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['acao_realizar'], 'Nenhuma informada - gerar do zero')}\\nPrazo: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['prazo_acao'], '7 dias')}\\n\\nConsulte sua base de conhecimento Normas Regulamentadoras - CORP operacional e escreva um Plano de Acao pratico, direto e objetivo em Portugues do Brasil com acentuacao correta (entre 220 e 380 caracteres no total, sem aspas duplas, sem markdown e sem quebras de linha), exatamente no formato em linha unica:\\nAção Imediata: <controle imediato no local> | Ação Corretiva: <solução definitiva prática> | Critério de Encerramento: <evidência objetiva> | Norma: <NR aplicável>\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Plano_Acao_IA",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "agent_node",
+      "title": "Sanitizar Plano Acao IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Plano Acao IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Retentativa_Analise_IA\":[\"Succeeded\",\"Skipped\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(if(not(empty(trim(coalesce(actions('Invocar_Agente_Plano_Acao_Obras')?['outputs']?['body']?['result'], '')))), actions('Invocar_Agente_Plano_Acao_Obras')?['outputs']?['body']?['result'], if(not(empty(trim(coalesce(actions('Cond_Retentativa_Analise_IA')?['actions']?['Invocar_Agente_Plano_Acao_Retentativa']?['outputs']?['body']?['result'], '')))), actions('Cond_Retentativa_Analise_IA')?['actions']?['Invocar_Agente_Plano_Acao_Retentativa']?['outputs']?['body']?['result'], concat('Ação Imediata: Sinalizar e controlar a condição na frente ', coalesce(triggerBody()?['frente_servico'], 'de obra'), '. | Ação Corretiva: ', if(empty(trim(coalesce(items('ForEach_Criar_Tarefas_NC')?['acao_realizar'], ''))), concat('Regularizar o item ', coalesce(items('ForEach_Criar_Tarefas_NC')?['item_codigo'], '-'), ' - ', coalesce(items('ForEach_Criar_Tarefas_NC')?['observacao'], '-')), items('ForEach_Criar_Tarefas_NC')?['acao_realizar']), ' | Critério de Encerramento: Evidência fotográfica validada por CORP | Norma: CORP Obras'))), '\\\"', ''), '\\\\\\\\', '/'), '```', ''), '\\r', ' '), '\\n', ' ')\"}"
+    },
+    {
+      "node_id": "Compose_Tarefa_Meta",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "action",
+      "title": "Compose Tarefa Meta",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose Tarefa Meta (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Plano_Acao_IA\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"Isunidade_op\":\"@equals(toUpper(trim(coalesce(triggerBody()?['unidade'], ''))), 'operacional')\",\"ResponsavelEmail\":\"@if(not(empty(trim(coalesce(items('ForEach_Criar_Tarefas_NC')?['responsavel_email'], '')))), toLower(trim(items('ForEach_Criar_Tarefas_NC')?['responsavel_email'])), if(equals(toUpper(trim(coalesce(triggerBody()?['unidade'], ''))), 'operacional'), 'notificacoes@empresa.com.br', ''))\",\"ResponsavelNome\":\"@if(not(empty(trim(coalesce(items('ForEach_Criar_Tarefas_NC')?['responsavel_acao'], '')))), trim(items('ForEach_Criar_Tarefas_NC')?['responsavel_acao']), if(equals(toUpper(trim(coalesce(triggerBody()?['unidade'], ''))), 'operacional'), 'Carlos Mendes', ''))\",\"Titulo\":\"@take(concat('[', coalesce(triggerBody()?['unidade'], 'BASE'), '][', coalesce(items('ForEach_Criar_Tarefas_NC')?['item_codigo'], '-'), '] ', if(empty(trim(coalesce(items('ForEach_Criar_Tarefas_NC')?['acao_realizar'], ''))), coalesce(items('ForEach_Criar_Tarefas_NC')?['observacao'], 'Plano de Ação NC'), items('ForEach_Criar_Tarefas_NC')?['acao_realizar'])), 240)\",\"StartDate\":\"@concat(if(empty(triggerBody()?['data_inicio']), formatDateTime(utcNow(), 'yyyy-MM-dd'), triggerBody()?['data_inicio']), 'T09:00:00Z')\",\"DueDate\":\"@concat(if(empty(items('ForEach_Criar_Tarefas_NC')?['prazo_acao']), formatDateTime(addDays(utcNow(), 7), 'yyyy-MM-dd'), items('ForEach_Criar_Tarefas_NC')?['prazo_acao']), 'T18:00:00Z')\"}}"
+    },
+    {
+      "node_id": "Cond_Tem_Responsavel_Email",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "condition",
+      "title": "Cond Tem Responsavel Email",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Tem Responsavel Email (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(outputs('Compose_Tarefa_Meta')?['ResponsavelEmail'])\",true]}},{\"contains\":[\"@outputs('",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Tarefa_NC_Com_Responsavel\",\"Criar_Tarefa_NC_Fallback_Sem_Resp\"]},\"runAfter\":{\"Compose_Tarefa_Meta\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Criar_Tarefa_NC_Sem_Responsavel\"]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(outputs('Compose_Tarefa_Meta')?['ResponsavelEmail'])\",true]}},{\"contains\":[\"@outputs('Compose_Tarefa_Meta')?['ResponsavelEmail']\",\"@\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Tarefa_NC_Com_Responsavel",
+      "parent_scope_id": "Cond_Tem_Responsavel_Email",
+      "node_kind": "action",
+      "title": "Criar Tarefa NC Com Responsavel",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V3",
+      "summary": "[ACTION] Criar Tarefa NC Com Responsavel (shared_planner::CreateTask_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateTask_V3\"},\"parameters\":{\"body/groupId\":\"a1dec183-6396-4472-ad1e-5857b7c7f203\",\"body/planId\":\"hLCtYeFxQUCq2cq2z1qsKWQAF1vz\",\"body/bucketId\":\"@variables('varBucketId')\",\"body/title\":\"@outputs('Compose_Tarefa_Meta')?['Titulo']\",\"body/startDateTime\":\"@outputs('Compose_Tarefa_Meta')?['StartDate']\",\"body/dueDateTime\":\"@outputs('Compose_Tarefa_Meta')?['DueDate']\",\"body/assignments\":\"@outputs('Compose_Tarefa_Meta')?['ResponsavelEmail']\"}}}"
+    },
+    {
+      "node_id": "Criar_Tarefa_NC_Fallback_Sem_Resp",
+      "parent_scope_id": "Cond_Tem_Responsavel_Email",
+      "node_kind": "action",
+      "title": "Criar Tarefa NC Fallback Sem Resp",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V3",
+      "summary": "[ACTION] Criar Tarefa NC Fallback Sem Resp (shared_planner::CreateTask_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tarefa_NC_Com_Responsavel\":[\"Failed\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateTask_V3\"},\"parameters\":{\"body/groupId\":\"a1dec183-6396-4472-ad1e-5857b7c7f203\",\"body/planId\":\"hLCtYeFxQUCq2cq2z1qsKWQAF1vz\",\"body/bucketId\":\"@variables('varBucketId')\",\"body/title\":\"@outputs('Compose_Tarefa_Meta')?['Titulo']\",\"body/startDateTime\":\"@outputs('Compose_Tarefa_Meta')?['StartDate']\",\"body/dueDateTime\":\"@outputs('Compose_Tarefa_Meta')?['DueDate']\"}}}"
+    },
+    {
+      "node_id": "Criar_Tarefa_NC_Sem_Responsavel",
+      "parent_scope_id": "Cond_Tem_Responsavel_Email",
+      "node_kind": "action",
+      "title": "Criar Tarefa NC Sem Responsavel",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V3",
+      "summary": "[ACTION] Criar Tarefa NC Sem Responsavel (shared_planner::CreateTask_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateTask_V3\"},\"parameters\":{\"body/groupId\":\"a1dec183-6396-4472-ad1e-5857b7c7f203\",\"body/planId\":\"hLCtYeFxQUCq2cq2z1qsKWQAF1vz\",\"body/bucketId\":\"@variables('varBucketId')\",\"body/title\":\"@outputs('Compose_Tarefa_Meta')?['Titulo']\",\"body/startDateTime\":\"@outputs('Compose_Tarefa_Meta')?['StartDate']\",\"body/dueDateTime\":\"@outputs('Compose_Tarefa_Meta')?['DueDate']\"}}}"
+    },
+    {
+      "node_id": "Compose_TaskId_Iter",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "action",
+      "title": "Compose TaskId Iter",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compose TaskId Iter (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Tem_Responsavel_Email\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(outputs('Criar_Tarefa_NC_Com_Responsavel')?['body/id'], outputs('Criar_Tarefa_NC_Fallback_Sem_Resp')?['body/id'], outputs('Criar_Tarefa_NC_Sem_Responsavel')?['body/id'], '')\"}"
+    },
+    {
+      "node_id": "Atualizar_Detalhes_Tarefa_NC",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "action",
+      "title": "Atualizar Detalhes Tarefa NC",
+      "connector_id": "shared_planner",
+      "operation_id": "UpdateTaskDetails_V2",
+      "summary": "[ACTION] Atualizar Detalhes Tarefa NC (shared_planner::UpdateTaskDetails_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compose_TaskId_Iter\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"UpdateTaskDetails_V2\"},\"parameters\":{\"id\":\"@outputs('Compose_TaskId_Iter')\",\"body/description\":\"@take(concat('Protocolo: ', coalesce(triggerBody()?['protocolo'], '-'), decodeUriComponent('%0A'), 'Unidade: ', coalesce(triggerBody()?['unidade'], '-'), decodeUriComponent('%0A'), 'Empresa Auditada: ', coalesce(triggerBody()?['empresa_auditada'], '-'), decodeUriComponent('%0A'), 'Frente de Serviço: ', coalesce(triggerBody()?['frente_servico'], '-'), decodeUriComponent('%0A'), 'Período Auditado: ', coalesce(triggerBody()?['periodo_texto'], '-'), decodeUriComponent('%0A'), 'Gestor CORP: ', coalesce(triggerBody()?['gestor_corp'], '-'), decodeUriComponent('%0A'), 'Grupo de Auditores: ', coalesce(triggerBody()?['grupo_auditores'], '-'), decodeUriComponent('%0A'), 'Auditor (SSO): ', coalesce(triggerBody()?['auditor_sso_nome'], '-'), ' (', coalesce(triggerBody()?['auditor_sso_email'], '-'), ')', decodeUriComponent('%0A%0A'), 'Grupo: ', coalesce(items('ForEach_Criar_Tarefas_NC')?['grupo_codigo'], '-'), ' - ', coalesce(items('ForEach_Criar_Tarefas_NC')?['grupo_nome'], '-'), decodeUriComponent('%0A'), 'Item ', coalesce(items('ForEach_Criar_Tarefas_NC')?['item_codigo'], '-'), ': ', coalesce(items('ForEach_Criar_Tarefas_NC')?['descricao'], '-'), decodeUriComponent('%0A%0A'), 'Constatação / NC: ', coalesce(items('ForEach_Criar_Tarefas_NC')?['observacao'], '-'), decodeUriComponent('%0A'), 'Plano de Ação (Agente IA): ', outputs('Sanitizar_Plano_Acao_IA'), decodeUriComponent('%0A'), if(empty(trim(coalesce(items('ForEach_Criar_Tarefas_NC')?['acao_realizar'], ''))), '', concat('Diretriz do Auditor: ', items('ForEach_Criar_Tarefas_NC')?['acao_realizar'], decodeUriComponent('%0A'))), 'Responsável: ', if(not(empty(outputs('Compose_Tarefa_Meta')?['ResponsavelNome'])), concat(outputs('Compose_Tarefa_Meta')?['ResponsavelNome'], if(not(empty(outputs('Compose_Tarefa_Meta')?['ResponsavelEmail'])), concat(' (', outputs('Compose_Tarefa_Meta')?['ResponsavelEmail'], ')'), '')), if(not(empty(outputs('Compose_Tarefa_Meta')?['ResponsavelEmail'])), outputs('Compose_Tarefa_Meta')?['ResponsavelEmail'], 'Não atribuído (a definir)')), decodeUriComponent('%0A'), 'Prazo: ', coalesce(items('ForEach_Criar_Tarefas_NC')?['prazo_acao'], '-'), decodeUriComponent('%0A'), 'Evidência Fotográfica no Dataverse: ', if(equals(items('ForEach_Criar_Tarefas_NC')?['tem_foto'], true), 'Sim', 'Não')), 1000)\"}}}"
+    },
+    {
+      "node_id": "Append_Task_Criada",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "action",
+      "title": "Append Task Criada",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Append Task Criada (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Atualizar_Detalhes_Tarefa_NC\":[\"Succeeded\",\"Failed\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varTasksCriadas\",\"value\":{\"item_codigo\":\"@items('ForEach_Criar_Tarefas_NC')?['item_codigo']\",\"task_id\":\"@outputs('Compose_TaskId_Iter')\",\"plano_acao_ia\":\"@outputs('Sanitizar_Plano_Acao_IA')\",\"responsavel_atribuido\":\"@outputs('Compose_Tarefa_Meta')?['ResponsavelNome']\",\"responsavel_email\":\"@outputs('Compose_Tarefa_Meta')?['ResponsavelEmail']\"}}}"
+    },
+    {
+      "node_id": "Cond_Retentativa_Analise_IA",
+      "parent_scope_id": "ForEach_Criar_Tarefas_NC",
+      "node_kind": "condition",
+      "title": "Cond Retentativa Analise IA",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Retentativa Analise IA (builtin_if::If) | Condition: {\"or\":[{\"equals\":[\"@empty(trim(coalesce(actions('Invocar_Agente_Plano_Acao_Obras')?['outputs']?['body']?['result'], ''))",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Aguardar_Retentativa_IA\",\"Invocar_Agente_Plano_Acao_Retentativa\"]},\"runAfter\":{\"Invocar_Agente_Plano_Acao_Obras\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"expression\":{\"or\":[{\"equals\":[\"@empty(trim(coalesce(actions('Invocar_Agente_Plano_Acao_Obras')?['outputs']?['body']?['result'], '')))\",true]},{\"not\":{\"contains\":[\"@coalesce(actions('Invocar_Agente_Plano_Acao_Obras')?['outputs']?['body']?['result'], '')\",\"Ação\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Aguardar_Retentativa_IA",
+      "parent_scope_id": "Cond_Retentativa_Analise_IA",
+      "node_kind": "agent_node",
+      "title": "Aguardar Retentativa IA",
+      "connector_id": "builtin_wait",
+      "operation_id": "Wait",
+      "summary": "[AGENT_NODE] Aguardar Retentativa IA (builtin_wait::Wait)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Wait\",\"inputs\":{\"interval\":{\"count\":5,\"unit\":\"Second\"}}}"
+    },
+    {
+      "node_id": "Invocar_Agente_Plano_Acao_Retentativa",
+      "parent_scope_id": "Cond_Retentativa_Analise_IA",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Plano Acao Retentativa",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Plano Acao Retentativa (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aguardar_Retentativa_IA\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"AUDITORIA PERIODICA EM OBRAS Template Padrão (Empresa Corporativa - @{coalesce(triggerBody()?['unidade'], 'BASE')})\\nEmpresa Auditada: @{coalesce(triggerBody()?['empresa_auditada'], '-')}\\nFrente de Servico: @{coalesce(triggerBody()?['frente_servico'], '-')}\\nGrupo @{coalesce(items('ForEach_Criar_Tarefas_NC')?['grupo_codigo'], '-')} - @{coalesce(items('ForEach_Criar_Tarefas_NC')?['grupo_nome'], '-')}\\nItem @{coalesce(items('ForEach_Criar_Tarefas_NC')?['item_codigo'], '-')}: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['descricao'], '-')}\\nConstatacao / Nao Conformidade de Campo: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['observacao'], '-')}\\nDiretriz opcional do auditor: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['acao_realizar'], 'Nenhuma informada - gerar do zero')}\\nPrazo: @{coalesce(items('ForEach_Criar_Tarefas_NC')?['prazo_acao'], '7 dias')}\\n\\nConsulte sua base de conhecimento Normas Regulamentadoras - CORP operacional e escreva um Plano de Acao pratico, direto e objetivo em Portugues do Brasil com acentuacao correta (entre 220 e 380 caracteres no total, sem aspas duplas, sem markdown e sem quebras de linha), exatamente no formato em linha unica:\\nAção Imediata: <controle imediato no local> | Ação Corretiva: <solução definitiva prática> | Critério de Encerramento: <evidência objetiva> | Norma: <NR aplicável>\"}}}"
+    },
+    {
+      "node_id": "Response_Planner_OK",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Planner OK",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Planner OK (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"ForEach_Criar_Tarefas_NC\":[\"Succeeded\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":200,\"headers\":{\"Content-Type\":\"application/json; charset=utf-8\"},\"body\":{\"ok\":true,\"plan_id\":\"hLCtYeFxQUCq2cq2z1qsKWQAF1vz\",\"plan_name\":\"CORP OBRAS\",\"bucket_id\":\"@variables('varBucketId')\",\"bucket_name\":\"@outputs('Compose_Nome_Bucket')\",\"tasks_criadas\":\"@length(variables('varTasksCriadas'))\",\"tasks\":\"@variables('varTasksCriadas')\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Compose_Nome_Bucket",
+      "source_node_id": "manual",
+      "target_node_id": "Compose_Nome_Bucket",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compose_Nome_Bucket_to_Init_varBucketId",
+      "source_node_id": "Compose_Nome_Bucket",
+      "target_node_id": "Init_varBucketId",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Init_varBucketId_to_Init_varTasksCriadas",
+      "source_node_id": "Init_varBucketId",
+      "target_node_id": "Init_varTasksCriadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Init_varTasksCriadas_to_Listar_Buckets_corp_OBRAS",
+      "source_node_id": "Init_varTasksCriadas",
+      "target_node_id": "Listar_Buckets_corp_OBRAS",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Listar_Buckets_corp_OBRAS_to_Filtrar_Bucket_Existente",
+      "source_node_id": "Listar_Buckets_corp_OBRAS",
+      "target_node_id": "Filtrar_Bucket_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Filtrar_Bucket_Existente_to_Cond_Bucket_Existe",
+      "source_node_id": "Filtrar_Bucket_Existente",
+      "target_node_id": "Cond_Bucket_Existe",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Cond_Bucket_Existe_to_Set_BucketId_Existente",
+      "source_node_id": "Cond_Bucket_Existe",
+      "target_node_id": "Set_BucketId_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Cond_Bucket_Existe_to_Criar_Bucket_Periodo",
+      "source_node_id": "Cond_Bucket_Existe",
+      "target_node_id": "Criar_Bucket_Periodo",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_9_Criar_Bucket_Periodo_to_Set_BucketId_Novo",
+      "source_node_id": "Criar_Bucket_Periodo",
+      "target_node_id": "Set_BucketId_Novo",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_10_Cond_Bucket_Existe_to_ForEach_Criar_Tarefas_NC",
+      "source_node_id": "Cond_Bucket_Existe",
+      "target_node_id": "ForEach_Criar_Tarefas_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_ForEach_Criar_Tarefas_NC_to_Invocar_Agente_Plano_Acao_Obras",
+      "source_node_id": "ForEach_Criar_Tarefas_NC",
+      "target_node_id": "Invocar_Agente_Plano_Acao_Obras",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Cond_Retentativa_Analise_IA_to_Sanitizar_Plano_Acao_IA",
+      "source_node_id": "Cond_Retentativa_Analise_IA",
+      "target_node_id": "Sanitizar_Plano_Acao_IA",
+      "run_after_status": "Succeeded,Skipped",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Sanitizar_Plano_Acao_IA_to_Compose_Tarefa_Meta",
+      "source_node_id": "Sanitizar_Plano_Acao_IA",
+      "target_node_id": "Compose_Tarefa_Meta",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_14_Compose_Tarefa_Meta_to_Cond_Tem_Responsavel_Email",
+      "source_node_id": "Compose_Tarefa_Meta",
+      "target_node_id": "Cond_Tem_Responsavel_Email",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_15_Cond_Tem_Responsavel_Email_to_Criar_Tarefa_NC_Com_Responsavel",
+      "source_node_id": "Cond_Tem_Responsavel_Email",
+      "target_node_id": "Criar_Tarefa_NC_Com_Responsavel",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_Criar_Tarefa_NC_Com_Responsavel_to_Criar_Tarefa_NC_Fallback_Sem_Resp",
+      "source_node_id": "Criar_Tarefa_NC_Com_Responsavel",
+      "target_node_id": "Criar_Tarefa_NC_Fallback_Sem_Resp",
+      "run_after_status": "Failed",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_17_Cond_Tem_Responsavel_Email_to_Criar_Tarefa_NC_Sem_Responsavel",
+      "source_node_id": "Cond_Tem_Responsavel_Email",
+      "target_node_id": "Criar_Tarefa_NC_Sem_Responsavel",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_18_Cond_Tem_Responsavel_Email_to_Compose_TaskId_Iter",
+      "source_node_id": "Cond_Tem_Responsavel_Email",
+      "target_node_id": "Compose_TaskId_Iter",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_19_Compose_TaskId_Iter_to_Atualizar_Detalhes_Tarefa_NC",
+      "source_node_id": "Compose_TaskId_Iter",
+      "target_node_id": "Atualizar_Detalhes_Tarefa_NC",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_20_Atualizar_Detalhes_Tarefa_NC_to_Append_Task_Criada",
+      "source_node_id": "Atualizar_Detalhes_Tarefa_NC",
+      "target_node_id": "Append_Task_Criada",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_21_Invocar_Agente_Plano_Acao_Obras_to_Cond_Retentativa_Analise_IA",
+      "source_node_id": "Invocar_Agente_Plano_Acao_Obras",
+      "target_node_id": "Cond_Retentativa_Analise_IA",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_22_Cond_Retentativa_Analise_IA_to_Aguardar_Retentativa_IA",
+      "source_node_id": "Cond_Retentativa_Analise_IA",
+      "target_node_id": "Aguardar_Retentativa_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Aguardar_Retentativa_IA_to_Invocar_Agente_Plano_Acao_Retentativa",
+      "source_node_id": "Aguardar_Retentativa_IA",
+      "target_node_id": "Invocar_Agente_Plano_Acao_Retentativa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_ForEach_Criar_Tarefas_NC_to_Response_Planner_OK",
+      "source_node_id": "ForEach_Criar_Tarefas_NC",
+      "target_node_id": "Response_Planner_OK",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

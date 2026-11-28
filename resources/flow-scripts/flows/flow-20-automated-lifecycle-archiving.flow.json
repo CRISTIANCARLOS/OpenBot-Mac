@@ -1,0 +1,544 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000020",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-20-automated-lifecycle-archiving",
+  "display_name": "Fluxo de Arquivamento Automático de Registros Concluídos",
+  "state": "Started",
+  "category": "workflows",
+  "complexity_tier": "large",
+  "node_count": 31,
+  "edge_count": 30,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:48:18Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-20-automated-lifecycle-archiving.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recorrencia_Diaria_Pendencias([\"Recorrencia Diaria Pendencias (trigger)\"])\n  N_Listar_Arquivos_Entrada[\"Listar Arquivos Entrada (action)\"]\n  N_Para_Cada_Arquivo[\"Para Cada Arquivo (loop)\"]\n  N_Cond_Eh_PDF{\"Cond Eh PDF (condition)\"}\n  N_Verificar_Se_Ja_Registrado[\"Verificar Se Ja Registrado (action)\"]\n  N_Cond_Arquivo_Pendente{\"Cond Arquivo Pendente (condition)\"}\n  N_Obter_Conteudo_PDF[\"Obter Conteudo PDF (action)\"]\n  N_Extrair_Texto_PDF_AI_Builder[[\"Extrair Texto PDF AI Builder (agent_node)\"]]\n  N_Compor_Texto_Extraido_PDF[[\"Compor Texto Extraido PDF (agent_node)\"]]\n  N_Executar_Agente_Arquivamento[[\"Executar Agente Arquivamento (agent_node)\"]]\n  N_Compor_Resposta_Agente[[\"Compor Resposta Agente (agent_node)\"]]\n  N_cmp_Limpar_JSON_Agente[[\"cmp Limpar JSON Agente (agent_node)\"]]\n  N_Parse_JSON_Agente[[\"Parse JSON Agente (agent_node)\"]]\n  N_cmp_TipoNormalizado[\"cmp TipoNormalizado (action)\"]\n  N_cmp_Numerodesk_Busca[\"cmp Numerodesk Busca (action)\"]\n  N_cmp_Empresa_Final[\"cmp Empresa Final (action)\"]\n  N_cmp_Unidade_Final[\"cmp Unidade Final (action)\"]\n  N_Obter_Servico_desk[\"Obter Servico CORP (action)\"]\n  N_cmp_ChaveContador[\"cmp ChaveContador (action)\"]\n  N_Obter_Contador[\"Obter Contador (action)\"]\n  N_Cond_Contador_Existe{\"Cond Contador Existe (condition)\"}\n  N_cmp_ProximoNumero[\"cmp ProximoNumero (action)\"]\n  N_cmp_NumeroControle[\"cmp NumeroControle (action)\"]\n  N_Atualizar_Contador[\"Atualizar Contador (action)\"]\n  N_Criar_Novo_Contador[\"Criar Novo Contador (action)\"]\n  N_cmp_NumeroControle_Novo[\"cmp NumeroControle Novo (action)\"]\n  N_cmp_NumeroControle_Final[\"cmp NumeroControle Final (action)\"]\n  N_cmp_LinkSeguro_Documento[\"cmp LinkSeguro Documento (action)\"]\n  N_Cond_Servico_Localizado{\"Cond Servico Localizado (condition)\"}\n  N_Criar_Controle_Documental_Com_Servico[\"Criar Controle Documental Com Servico (action)\"]\n  N_Criar_Controle_Documental_Sem_Servico[\"Criar Controle Documental Sem Servico (action)\"]\n  N_Recorrencia_Diaria_Pendencias --> N_Listar_Arquivos_Entrada\n  N_Listar_Arquivos_Entrada --> N_Para_Cada_Arquivo\n  N_Para_Cada_Arquivo -->|\"loop_body\"| N_Cond_Eh_PDF\n  N_Cond_Eh_PDF -->|\"true\"| N_Verificar_Se_Ja_Registrado\n  N_Verificar_Se_Ja_Registrado -->|\"true\"| N_Cond_Arquivo_Pendente\n  N_Cond_Arquivo_Pendente -->|\"true\"| N_Obter_Conteudo_PDF\n  N_Obter_Conteudo_PDF -->|\"true\"| N_Extrair_Texto_PDF_AI_Builder\n  N_Extrair_Texto_PDF_AI_Builder -->|\"true\"| N_Compor_Texto_Extraido_PDF\n  N_Compor_Texto_Extraido_PDF -->|\"true\"| N_Executar_Agente_Arquivamento\n  N_Executar_Agente_Arquivamento -->|\"true\"| N_Compor_Resposta_Agente\n  N_Compor_Resposta_Agente -->|\"true\"| N_cmp_Limpar_JSON_Agente\n  N_cmp_Limpar_JSON_Agente -->|\"true\"| N_Parse_JSON_Agente\n  N_Parse_JSON_Agente -->|\"true\"| N_cmp_TipoNormalizado\n  N_cmp_TipoNormalizado -->|\"true\"| N_cmp_Numerodesk_Busca\n  N_cmp_Numerodesk_Busca -->|\"true\"| N_cmp_Empresa_Final\n  N_cmp_Empresa_Final -->|\"true\"| N_cmp_Unidade_Final\n  N_cmp_Unidade_Final -->|\"true\"| N_Obter_Servico_desk\n  N_Obter_Servico_desk -->|\"true\"| N_cmp_ChaveContador\n  N_cmp_ChaveContador -->|\"true\"| N_Obter_Contador\n  N_Obter_Contador -->|\"true\"| N_Cond_Contador_Existe\n  N_Cond_Contador_Existe -->|\"true\"| N_cmp_ProximoNumero\n  N_cmp_ProximoNumero -->|\"true\"| N_cmp_NumeroControle\n  N_cmp_NumeroControle -->|\"true\"| N_Atualizar_Contador\n  N_Cond_Contador_Existe -->|\"false\"| N_Criar_Novo_Contador\n  N_Criar_Novo_Contador -->|\"false\"| N_cmp_NumeroControle_Novo\n  N_Cond_Contador_Existe -->|\"true\"| N_cmp_NumeroControle_Final\n  N_cmp_NumeroControle_Final -->|\"true\"| N_cmp_LinkSeguro_Documento\n  N_cmp_LinkSeguro_Documento -->|\"true\"| N_Cond_Servico_Localizado\n  N_Cond_Servico_Localizado -->|\"true\"| N_Criar_Controle_Documental_Com_Servico\n  N_Cond_Servico_Localizado -->|\"false\"| N_Criar_Controle_Documental_Sem_Servico",
+  "nodes": [
+    {
+      "node_id": "Recorrencia_Diaria_Pendencias",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recorrencia Diaria Pendencias",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recorrencia Diaria Pendencias (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"hours\":[6],\"minutes\":[0]}},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Listar_Arquivos_Entrada",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Arquivos Entrada",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileItems",
+      "summary": "[ACTION] Listar Arquivos Entrada (shared_sharepointonline::GetFileItems) | Table/List: 0a1c94d6-7485-469a-9f75-463059052f89 | OData Filter: FSObjType eq 0",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetFileItems\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"0a1c94d6-7485-469a-9f75-463059052f89\",\"folderPath\":\"/Service_Desk_Items/Entrada\",\"$filter\":\"FSObjType eq 0\",\"$top\":50}}}"
+    },
+    {
+      "node_id": "Para_Cada_Arquivo",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para Cada Arquivo",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Arquivo (builtin_foreach::Foreach) | Iterates over: @body('Listar_Arquivos_Entrada')?['value']",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Listar_Arquivos_Entrada')?['value']\",\"actions\":{\"_nested_action_keys\":[\"Cond_Eh_PDF\"]},\"runAfter\":{\"Listar_Arquivos_Entrada\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Cond_Eh_PDF",
+      "parent_scope_id": "Para_Cada_Arquivo",
+      "node_kind": "condition",
+      "title": "Cond Eh PDF",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Eh PDF (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@endsWith(toLower(items('Para_Cada_Arquivo')?['{FilenameWithExtension}']), '.pdf')\",true]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Verificar_Se_Ja_Registrado\",\"Cond_Arquivo_Pendente\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@endsWith(toLower(items('Para_Cada_Arquivo')?['{FilenameWithExtension}']), '.pdf')\",true]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Verificar_Se_Ja_Registrado",
+      "parent_scope_id": "Cond_Eh_PDF",
+      "node_kind": "action",
+      "title": "Verificar Se Ja Registrado",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Verificar Se Ja Registrado (shared_sharepointonline::GetItems) | Table/List: bd0375b3-1ec9-4bf7-9002-b2dd93cedf65 | OData Filter: @concat('Title eq ''', replace(items('Para_Cada_Arquivo')?['{FilenameWithExtension}'], '''', ''''''), '''')",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"bd0375b3-1ec9-4bf7-9002-b2dd93cedf65\",\"$filter\":\"@concat('Title eq ''', replace(items('Para_Cada_Arquivo')?['{FilenameWithExtension}'], '''', ''''''), '''')\"}}}"
+    },
+    {
+      "node_id": "Cond_Arquivo_Pendente",
+      "parent_scope_id": "Cond_Eh_PDF",
+      "node_kind": "condition",
+      "title": "Cond Arquivo Pendente",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Arquivo Pendente (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@length(body('Verificar_Se_Ja_Registrado')?['value'])\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_Conteudo_PDF\",\"Extrair_Texto_PDF_AI_Builder\",\"Compor_Texto_Extraido_PDF\",\"Executar_Agente_Arquivamento\",\"Compor_Resposta_Agente\",\"cmp_Limpar_JSON_Agente\",\"Parse_JSON_Agente\",\"cmp_TipoNormalizado\",\"cmp_Numerodesk_Busca\",\"cmp_Empresa_Final\",\"cmp_Unidade_Final\",\"Obter_Servico_desk\",\"cmp_ChaveContador\",\"Obter_Contador\",\"Cond_Contador_Existe\",\"cmp_NumeroControle_Final\",\"cmp_LinkSeguro_Documento\",\"Cond_Servico_Localizado\"]},\"runAfter\":{\"Verificar_Se_Ja_Registrado\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@length(body('Verificar_Se_Ja_Registrado')?['value'])\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_Conteudo_PDF",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "Obter Conteudo PDF",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter Conteudo PDF (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetFileContent\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@items('Para_Cada_Arquivo')?['{Identifier}']\",\"inferContentType\":true}}}"
+    },
+    {
+      "node_id": "Extrair_Texto_PDF_AI_Builder",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "agent_node",
+      "title": "Extrair Texto PDF AI Builder",
+      "connector_id": "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+      "operation_id": "aibuilderpredict_textrecognition",
+      "summary": "[AGENT_NODE] Extrair Texto PDF AI Builder (providers/Microsoft.ProcessSimple/operationGroups/aibuilder::aibuilderpredict_textrecognition)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Conteudo_PDF\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"providers/Microsoft.ProcessSimple/operationGroups/aibuilder\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"aibuilderpredict_textrecognition\"},\"parameters\":{\"recordId\":\"86419a67-205a-454f-b6fc-601394f2786d\",\"item/requestv2/base64Encoded\":\"@body('Obter_Conteudo_PDF')\"}}}"
+    },
+    {
+      "node_id": "Compor_Texto_Extraido_PDF",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "agent_node",
+      "title": "Compor Texto Extraido PDF",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Texto Extraido PDF (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_Texto_PDF_AI_Builder\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/fullText'], string(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/results']))\"}"
+    },
+    {
+      "node_id": "Executar_Agente_Arquivamento",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "agent_node",
+      "title": "Executar Agente Arquivamento",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent_V2",
+      "summary": "[AGENT_NODE] Executar Agente Arquivamento (shared_agentnode::InvokeAgent_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Texto_Extraido_PDF\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent_V2\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Texto_Extraido_PDF')}\"}}}"
+    },
+    {
+      "node_id": "Compor_Resposta_Agente",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "agent_node",
+      "title": "Compor Resposta Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Resposta Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Executar_Agente_Arquivamento\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(body('Executar_Agente_Arquivamento')?['result'], body('Executar_Agente_Arquivamento')?['message'], string(body('Executar_Agente_Arquivamento')))\"}"
+    },
+    {
+      "node_id": "cmp_Limpar_JSON_Agente",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "agent_node",
+      "title": "cmp Limpar JSON Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] cmp Limpar JSON Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Resposta_Agente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@trim(replace(replace(replace(string(outputs('Compor_Resposta_Agente')), '```json', ''), '```', ''), '`', ''))\"}"
+    },
+    {
+      "node_id": "Parse_JSON_Agente",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "agent_node",
+      "title": "Parse JSON Agente",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[AGENT_NODE] Parse JSON Agente (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Limpar_JSON_Agente\":[\"Succeeded\"]},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@outputs('cmp_Limpar_JSON_Agente')\",\"schema\":{\"type\":\"object\",\"properties\":{\"tipoDocumento\":{\"type\":[\"string\",\"null\"]},\"numerodesk\":{\"type\":[\"string\",\"null\"]},\"numerodeskCurto\":{\"type\":[\"string\",\"null\"]},\"empresaExecutante\":{\"type\":[\"string\",\"null\"]},\"unidade\":{\"type\":[\"string\",\"null\"]},\"tituloServico\":{\"type\":[\"string\",\"null\"]},\"resumoDocumento\":{\"type\":[\"string\",\"null\"]},\"confianca\":{\"type\":[\"string\",\"null\"]}}}}}"
+    },
+    {
+      "node_id": "cmp_TipoNormalizado",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp TipoNormalizado",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp TipoNormalizado (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Parse_JSON_Agente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@toUpper(replace(replace(trim(coalesce(body('Parse_JSON_Agente')?['tipoDocumento'], 'DOCUMENTO-GERAL')), '_', '-'), ' ', '-'))\"}"
+    },
+    {
+      "node_id": "cmp_Numerodesk_Busca",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp Numerodesk Busca",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Numerodesk Busca (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_TipoNormalizado\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@trim(coalesce(body('Parse_JSON_Agente')?['numerodeskCurto'], body('Parse_JSON_Agente')?['numerodesk'], 'SEM-CORP'))\"}"
+    },
+    {
+      "node_id": "cmp_Empresa_Final",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp Empresa Final",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Empresa Final (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Numerodesk_Busca\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(empty(trim(coalesce(body('Parse_JSON_Agente')?['empresaExecutante'], ''))), 'Empresa Corporativa / Não identificada', trim(coalesce(body('Parse_JSON_Agente')?['empresaExecutante'], '')))\"}"
+    },
+    {
+      "node_id": "cmp_Unidade_Final",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp Unidade Final",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Unidade Final (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Empresa_Final\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@trim(coalesce(body('Parse_JSON_Agente')?['unidade'], 'operacional'))\"}"
+    },
+    {
+      "node_id": "Obter_Servico_desk",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "Obter Servico CORP",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Servico CORP (shared_sharepointonline::GetItems) | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a | OData Filter: @if(empty(outputs('cmp_Numerodesk_Busca')), 'ID eq 0', if(not(empty(body('Parse_JSON_Agente')?['numerodesk'])), concat('",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Unidade_Final\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\",\"$filter\":\"@if(empty(outputs('cmp_Numerodesk_Busca')), 'ID eq 0', if(not(empty(body('Parse_JSON_Agente')?['numerodesk'])), concat('field_1 eq ''', replace(string(body('Parse_JSON_Agente')?['numerodesk']), '''', ''''''), ''' or field_1 eq ''', replace(string(outputs('cmp_Numerodesk_Busca')), '''', ''''''), ''''), concat('field_1 eq ''', replace(string(outputs('cmp_Numerodesk_Busca')), '''', ''''''), '''')))\"}}}"
+    },
+    {
+      "node_id": "cmp_ChaveContador",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp ChaveContador",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp ChaveContador (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Servico_desk\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat('operacional-', formatDateTime(utcNow(), 'yyyy'), '-', outputs('cmp_TipoNormalizado'))\"}"
+    },
+    {
+      "node_id": "Obter_Contador",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "Obter Contador",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Contador (shared_sharepointonline::GetItems) | Table/List: 003b7929-01d7-402e-92cc-673b390a579c | OData Filter: @concat('Title eq ''', replace(outputs('cmp_ChaveContador'), '''', ''''''), '''')",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_ChaveContador\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"003b7929-01d7-402e-92cc-673b390a579c\",\"$filter\":\"@concat('Title eq ''', replace(outputs('cmp_ChaveContador'), '''', ''''''), '''')\",\"$top\":2}}}"
+    },
+    {
+      "node_id": "Cond_Contador_Existe",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "condition",
+      "title": "Cond Contador Existe",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Contador Existe (builtin_if::If) | Condition: {\"and\":[{\"greater\":[\"@length(body('Obter_Contador')?['value'])\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_ProximoNumero\",\"cmp_NumeroControle\",\"Atualizar_Contador\"]},\"runAfter\":{\"Obter_Contador\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Criar_Novo_Contador\",\"cmp_NumeroControle_Novo\"]}},\"expression\":{\"and\":[{\"greater\":[\"@length(body('Obter_Contador')?['value'])\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_ProximoNumero",
+      "parent_scope_id": "Cond_Contador_Existe",
+      "node_kind": "action",
+      "title": "cmp ProximoNumero",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp ProximoNumero (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@add(int(coalesce(first(body('Obter_Contador')?['value'])?['field_1'], 0)), 1)\"}"
+    },
+    {
+      "node_id": "cmp_NumeroControle",
+      "parent_scope_id": "Cond_Contador_Existe",
+      "node_kind": "action",
+      "title": "cmp NumeroControle",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp NumeroControle (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_ProximoNumero\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat(first(body('Obter_Contador')?['value'])?['Title'], '-', formatNumber(outputs('cmp_ProximoNumero'), '0000'))\"}"
+    },
+    {
+      "node_id": "Atualizar_Contador",
+      "parent_scope_id": "Cond_Contador_Existe",
+      "node_kind": "action",
+      "title": "Atualizar Contador",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PatchItem",
+      "summary": "[ACTION] Atualizar Contador (shared_sharepointonline::PatchItem) | Table/List: 003b7929-01d7-402e-92cc-673b390a579c",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_NumeroControle\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PatchItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"003b7929-01d7-402e-92cc-673b390a579c\",\"id\":\"@first(body('Obter_Contador')?['value'])?['ID']\",\"item/Title\":\"@first(body('Obter_Contador')?['value'])?['Title']\",\"item/field_1\":\"@outputs('cmp_ProximoNumero')\"}}}"
+    },
+    {
+      "node_id": "Criar_Novo_Contador",
+      "parent_scope_id": "Cond_Contador_Existe",
+      "node_kind": "action",
+      "title": "Criar Novo Contador",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Novo Contador (shared_sharepointonline::PostItem) | Table/List: 003b7929-01d7-402e-92cc-673b390a579c",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"003b7929-01d7-402e-92cc-673b390a579c\",\"item/Title\":\"@outputs('cmp_ChaveContador')\",\"item/field_1\":1}}}"
+    },
+    {
+      "node_id": "cmp_NumeroControle_Novo",
+      "parent_scope_id": "Cond_Contador_Existe",
+      "node_kind": "action",
+      "title": "cmp NumeroControle Novo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp NumeroControle Novo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Novo_Contador\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat(outputs('cmp_ChaveContador'), '-0001')\"}"
+    },
+    {
+      "node_id": "cmp_NumeroControle_Final",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp NumeroControle Final",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp NumeroControle Final (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Contador_Existe\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(outputs('cmp_NumeroControle'), outputs('cmp_NumeroControle_Novo'), concat(outputs('cmp_ChaveContador'), '-0001'))\"}"
+    },
+    {
+      "node_id": "cmp_LinkSeguro_Documento",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "action",
+      "title": "cmp LinkSeguro Documento",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp LinkSeguro Documento (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_NumeroControle_Final\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(greater(length(coalesce(items('Para_Cada_Arquivo')?['{Link}'], '')), 250), concat('https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Service_Desk_Items/Forms/DispForm.aspx?ID=', string(items('Para_Cada_Arquivo')?['ID'])), coalesce(items('Para_Cada_Arquivo')?['{Link}'], ''))\"}"
+    },
+    {
+      "node_id": "Cond_Servico_Localizado",
+      "parent_scope_id": "Cond_Arquivo_Pendente",
+      "node_kind": "condition",
+      "title": "Cond Servico Localizado",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Servico Localizado (builtin_if::If) | Condition: {\"and\":[{\"greater\":[\"@length(body('Obter_Servico_desk')?['value'])\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Controle_Documental_Com_Servico\"]},\"runAfter\":{\"cmp_LinkSeguro_Documento\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Criar_Controle_Documental_Sem_Servico\"]}},\"expression\":{\"and\":[{\"greater\":[\"@length(body('Obter_Servico_desk')?['value'])\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Controle_Documental_Com_Servico",
+      "parent_scope_id": "Cond_Servico_Localizado",
+      "node_kind": "action",
+      "title": "Criar Controle Documental Com Servico",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Controle Documental Com Servico (shared_sharepointonline::PostItem) | Table/List: bd0375b3-1ec9-4bf7-9002-b2dd93cedf65",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"bd0375b3-1ec9-4bf7-9002-b2dd93cedf65\",\"item/Title\":\"@items('Para_Cada_Arquivo')?['{FilenameWithExtension}']\",\"item/field_1\":\"@outputs('cmp_NumeroControle_Final')\",\"item/field_3\":\"@outputs('cmp_TipoNormalizado')\",\"item/field_5\":\"@coalesce(body('Parse_JSON_Agente')?['numerodesk'], outputs('cmp_Numerodesk_Busca'))\",\"item/field_6\":\"@outputs('cmp_Unidade_Final')\",\"item/field_8\":\"@outputs('cmp_Empresa_Final')\",\"item/field_16\":\"@outputs('cmp_LinkSeguro_Documento')\",\"item/field_17\":false,\"item/field_18\":false,\"item/field_20\":false,\"item/ServicoPai/Id\":\"@first(body('Obter_Servico_desk')?['value'])?['ID']\",\"item/StatusAprovacao/Value\":\"Não aplicável\",\"item/NumeroRevisao\":1}}}"
+    },
+    {
+      "node_id": "Criar_Controle_Documental_Sem_Servico",
+      "parent_scope_id": "Cond_Servico_Localizado",
+      "node_kind": "action",
+      "title": "Criar Controle Documental Sem Servico",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Controle Documental Sem Servico (shared_sharepointonline::PostItem) | Table/List: bd0375b3-1ec9-4bf7-9002-b2dd93cedf65",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"bd0375b3-1ec9-4bf7-9002-b2dd93cedf65\",\"item/Title\":\"@items('Para_Cada_Arquivo')?['{FilenameWithExtension}']\",\"item/field_1\":\"@outputs('cmp_NumeroControle_Final')\",\"item/field_3\":\"@outputs('cmp_TipoNormalizado')\",\"item/field_5\":\"@coalesce(body('Parse_JSON_Agente')?['numerodesk'], outputs('cmp_Numerodesk_Busca'))\",\"item/field_6\":\"@outputs('cmp_Unidade_Final')\",\"item/field_8\":\"@outputs('cmp_Empresa_Final')\",\"item/field_16\":\"@outputs('cmp_LinkSeguro_Documento')\",\"item/field_17\":false,\"item/field_18\":false,\"item/field_20\":false,\"item/StatusAprovacao/Value\":\"Não aplicável\",\"item/NumeroRevisao\":1}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recorrencia_Diaria_Pendencias_to_Listar_Arquivos_Entrada",
+      "source_node_id": "Recorrencia_Diaria_Pendencias",
+      "target_node_id": "Listar_Arquivos_Entrada",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Listar_Arquivos_Entrada_to_Para_Cada_Arquivo",
+      "source_node_id": "Listar_Arquivos_Entrada",
+      "target_node_id": "Para_Cada_Arquivo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Para_Cada_Arquivo_to_Cond_Eh_PDF",
+      "source_node_id": "Para_Cada_Arquivo",
+      "target_node_id": "Cond_Eh_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_4_Cond_Eh_PDF_to_Verificar_Se_Ja_Registrado",
+      "source_node_id": "Cond_Eh_PDF",
+      "target_node_id": "Verificar_Se_Ja_Registrado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Verificar_Se_Ja_Registrado_to_Cond_Arquivo_Pendente",
+      "source_node_id": "Verificar_Se_Ja_Registrado",
+      "target_node_id": "Cond_Arquivo_Pendente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Cond_Arquivo_Pendente_to_Obter_Conteudo_PDF",
+      "source_node_id": "Cond_Arquivo_Pendente",
+      "target_node_id": "Obter_Conteudo_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Obter_Conteudo_PDF_to_Extrair_Texto_PDF_AI_Builder",
+      "source_node_id": "Obter_Conteudo_PDF",
+      "target_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Extrair_Texto_PDF_AI_Builder_to_Compor_Texto_Extraido_PDF",
+      "source_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "target_node_id": "Compor_Texto_Extraido_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Compor_Texto_Extraido_PDF_to_Executar_Agente_Arquivamento",
+      "source_node_id": "Compor_Texto_Extraido_PDF",
+      "target_node_id": "Executar_Agente_Arquivamento",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Executar_Agente_Arquivamento_to_Compor_Resposta_Agente",
+      "source_node_id": "Executar_Agente_Arquivamento",
+      "target_node_id": "Compor_Resposta_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Compor_Resposta_Agente_to_cmp_Limpar_JSON_Agente",
+      "source_node_id": "Compor_Resposta_Agente",
+      "target_node_id": "cmp_Limpar_JSON_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_cmp_Limpar_JSON_Agente_to_Parse_JSON_Agente",
+      "source_node_id": "cmp_Limpar_JSON_Agente",
+      "target_node_id": "Parse_JSON_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_13_Parse_JSON_Agente_to_cmp_TipoNormalizado",
+      "source_node_id": "Parse_JSON_Agente",
+      "target_node_id": "cmp_TipoNormalizado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_cmp_TipoNormalizado_to_cmp_Numerodesk_Busca",
+      "source_node_id": "cmp_TipoNormalizado",
+      "target_node_id": "cmp_Numerodesk_Busca",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_cmp_Numerodesk_Busca_to_cmp_Empresa_Final",
+      "source_node_id": "cmp_Numerodesk_Busca",
+      "target_node_id": "cmp_Empresa_Final",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_cmp_Empresa_Final_to_cmp_Unidade_Final",
+      "source_node_id": "cmp_Empresa_Final",
+      "target_node_id": "cmp_Unidade_Final",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_17_cmp_Unidade_Final_to_Obter_Servico_desk",
+      "source_node_id": "cmp_Unidade_Final",
+      "target_node_id": "Obter_Servico_desk",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_18_Obter_Servico_desk_to_cmp_ChaveContador",
+      "source_node_id": "Obter_Servico_desk",
+      "target_node_id": "cmp_ChaveContador",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_19_cmp_ChaveContador_to_Obter_Contador",
+      "source_node_id": "cmp_ChaveContador",
+      "target_node_id": "Obter_Contador",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_20_Obter_Contador_to_Cond_Contador_Existe",
+      "source_node_id": "Obter_Contador",
+      "target_node_id": "Cond_Contador_Existe",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_21_Cond_Contador_Existe_to_cmp_ProximoNumero",
+      "source_node_id": "Cond_Contador_Existe",
+      "target_node_id": "cmp_ProximoNumero",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_cmp_ProximoNumero_to_cmp_NumeroControle",
+      "source_node_id": "cmp_ProximoNumero",
+      "target_node_id": "cmp_NumeroControle",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_cmp_NumeroControle_to_Atualizar_Contador",
+      "source_node_id": "cmp_NumeroControle",
+      "target_node_id": "Atualizar_Contador",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Cond_Contador_Existe_to_Criar_Novo_Contador",
+      "source_node_id": "Cond_Contador_Existe",
+      "target_node_id": "Criar_Novo_Contador",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_25_Criar_Novo_Contador_to_cmp_NumeroControle_Novo",
+      "source_node_id": "Criar_Novo_Contador",
+      "target_node_id": "cmp_NumeroControle_Novo",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_26_Cond_Contador_Existe_to_cmp_NumeroControle_Final",
+      "source_node_id": "Cond_Contador_Existe",
+      "target_node_id": "cmp_NumeroControle_Final",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_27_cmp_NumeroControle_Final_to_cmp_LinkSeguro_Documento",
+      "source_node_id": "cmp_NumeroControle_Final",
+      "target_node_id": "cmp_LinkSeguro_Documento",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_cmp_LinkSeguro_Documento_to_Cond_Servico_Localizado",
+      "source_node_id": "cmp_LinkSeguro_Documento",
+      "target_node_id": "Cond_Servico_Localizado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_29_Cond_Servico_Localizado_to_Criar_Controle_Documental_Com_Servico",
+      "source_node_id": "Cond_Servico_Localizado",
+      "target_node_id": "Criar_Controle_Documental_Com_Servico",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_30_Cond_Servico_Localizado_to_Criar_Controle_Documental_Sem_Servico",
+      "source_node_id": "Cond_Servico_Localizado",
+      "target_node_id": "Criar_Controle_Documental_Sem_Servico",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000011",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-11-manager-planner-task-dispatcher",
+  "display_name": "Geração e Atribuição de Tarefas para Gestores no Planner",
+  "state": "Started",
+  "category": "planner",
+  "complexity_tier": "large",
+  "node_count": 17,
+  "edge_count": 16,
+  "required_connections": [
+    "shared_planner",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-26T11:35:11Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-11-manager-planner-task-dispatcher.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Quando_um_item___criado([\"Quando um item é criado (trigger)\"])\n  N_Init_varContador[\"Init varContador (action)\"]\n  N_Init_varResumo[\"Init varResumo (action)\"]\n  N_Para_cada_anexo[\"Para cada anexo (loop)\"]\n  N_Obter_modelo[\"Obter modelo (action)\"]\n  N_Criar_arquivo[\"Criar arquivo (action)\"]\n  N_Obter_link_arquivo[\"Obter link arquivo (action)\"]\n  N_cmp_Prazo[\"cmp Prazo (action)\"]\n  N_Criar_uma_tarefa[\"Criar uma tarefa (action)\"]\n  N_Atualizar_detalhes_da_tarefa[\"Atualizar detalhes da tarefa (action)\"]\n  N_Criar_item[\"Criar item (action)\"]\n  N_Incrementar_vari_vel[\"Incrementar variável (action)\"]\n  N_varResumo[\"varResumo (action)\"]\n  N_Atualizar_item[\"Atualizar item (action)\"]\n  N_Obter_catalogo[\"Obter catalogo (action)\"]\n  N_Analisar_catalogo[\"Analisar catalogo (action)\"]\n  N_Matriz_do_filtro[\"Matriz do filtro (action)\"]\n  N_Matriz_do_filtro --> N_Init_varContador\n  N_Init_varContador --> N_Init_varResumo\n  N_Init_varResumo --> N_Para_cada_Template Padrão_Para_cada_anexo -->|\"loop_body\"| N_Obter_modelo\n  N_Obter_modelo -->|\"loop_body\"| N_Criar_arquivo\n  N_Criar_arquivo -->|\"loop_body\"| N_Obter_link_arquivo\n  N_Obter_link_arquivo -->|\"loop_body\"| N_cmp_Prazo\n  N_cmp_Prazo -->|\"loop_body\"| N_Criar_uma_tarefa\n  N_Criar_uma_tarefa -->|\"loop_body\"| N_Atualizar_detalhes_da_tarefa\n  N_Atualizar_detalhes_da_tarefa -->|\"loop_body\"| N_Criar_item\n  N_Criar_item -->|\"loop_body\"| N_Incrementar_vari_vel\n  N_Incrementar_vari_vel -->|\"loop_body\"| N_varResumo\n  N_Para_cada_anexo --> N_Atualizar_item\n  N_Quando_um_item___criado --> N_Obter_catalogo\n  N_Obter_catalogo --> N_Analisar_catalogo\n  N_Analisar_catalogo --> N_Matriz_do_filtro",
+  "nodes": [
+    {
+      "node_id": "Quando_um_item_é_criado",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Quando um item é criado",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetOnNewItems",
+      "summary": "[TRIGGER] Quando um item é criado (shared_sharepointonline::GetOnNewItems) | Schedule: every 1 Minute | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a",
+      "wdl_fragment_json": "{\"recurrence\":{\"interval\":1,\"frequency\":\"Minute\"},\"splitOn\":\"@triggerOutputs()?['body/value']\",\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetOnNewItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Init_varContador",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varContador",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varContador (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Matriz_do_filtro\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varContador\",\"type\":\"integer\",\"value\":0}]}}"
+    },
+    {
+      "node_id": "Init_varResumo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varResumo",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varResumo (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Init_varContador\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varResumo\",\"type\":\"string\"}]}}"
+    },
+    {
+      "node_id": "Para_cada_anexo",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para cada anexo",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para cada anexo (builtin_foreach::Foreach) | Iterates over: @body('Matriz_do_filtro')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Matriz_do_filtro')\",\"actions\":{\"_nested_action_keys\":[\"Obter_modelo\",\"Criar_arquivo\",\"Obter_link_arquivo\",\"cmp_Prazo\",\"Criar_uma_tarefa\",\"Atualizar_detalhes_da_tarefa\",\"Criar_item\",\"Incrementar_variável\",\"varResumo\"]},\"runAfter\":{\"Init_varResumo\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Obter_modelo",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Obter modelo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContentByPath",
+      "summary": "[ACTION] Obter modelo (shared_sharepointonline::GetFileContentByPath)",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"path\":\"@if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'F'), '/Service_Desk_Items/Modelos/Template Padrão - Designação Equipe Multidisciplinar de Mudança.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'G'), '/Service_Desk_Items/Modelos/Template Padrão - Designação Equipe Multidisciplinar de AST.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'H'), '/Service_Desk_Items/Modelos/Template Padrão - Designação Líder Bloqueio Enegia.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'M'), '/Service_Desk_Items/Modelos/Template Padrão - Designação Equipe Multidisciplinar de Pré-Partida.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'I'), '/Service_Desk_Items/Modelos/Template Padrão - Modelo de Plano de Execução de Serviço.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'J'), '/Service_Desk_Items/Modelos/Template Padrão - Modelo de Plano de Bloqueio de Energias.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'N'), '/Service_Desk_Items/Modelos/Template Padrão - Modelo de Ata Reunião de alinhamento de Obra e Adequações.docx', if(equals(trim(string(items('Para_cada_anexo')?['field_1'])), 'O'), '/Service_Desk_Items/Modelos/Template Padrão - Formulário AST.docx', '/Service_Desk_Items/Modelos/Template Padrão - Designação Equipe Multidisciplinar de AST.docx'))))))))\",\"inferContentType\":true},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetFileContentByPath\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Criar_arquivo",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Criar arquivo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CreateFile",
+      "summary": "[ACTION] Criar arquivo (shared_sharepointonline::CreateFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_modelo\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"folderPath\":\"/Service_Desk_Items/EmPreenchimento\",\"name\":\"@concat(triggerBody()?['field_1'], '_Anexo_', items('Para_cada_anexo')?['field_1'], '_', replace(items('Para_cada_anexo')?['field_2'], ' ', '_'), '.docx')\",\"body\":\"@body('Obter_modelo')\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"CreateFile\",\"connectionName\":\"shared_sharepointonline\"}},\"runtimeConfiguration\":{\"contentTransfer\":{\"transferMode\":\"Chunked\"}}}"
+    },
+    {
+      "node_id": "Obter_link_arquivo",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Obter link arquivo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileItem",
+      "summary": "[ACTION] Obter link arquivo (shared_sharepointonline::GetFileItem) | Table/List: 0a1c94d6-7485-469a-9f75-463059052f89",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_arquivo\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"0a1c94d6-7485-469a-9f75-463059052f89\",\"id\":\"@body('Criar_arquivo')?['ItemId']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetFileItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "cmp_Prazo",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "cmp Prazo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Prazo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_link_arquivo\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@addDays(\\n  utcNow(),\\n  int(items('Para_cada_anexo')?['field_6']),\\n  'yyyy-MM-ddTHH:mm:ssZ'\\n)\"}"
+    },
+    {
+      "node_id": "Criar_uma_tarefa",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Criar uma tarefa",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V3",
+      "summary": "[ACTION] Criar uma tarefa (shared_planner::CreateTask_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Prazo\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/groupId\":\"4d74af3f-f87c-4ccd-8e2a-860afcf0a98f\",\"body/planId\":\"cdJbfq5SS0Km0yRjVB8eOGQADvUe\",\"body/title\":\"@concat('[',triggerBody()?['field_1'],'] Anexo ',items('Para_cada_anexo')?['field_1'],' - ',items('Para_cada_anexo')?['field_2'])\",\"body/bucketId\":\"SC3RIqPnj0uxBRP6yLEPemQANthg\",\"body/startDateTime\":\"@utcNow()\",\"body/dueDateTime\":\"@outputs('cmp_Prazo')\",\"body/assignments\":\"notificacoes@empresa.com.br\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"operationId\":\"CreateTask_V3\",\"connectionName\":\"shared_planner\"}}}"
+    },
+    {
+      "node_id": "Atualizar_detalhes_da_tarefa",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Atualizar detalhes da tarefa",
+      "connector_id": "shared_planner",
+      "operation_id": "UpdateTaskDetails_V2",
+      "summary": "[ACTION] Atualizar detalhes da tarefa (shared_planner::UpdateTaskDetails_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_uma_tarefa\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"id\":\"@outputs('Criar_uma_tarefa')?['body/id']\",\"body/description\":\"@concat( 'Nº CORP: ',triggerBody()?['field_1'],decodeUriComponent('%0A'), 'Unidade: ',triggerBody()?['field_2'],decodeUriComponent('%0A'), 'Serviço: ',triggerBody()?['field_3'],decodeUriComponent('%0A'), 'Empresa: ',triggerBody()?['field_4'],decodeUriComponent('%0A'), decodeUriComponent('%0A'), 'Documento: Anexo ',items('Para_cada_anexo')?['field_1'],' - ',items('Para_cada_anexo')?['field_2'],decodeUriComponent('%0A'), 'Link: ',coalesce(outputs('Obter_link_arquivo')?['body/{Link}'],'') )\",\"body/references\":[{\"alias\":\"@{concat('Anexo ',items('Para_cada_anexo')?['field_1'],' - ',items('Para_cada_anexo')?['field_2'])}\",\"resourceLink\":\"@{outputs('Obter_link_arquivo')?['body/{Link}']}\"}]},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"operationId\":\"UpdateTaskDetails_V2\",\"connectionName\":\"shared_planner\"}}}"
+    },
+    {
+      "node_id": "Criar_item",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Criar item",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar item (shared_sharepointonline::PostItem) | Table/List: f86d8df7-1176-42c4-992c-1ee135d3a278",
+      "wdl_fragment_json": "{\"runAfter\":{\"Atualizar_detalhes_da_tarefa\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"f86d8df7-1176-42c4-992c-1ee135d3a278\",\"item/Title\":\"@concat('REL-',formatNumber(rand(1,999999),'000000'))\",\"item/field_1\":\"@triggerBody()?['field_1']\",\"item/field_2\":\"PENDENTE\",\"item/field_3\":\"@coalesce(items('Para_cada_anexo')?['field_9'], concat('ANEXO-', items('Para_cada_anexo')?['field_1']))\",\"item/field_4\":\"DERIVA_DE\",\"item/field_5\":\"@triggerBody()?['field_1']\",\"item/field_6\":\"CORP\",\"item/field_7\":\"Sim\",\"item/field_8\":\"Pendente\",\"item/ConfigPlannerTaskId\":\"@outputs('Criar_uma_tarefa')?['body/id']\",\"item/ResponsavelTarefa/Claims\":\"@coalesce(triggerBody()?['field_8']?[0]?['Email'], 'notificacoes@empresa.com.br')\",\"item/PrazoTarefa\":\"@outputs('cmp_Prazo')\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"PostItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Incrementar_variável",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "Incrementar variável",
+      "connector_id": "builtin_incrementvariable",
+      "operation_id": "IncrementVariable",
+      "summary": "[ACTION] Incrementar variável (builtin_incrementvariable::IncrementVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_item\":[\"Succeeded\"]},\"type\":\"IncrementVariable\",\"inputs\":{\"name\":\"varContador\",\"value\":1}}"
+    },
+    {
+      "node_id": "varResumo",
+      "parent_scope_id": "Para_cada_anexo",
+      "node_kind": "action",
+      "title": "varResumo",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] varResumo (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Incrementar_variável\":[\"Succeeded\"]},\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@concat('- [Anexo ', items('Para_cada_anexo')?['field_1'], ' - ', items('Para_cada_anexo')?['field_2'], '](', outputs('Obter_link_arquivo')?['body/{Link}'], ') | prazo ', formatDateTime(outputs('cmp_Prazo'), 'dd/MM/yyyy'), decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "Atualizar_item",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Atualizar item",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PatchItem",
+      "summary": "[ACTION] Atualizar item (shared_sharepointonline::PatchItem) | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Para_cada_anexo\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\",\"id\":\"@triggerOutputs()?['body/ID']\",\"item/Title\":\"@triggerOutputs()?['body/Title']\",\"item/field_12\":\"@variables('varContador')\",\"item/field_14\":0,\"item/TarefasGeradas\":\"@variables('varContador')\",\"item/TarefasConcluidas\":0},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"PatchItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_catalogo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter catalogo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter catalogo (shared_sharepointonline::GetItems) | Table/List: 1f9562cf-7bf6-435e-838c-6535b7c63f6b",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"1f9562cf-7bf6-435e-838c-6535b7c63f6b\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Analisar_catalogo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Analisar catalogo",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[ACTION] Analisar catalogo (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_catalogo\":[\"Succeeded\"]},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@body('Obter_catalogo')\",\"schema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ID\":{\"type\":\"integer\"},\"Title\":{\"type\":\"string\"},\"field_1\":{\"type\":\"string\"},\"field_2\":{\"type\":\"string\"},\"field_3\":{\"type\":\"string\"},\"field_4\":{\"type\":\"string\"},\"field_5\":{\"type\":\"string\"},\"field_6\":{\"type\":\"integer\"},\"field_7\":{\"type\":\"integer\"},\"field_8\":{\"type\":\"string\"},\"field_9\":{\"type\":\"string\"},\"field_10\":{\"type\":\"string\"},\"field_11\":{\"type\":\"string\"},\"field_12\":{\"type\":\"string\"}}}}}}}}"
+    },
+    {
+      "node_id": "Matriz_do_filtro",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Matriz do filtro",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Matriz do filtro (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Analisar_catalogo\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Analisar_catalogo')?['value']\",\"where\":\"@and(equals(item()?['field_3'], 'Gestor da Unidade'), contains(createArray('F', 'G', 'H', 'M'), trim(string(coalesce(item()?['field_1'], '')))))\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Matriz_do_filtro_to_Init_varContador",
+      "source_node_id": "Matriz_do_filtro",
+      "target_node_id": "Init_varContador",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Init_varContador_to_Init_varResumo",
+      "source_node_id": "Init_varContador",
+      "target_node_id": "Init_varResumo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Init_varResumo_to_Para_cada_anexo",
+      "source_node_id": "Init_varResumo",
+      "target_node_id": "Para_cada_anexo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Para_cada_anexo_to_Obter_modelo",
+      "source_node_id": "Para_cada_anexo",
+      "target_node_id": "Obter_modelo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_5_Obter_modelo_to_Criar_arquivo",
+      "source_node_id": "Obter_modelo",
+      "target_node_id": "Criar_arquivo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_6_Criar_arquivo_to_Obter_link_arquivo",
+      "source_node_id": "Criar_arquivo",
+      "target_node_id": "Obter_link_arquivo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_7_Obter_link_arquivo_to_cmp_Prazo",
+      "source_node_id": "Obter_link_arquivo",
+      "target_node_id": "cmp_Prazo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_8_cmp_Prazo_to_Criar_uma_tarefa",
+      "source_node_id": "cmp_Prazo",
+      "target_node_id": "Criar_uma_tarefa",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_9_Criar_uma_tarefa_to_Atualizar_detalhes_da_tarefa",
+      "source_node_id": "Criar_uma_tarefa",
+      "target_node_id": "Atualizar_detalhes_da_tarefa",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_10_Atualizar_detalhes_da_tarefa_to_Criar_item",
+      "source_node_id": "Atualizar_detalhes_da_tarefa",
+      "target_node_id": "Criar_item",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_11_Criar_item_to_Incrementar_vari_vel",
+      "source_node_id": "Criar_item",
+      "target_node_id": "Incrementar_variável",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Incrementar_vari_vel_to_varResumo",
+      "source_node_id": "Incrementar_variável",
+      "target_node_id": "varResumo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Para_cada_anexo_to_Atualizar_item",
+      "source_node_id": "Para_cada_anexo",
+      "target_node_id": "Atualizar_item",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_14_Quando_um_item___criado_to_Obter_catalogo",
+      "source_node_id": "Quando_um_item_é_criado",
+      "target_node_id": "Obter_catalogo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Obter_catalogo_to_Analisar_catalogo",
+      "source_node_id": "Obter_catalogo",
+      "target_node_id": "Analisar_catalogo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Analisar_catalogo_to_Matriz_do_filtro",
+      "source_node_id": "Analisar_catalogo",
+      "target_node_id": "Matriz_do_filtro",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

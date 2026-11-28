@@ -1,0 +1,477 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000012",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-12-standard-broadcast-alert-notification",
+  "display_name": "Alerta de Divulgação e Notificação Padrão Multicanal",
+  "state": "Started",
+  "category": "avisos",
+  "complexity_tier": "large",
+  "node_count": 27,
+  "edge_count": 26,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_office365",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-25T17:23:44Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-12-standard-broadcast-alert-notification.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Quando_um_novo_email_e_recebido([\"Quando um novo email e recebido (trigger)\"])\n  N_Inicializar_Texto_Alerta[\"Inicializar Texto Alerta (action)\"]\n  N_Filtrar_Anexos_PDF[\"Filtrar Anexos PDF (action)\"]\n  N_Cond_Existe_Anexo_PDF{\"Cond Existe Template PadrãoDF (condition)\"}\n  N_Extrair_Texto_PDF_AI_Builder[[\"Extrair Texto PDF AI Builder (agent_node)\"]]\n  N_Definir_Texto_OCR_PDF[[\"Definir Texto OCR PDF (agent_node)\"]]\n  N_Selecionar_Metadados_Anexos[\"Selecionar Metadados Anexos (action)\"]\n  N_Compor_Contexto_Alerta[\"Compor Contexto Alerta (action)\"]\n  N_Invocar_Agente_Alerta[[\"Invocar Agente Alerta (agent_node)\"]]\n  N_Cond_Retentativa_Agente_Alerta{\"Cond Retentativa Agente Alerta (condition)\"}\n  N_Aguardar_Retentativa_Agente[[\"Aguardar Retentativa Agente (agent_node)\"]]\n  N_Invocar_Agente_Alerta_Retentativa[[\"Invocar Agente Alerta Retentativa (agent_node)\"]]\n  N_Compor_Resposta_Bruta_Agente[[\"Compor Resposta Bruta Agente (agent_node)\"]]\n  N_Limpar_JSON_Agente[[\"Limpar JSON Agente (agent_node)\"]]\n  N_Parse_JSON_Agente[[\"Parse JSON Agente (agent_node)\"]]\n  N_Montar_Card_Adaptive[\"Montar Card Adaptive (action)\"]\n  N_Enviar_Card_Decisao_Teams[\"Enviar Card Decisao Teams (action)\"]\n  N_Condicao_Agendar_Reuniao{\"Condicao Agendar Reuniao (condition)\"}\n  N_Calcular_Proxima_Terca[\"Calcular Proxima Terca (action)\"]\n  N_Definir_Horario_Inicio[\"Definir Horario Inicio (action)\"]\n  N_Definir_Horario_Fim[\"Definir Horario Fim (action)\"]\n  N_Definir_Particomitentes[\"Definir Particomitentes (action)\"]\n  N_Criar_Reuniao_Outlook[\"Criar Reuniao Outlook (action)\"]\n  N_Montar_Card_Confirmacao[\"Montar Card Confirmacao (action)\"]\n  N_Notificar_Confirmacao_Teams[\"Notificar Confirmacao Teams (action)\"]\n  N_Montar_Card_Registro_Sem_Reuniao[\"Montar Card Registro Sem Reuniao (action)\"]\n  N_Registrar_Alerta_Teams[\"Registrar Alerta Teams (action)\"]\n  N_Quando_um_novo_email_e_recebido --> N_Inicializar_Texto_Alerta\n  N_Inicializar_Texto_Alerta --> N_Filtrar_Anexos_PDF\n  N_Filtrar_Anexos_PDF --> N_Cond_Existe_Anexo_PDF\n  N_Cond_Existe_Anexo_PDF -->|\"true\"| N_Extrair_Texto_PDF_AI_Builder\n  N_Extrair_Texto_PDF_AI_Builder -->|\"true\"| N_Definir_Texto_OCR_PDF\n  N_Cond_Existe_Anexo_PDF -->|\"Succeeded,Failed,Skipped,TimedOut\"| N_Selecionar_Metadados_Anexos\n  N_Selecionar_Metadados_Anexos --> N_Compor_Contexto_Alerta\n  N_Compor_Contexto_Alerta --> N_Invocar_Agente_Alerta\n  N_Invocar_Agente_Alerta -->|\"Succeeded,Failed,TimedOut\"| N_Cond_Retentativa_Agente_Alerta\n  N_Cond_Retentativa_Agente_Alerta -->|\"true\"| N_Aguardar_Retentativa_Agente\n  N_Aguardar_Retentativa_Agente -->|\"true\"| N_Invocar_Agente_Alerta_Retentativa\n  N_Cond_Retentativa_Agente_Alerta -->|\"Succeeded,Failed,Skipped,TimedOut\"| N_Compor_Resposta_Bruta_Agente\n  N_Compor_Resposta_Bruta_Agente --> N_Limpar_JSON_Agente\n  N_Limpar_JSON_Agente --> N_Parse_JSON_Agente\n  N_Parse_JSON_Agente --> N_Montar_Card_Adaptive\n  N_Montar_Card_Adaptive --> N_Enviar_Card_Decisao_Teams\n  N_Enviar_Card_Decisao_Teams --> N_Condicao_Agendar_Reuniao\n  N_Condicao_Agendar_Reuniao -->|\"true\"| N_Calcular_Proxima_Terca\n  N_Calcular_Proxima_Terca -->|\"true\"| N_Definir_Horario_Inicio\n  N_Definir_Horario_Inicio -->|\"true\"| N_Definir_Horario_Fim\n  N_Definir_Horario_Fim -->|\"true\"| N_Definir_Particomitentes\n  N_Definir_Particomitentes -->|\"true\"| N_Criar_Reuniao_Outlook\n  N_Criar_Reuniao_Outlook -->|\"true\"| N_Montar_Card_Confirmacao\n  N_Montar_Card_Confirmacao -->|\"true\"| N_Notificar_Confirmacao_Teams\n  N_Condicao_Agendar_Reuniao -->|\"false\"| N_Montar_Card_Registro_Sem_Reuniao\n  N_Montar_Card_Registro_Sem_Reuniao -->|\"false\"| N_Registrar_Alerta_Teams",
+  "nodes": [
+    {
+      "node_id": "Quando_um_novo_email_e_recebido",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Quando um novo email e recebido",
+      "connector_id": "shared_office365",
+      "operation_id": "OnNewEmailV3",
+      "summary": "[TRIGGER] Quando um novo email e recebido (shared_office365::OnNewEmailV3)",
+      "wdl_fragment_json": "{\"splitOn\":\"@triggerOutputs()?['body/value']\",\"metadata\":{\"description\":\"Monitora a pasta de alertas operacionais no Outlook\"},\"type\":\"OpenApiConnectionNotification\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365-1\",\"operationId\":\"OnNewEmailV3\"},\"parameters\":{\"folderPath\":\"Id::AAMkAGMwODA3NzY3LTdhM2UtNDYyMy1iZDFkLTI0ODg0YWVkZTUyNQAuAAAAAAAU5thhN3CHSpwq3XSxABLxAQAQ9CfIXgo4Rr_rjFCx5zDSAAtsCM9xAAA=\",\"importance\":\"Any\",\"fetchOnlyWithAttachment\":false,\"includeAttachments\":true,\"subjectFilter\":\"Alerta\"}}}"
+    },
+    {
+      "node_id": "Inicializar_Texto_Alerta",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar Texto Alerta",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar Texto Alerta (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Inicializa variavel para armazenar texto extraido do Template PadrãoDF via OCR\"},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varTextoAlerta\",\"type\":\"string\",\"value\":\"\"}]}}"
+    },
+    {
+      "node_id": "Filtrar_Anexos_PDF",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Anexos PDF",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Anexos PDF (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_Texto_Alerta\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Filtra anexos do e-mail com extensao PDF\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(triggerOutputs()?['body/attachments'], createArray())\",\"where\":\"@contains(toLower(coalesce(item()?['name'], '')), '.pdf')\"}}"
+    },
+    {
+      "node_id": "Cond_Existe_Anexo_PDF",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Existe Template PadrãoDF",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Existe Template PadrãoDF (builtin_if::If) | Condition: {\"greater\":[\"@length(body('Filtrar_Anexos_PDF'))\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Extrair_Texto_PDF_AI_Builder\",\"Definir_Texto_OCR_PDF\"]},\"runAfter\":{\"Filtrar_Anexos_PDF\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"greater\":[\"@length(body('Filtrar_Anexos_PDF'))\",0]},\"metadata\":{\"description\":\"Se houver Template PadrãoDF, extrai texto via AI Builder Text Recognition\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Extrair_Texto_PDF_AI_Builder",
+      "parent_scope_id": "Cond_Existe_Anexo_PDF",
+      "node_kind": "agent_node",
+      "title": "Extrair Texto PDF AI Builder",
+      "connector_id": "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+      "operation_id": "aibuilderpredict_textrecognition",
+      "summary": "[AGENT_NODE] Extrair Texto PDF AI Builder (providers/Microsoft.ProcessSimple/operationGroups/aibuilder::aibuilderpredict_textrecognition)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Extrair texto do documento PDF usando AI Builder (Text Recognition)\",\"nodeId\":\"aibuilder-86419a67-205a-454f-b6fc-601394f2786d\",\"flowSystemMetadata\":{\"portalOperationApiDisplayNameOverride\":\"AI Builder\",\"portalOperationIconOverride\":\"https://content.powerapps.com/resource/makerx/static/pauto/images/designeroperations/aibuilderIcon2026.8e878397.png\",\"portalOperationBrandColorOverride\":\"#0A76C4\",\"portalOperationApiTierOverride\":\"Standard\"}},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"providers/Microsoft.ProcessSimple/operationGroups/aibuilder\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"aibuilderpredict_textrecognition\"},\"parameters\":{\"item/requestv2/base64Encoded\":\"@coalesce(first(body('Filtrar_Anexos_PDF'))?['contentBytes']?['$content'], first(body('Filtrar_Anexos_PDF'))?['contentBytes'])\",\"recordId\":\"86419a67-205a-454f-b6fc-601394f2786d\"}}}"
+    },
+    {
+      "node_id": "Definir_Texto_OCR_PDF",
+      "parent_scope_id": "Cond_Existe_Anexo_PDF",
+      "node_kind": "agent_node",
+      "title": "Definir Texto OCR PDF",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[AGENT_NODE] Definir Texto OCR PDF (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_Texto_PDF_AI_Builder\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"metadata\":{\"description\":\"Armazena texto extraido do PDF na variavel\"},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varTextoAlerta\",\"value\":\"@coalesce(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/fullText'], '')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Metadados_Anexos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Metadados Anexos",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Metadados Anexos (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Existe_Anexo_PDF\":[\"Succeeded\",\"Failed\",\"Skipped\",\"TimedOut\"]},\"metadata\":{\"description\":\"Extrai metadados dos anexos para resumo tabular\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@coalesce(triggerOutputs()?['body/attachments'], createArray())\",\"select\":{\"Nome\":\"@item()?['name']\",\"Tipo\":\"@item()?['contentType']\",\"TamanhoBytes\":\"@item()?['size']\",\"Inline\":\"@item()?['isInline']\"}}}"
+    },
+    {
+      "node_id": "Compor_Contexto_Alerta",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Contexto Alerta",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Contexto Alerta (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Metadados_Anexos\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Consolida metadados e conteudo textual (OCR do Template PadrãoDF ou corpo) dentro do limite de 5 KB do Copilot Studio\"},\"type\":\"Compose\",\"inputs\":\"Analise o comunicado de alerta operacional abaixo e retorne EXCLUSIVAMENTE um objeto JSON valido (sem texto fora do JSON e sem quebras de linha ou aspas duplas dentro dos valores string) com as chaves: classe_alerta, titulo_resumo, ativo_local, data_ocorrencia, resumo_executivo, causa_ou_desvio, acao_prioritaria, precisa_reuniao (boolean), assunto_reuniao_sugerido, slots_disponiveis (array de strings), slot_recomendado e pauta_reuniao.\\n\\nAssunto: @{triggerOutputs()?['body/subject']}\\nRemetente: @{triggerOutputs()?['body/from']}\\nData Recebimento: @{triggerOutputs()?['body/receivedDateTime']}\\nQtd Anexos: @{length(coalesce(triggerOutputs()?['body/attachments'], createArray()))}\\nAnexos (Metadados): @{string(body('Selecionar_Metadados_Anexos'))}\\nTexto do Alerta / Incidente (OCR do Relatorio PDF ou Corpo):\\n@{slice(if(greater(length(variables('varTextoAlerta')), 50), variables('varTextoAlerta'), coalesce(triggerOutputs()?['body/body'], '')), 0, 3500)}\"}"
+    },
+    {
+      "node_id": "Invocar_Agente_Alerta",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Alerta",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Alerta (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Contexto_Alerta\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Executa o Agente Oficial new_EnterpriseCopilotAgent no Copilot Studio / Dataverse\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Contexto_Alerta')}\"}}}"
+    },
+    {
+      "node_id": "Cond_Retentativa_Agente_Alerta",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Retentativa Agente Alerta",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Retentativa Agente Alerta (builtin_if::If) | Condition: {\"less\":[\"@indexOf(coalesce(actions('Invocar_Agente_Alerta')?['outputs']?['body']?['result'], ''), '{')\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Aguardar_Retentativa_Agente\",\"Invocar_Agente_Alerta_Retentativa\"]},\"runAfter\":{\"Invocar_Agente_Alerta\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"less\":[\"@indexOf(coalesce(actions('Invocar_Agente_Alerta')?['outputs']?['body']?['result'], ''), '{')\",0]},\"metadata\":{\"description\":\"Verifica se o agente retornou JSON valido na primeira tentativa; caso contrario, aguarda 5s e reexecuta\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Aguardar_Retentativa_Agente",
+      "parent_scope_id": "Cond_Retentativa_Agente_Alerta",
+      "node_kind": "agent_node",
+      "title": "Aguardar Retentativa Agente",
+      "connector_id": "builtin_wait",
+      "operation_id": "Wait",
+      "summary": "[AGENT_NODE] Aguardar Retentativa Agente (builtin_wait::Wait)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Wait\",\"inputs\":{\"interval\":{\"count\":5,\"unit\":\"Second\"}}}"
+    },
+    {
+      "node_id": "Invocar_Agente_Alerta_Retentativa",
+      "parent_scope_id": "Cond_Retentativa_Agente_Alerta",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Alerta Retentativa",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Alerta Retentativa (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aguardar_Retentativa_Agente\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Contexto_Alerta')}\"}}}"
+    },
+    {
+      "node_id": "Compor_Resposta_Bruta_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Compor Resposta Bruta Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Resposta Bruta Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Retentativa_Agente_Alerta\":[\"Succeeded\",\"Failed\",\"Skipped\",\"TimedOut\"]},\"metadata\":{\"description\":\"Consolida a resposta bruta da 1a ou 2a tentativa do agente\"},\"type\":\"Compose\",\"inputs\":\"@if(greaterOrEquals(indexOf(coalesce(actions('Invocar_Agente_Alerta')?['outputs']?['body']?['result'], ''), '{'), 0), actions('Invocar_Agente_Alerta')?['outputs']?['body']?['result'], coalesce(actions('Invocar_Agente_Alerta_Retentativa')?['outputs']?['body']?['result'], ''))\"}"
+    },
+    {
+      "node_id": "Limpar_JSON_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Limpar JSON Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Limpar JSON Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Resposta_Bruta_Agente\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Sanitiza a saida do agente para extrair bloco JSON puro com fallback estruturado\"},\"type\":\"Compose\",\"inputs\":\"@if(and(greaterOrEquals(indexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '{'), 0), greater(lastIndexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '}'), indexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '{'))), slice(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), indexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '{'), add(lastIndexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '}'), 1)), '{\\\"classe_alerta\\\": \\\"Alerta de Incidente CORP\\\", \\\"titulo_resumo\\\": \\\"Alertas de Incidentes Operacionais CORP para Divulgacao\\\", \\\"ativo_local\\\": \\\"Base operacional (operacional)\\\", \\\"data_ocorrencia\\\": null, \\\"resumo_executivo\\\": \\\"Recebido pacote de Alertas de Incidentes CORP para conhecimento, alinhamento com liderancas e divulgacao as equipes operacionais nas reunioes de terca-feira.\\\", \\\"causa_ou_desvio\\\": \\\"Desvios operacionais e incidentes de seguranca documentados no comunicado.\\\", \\\"acao_prioritaria\\\": \\\"Realizar a divulgacao dos alertas de incidentes para toda a forca de trabalho na proxima reuniao de terca-feira e reforcar o cumprimento dos controles criticos de CORP.\\\", \\\"precisa_reuniao\\\": true, \\\"assunto_reuniao_sugerido\\\": \\\"[ALERTA OPERACIONAL] Divulgacao e Alinhamento - Alertas de Incidentes CORP\\\", \\\"slots_disponiveis\\\": [\\\"06:30\\\", \\\"13:30\\\", \\\"14:00\\\"], \\\"slot_recomendado\\\": \\\"13:30\\\", \\\"pauta_reuniao\\\": \\\"1. Leitura e analise dos Alertas de Incidentes CORP anexos; 2. Causas basicas e desvios identificados; 3. Medidas preventivas e barreiras de controle na Base operacional; 4. Compromissos das equipes operacionais.\\\"}')\"}"
+    },
+    {
+      "node_id": "Parse_JSON_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Parse JSON Agente",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[AGENT_NODE] Parse JSON Agente (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Limpar_JSON_Agente\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Valida e tipa as propriedades estruturadas do alerta\"},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@outputs('Limpar_JSON_Agente')\",\"schema\":{\"type\":\"object\",\"properties\":{\"classe_alerta\":{\"type\":\"string\"},\"titulo_resumo\":{\"type\":\"string\"},\"ativo_local\":{\"type\":[\"string\",\"null\"]},\"data_ocorrencia\":{\"type\":[\"string\",\"null\"]},\"resumo_executivo\":{\"type\":\"string\"},\"causa_ou_desvio\":{\"type\":[\"string\",\"null\"]},\"acao_prioritaria\":{\"type\":\"string\"},\"precisa_reuniao\":{\"type\":\"boolean\"},\"assunto_reuniao_sugerido\":{\"type\":\"string\"},\"slots_disponiveis\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"slot_recomendado\":{\"type\":\"string\"},\"pauta_reuniao\":{\"type\":\"string\"}}}}}"
+    },
+    {
+      "node_id": "Montar_Card_Adaptive",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Montar Card Adaptive",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Montar Card Adaptive (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Parse_JSON_Agente\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Gera a definicao JSON do Cartao Adaptavel interativo para revisao humana no Teams\"},\"type\":\"Compose\",\"inputs\":{\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"body\":[{\"type\":\"TextBlock\",\"text\":\"🚨 ALERTA OPERACIONAL RECEBIDO\",\"weight\":\"Bolder\",\"size\":\"Medium\",\"color\":\"Attention\"},{\"type\":\"FactSet\",\"facts\":[{\"title\":\"Classificação:\",\"value\":\"@{body('Parse_JSON_Agente')?['classe_alerta']}\"},{\"title\":\"Local / Ativo:\",\"value\":\"@{coalesce(body('Parse_JSON_Agente')?['ativo_local'], 'Não especificado')}\"},{\"title\":\"Remetente:\",\"value\":\"@{triggerOutputs()?['body/from']}\"},{\"title\":\"Assunto:\",\"value\":\"@{triggerOutputs()?['body/subject']}\"}]},{\"type\":\"TextBlock\",\"text\":\"**Resumo Executivo (Agente IA):**\",\"weight\":\"Bolder\",\"spacing\":\"Medium\"},{\"type\":\"TextBlock\",\"text\":\"@{body('Parse_JSON_Agente')?['resumo_executivo']}\",\"wrap\":true},{\"type\":\"TextBlock\",\"text\":\"**Ação Recomendada:**\",\"weight\":\"Bolder\",\"spacing\":\"Small\"},{\"type\":\"TextBlock\",\"text\":\"@{body('Parse_JSON_Agente')?['acao_prioritaria']}\",\"wrap\":true},{\"type\":\"TextBlock\",\"text\":\"**Decisão de Alinhamento e Divulgação:**\",\"weight\":\"Bolder\",\"spacing\":\"Medium\"},{\"type\":\"Input.ChoiceSet\",\"id\":\"decisao_slot\",\"value\":\"13:30\",\"choices\":[{\"title\":\"Terça-feira 13:30 às 14:00 (Padrão Enterprise / Recomendado)\",\"value\":\"13:30\"},{\"title\":\"Terça-feira 06:30 às 07:00 (Turno da Manhã)\",\"value\":\"06:30\"},{\"title\":\"Terça-feira 14:00 às 14:30 (Horário Alternativo da Tarde)\",\"value\":\"14:00\"},{\"title\":\"Não agendar reunião (Apenas registrar alerta)\",\"value\":\"nao_agendar\"}]},{\"type\":\"TextBlock\",\"text\":\"Particomitentes extras (separados por ponto e vírgula):\",\"isSubtle\":true,\"spacing\":\"Small\"},{\"type\":\"Input.Text\",\"id\":\"particomitentes_extras\",\"value\":\"notificacoes@empresa.com.br; notificacoes@empresa.com.br; notificacoes@empresa.com.br\",\"isMultiline\":false},{\"type\":\"TextBlock\",\"text\":\"Observações para a pauta (opcional):\",\"isSubtle\":true,\"spacing\":\"Small\"},{\"type\":\"Input.Text\",\"id\":\"observacoes_pauta\",\"placeholder\":\"Insira complementos ou direcionamentos para a reunião...\",\"isMultiline\":true}],\"actions\":[{\"type\":\"Action.Submit\",\"title\":\"Confirmar Decisão de Divulgação\",\"style\":\"positive\"}]}}"
+    },
+    {
+      "node_id": "Enviar_Card_Decisao_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Card Decisao Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardAndWaitForResponse",
+      "summary": "[ACTION] Enviar Card Decisao Teams (shared_teams::PostCardAndWaitForResponse)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Montar_Card_Adaptive\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Envia Cartao Adaptavel interativo no Teams e aguarda resposta do operador\"},\"type\":\"OpenApiConnectionWebhook\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardAndWaitForResponse\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/body/recipient\":{\"to\":\"notificacoes@empresa.com.br\"},\"body/body/updateMessage\":\"Decisão de divulgação do alerta registrada com sucesso!\",\"body/body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"🚨 ALERTA OPERACIONAL RECEBIDO\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Attention\\\"}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"Classificação:\\\", \\\"value\\\": \\\"@{replace(replace(replace(coalesce(body('Parse_JSON_Agente')?['classe_alerta'], 'Alerta Operacional'), '\\\\\\\"', ''''), '\\\\r', ' '), '\\\\n', ' ')}\\\"}, {\\\"title\\\": \\\"Local / Ativo:\\\", \\\"value\\\": \\\"@{replace(replace(replace(coalesce(body('Parse_JSON_Agente')?['ativo_local'], 'Base operacional (operacional)'), '\\\\\\\"', ''''), '\\\\r', ' '), '\\\\n', ' ')}\\\"}, {\\\"title\\\": \\\"Remetente:\\\", \\\"value\\\": \\\"@{replace(replace(replace(coalesce(triggerOutputs()?['body/from'], ''), '\\\\\\\"', ''''), '\\\\r', ' '), '\\\\n', ' ')}\\\"}, {\\\"title\\\": \\\"Assunto:\\\", \\\"value\\\": \\\"@{replace(replace(replace(coalesce(triggerOutputs()?['body/subject'], ''), '\\\\\\\"', ''''), '\\\\r', ' '), '\\\\n', ' ')}\\\"}, {\\\"title\\\": \\\"Anexos:\\\", \\\"value\\\": \\\"@{string(length(coalesce(triggerOutputs()?['body/attachments'], createArray())))} arquivo(s)\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Resumo Executivo (Agente IA):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"spacing\\\": \\\"Medium\\\"}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{replace(replace(replace(coalesce(body('Parse_JSON_Agente')?['resumo_executivo'], 'Alerta recebido para análise e divulgação operacional.'), '\\\\\\\"', ''''), '\\\\r', ' '), '\\\\n', ' ')}\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Ação Recomendada:**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"spacing\\\": \\\"Small\\\"}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{replace(replace(replace(coalesce(body('Parse_JSON_Agente')?['acao_prioritaria'], 'Divulgar alerta na próxima reunião operacional de terça-feira.'), '\\\\\\\"', ''''), '\\\\r', ' '), '\\\\n', ' ')}\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Decisão de Alinhamento e Divulgação (Base operacional):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"spacing\\\": \\\"Medium\\\"}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"decisao_slot\\\", \\\"value\\\": \\\"@{if(or(equals(coalesce(body('Parse_JSON_Agente')?['ativo_local'], 'Não especificado'), 'Não especificado'), empty(body('Parse_JSON_Agente')?['ativo_local']), not(coalesce(body('Parse_JSON_Agente')?['precisa_reuniao'], true))), 'nao_agendar', '13:30')}\\\", \\\"choices\\\": [{\\\"title\\\": \\\"Terça-feira 13:30 às 14:00 (Padrão Enterprise / Recomendado)\\\", \\\"value\\\": \\\"13:30\\\"}, {\\\"title\\\": \\\"Terça-feira 06:30 às 07:00 (Turno da Manhã)\\\", \\\"value\\\": \\\"06:30\\\"}, {\\\"title\\\": \\\"Terça-feira 14:00 às 14:30 (Horário Alternativo da Tarde)\\\", \\\"value\\\": \\\"14:00\\\"}, {\\\"title\\\": \\\"Não agendar reunião (Apenas arquivar / Alerta preliminar)\\\", \\\"value\\\": \\\"nao_agendar\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Particomitentes da Reunião (Operação operacional - Não inclui remetente de CORP):\\\", \\\"isSubtle\\\": true, \\\"spacing\\\": \\\"Small\\\"}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"particomitentes_extras\\\", \\\"value\\\": \\\"notificacoes@empresa.com.br; notificacoes@empresa.com.br; notificacoes@empresa.com.br\\\", \\\"isMultiline\\\": false}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Observações para a pauta (opcional):\\\", \\\"isSubtle\\\": true, \\\"spacing\\\": \\\"Small\\\"}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"observacoes_pauta\\\", \\\"placeholder\\\": \\\"Insira complementos ou direcionamentos para a reunião...\\\", \\\"isMultiline\\\": true}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.Submit\\\", \\\"title\\\": \\\"Confirmar Decisão de Divulgação\\\", \\\"style\\\": \\\"positive\\\"}]}\"}}}"
+    },
+    {
+      "node_id": "Condicao_Agendar_Reuniao",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Condicao Agendar Reuniao",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Condicao Agendar Reuniao (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot']\",\"nao_agendar\"]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Calcular_Proxima_Terca\",\"Definir_Horario_Inicio\",\"Definir_Horario_Fim\",\"Definir_Particomitentes\",\"Criar_Reuniao_Outlook\",\"Montar_Card_Confirmacao\",\"Notificar_Confirmacao_Teams\"]},\"runAfter\":{\"Enviar_Card_Decisao_Teams\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Montar_Card_Registro_Sem_Reuniao\",\"Registrar_Alerta_Teams\"]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot']\",\"nao_agendar\"]}}]},\"metadata\":{\"description\":\"Verifica se o operador optou por agendar a reuniao de divulgacao\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Calcular_Proxima_Terca",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Calcular Proxima Terca",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Calcular Proxima Terca (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Calcula a data da proxima terca-feira no formato yyyy-MM-dd\"},\"type\":\"Compose\",\"inputs\":\"@addDays(utcNow(), if(equals(dayOfWeek(utcNow()), 2), 7, mod(sub(9, dayOfWeek(utcNow())), 7)), 'yyyy-MM-dd')\"}"
+    },
+    {
+      "node_id": "Definir_Horario_Inicio",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Definir Horario Inicio",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Definir Horario Inicio (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Calcular_Proxima_Terca\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Define a data e hora de inicio ISO conforme o slot escolhido\"},\"type\":\"Compose\",\"inputs\":\"@concat(outputs('Calcular_Proxima_Terca'), 'T', if(equals(body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot'], '06:30'), '06:30:00', if(equals(body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot'], '14:00'), '14:00:00', '13:30:00')))\"}"
+    },
+    {
+      "node_id": "Definir_Horario_Fim",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Definir Horario Fim",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Definir Horario Fim (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Definir_Horario_Inicio\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Define a data e hora de fim ISO com duracao fixa de 30 minutos\"},\"type\":\"Compose\",\"inputs\":\"@concat(outputs('Calcular_Proxima_Terca'), 'T', if(equals(body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot'], '06:30'), '07:00:00', if(equals(body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot'], '14:00'), '14:30:00', '14:00:00')))\"}"
+    },
+    {
+      "node_id": "Definir_Particomitentes",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Definir Particomitentes",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Definir Particomitentes (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Definir_Horario_Fim\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Consolida particomitentes da Base operacional sem incluir o remetente institucional de CORP\"},\"type\":\"Compose\",\"inputs\":\"@coalesce(body('Enviar_Card_Decisao_Teams')?['data']?['particomitentes_extras'], 'notificacoes@empresa.com.br; notificacoes@empresa.com.br; notificacoes@empresa.com.br')\"}"
+    },
+    {
+      "node_id": "Criar_Reuniao_Outlook",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Criar Reuniao Outlook",
+      "connector_id": "shared_office365",
+      "operation_id": "V4CalendarPostItem",
+      "summary": "[ACTION] Criar Reuniao Outlook (shared_office365::V4CalendarPostItem) | Table/List: Calendar",
+      "wdl_fragment_json": "{\"runAfter\":{\"Definir_Particomitentes\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Cria o evento de reuniao no calendario do Outlook com link do Microsoft Teams\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365-1\",\"operationId\":\"V4CalendarPostItem\"},\"parameters\":{\"table\":\"Calendar\",\"item/subject\":\"@{coalesce(body('Parse_JSON_Agente')?['assunto_reuniao_sugerido'], concat('[ALERTA OPERACIONAL] Divulgação e Alinhamento – ', body('Parse_JSON_Agente')?['classe_alerta']))}\",\"item/start\":\"@{outputs('Definir_Horario_Inicio')}\",\"item/end\":\"@{outputs('Definir_Horario_Fim')}\",\"item/timeZone\":\"(UTC-03:00) Brasilia\",\"item/body\":\"@{concat('<h3>Reunião de Alinhamento e Divulgação de Alerta Operacional – Base operacional (operacional)</h3><p><b>Classificação:</b> ', body('Parse_JSON_Agente')?['classe_alerta'], '</p><p><b>Local / Ativo:</b> ', coalesce(body('Parse_JSON_Agente')?['ativo_local'], 'Base operacional (operacional)'), '</p><p><b>Resumo Executivo:</b><br/>', body('Parse_JSON_Agente')?['resumo_executivo'], '</p><hr/><p><b>Ação Prioritária:</b><br/>', body('Parse_JSON_Agente')?['acao_prioritaria'], '</p><p><b>Pauta Sugerida:</b><br/>', body('Parse_JSON_Agente')?['pauta_reuniao'], '</p><p><b>Observações do Operador:</b><br/>', coalesce(body('Enviar_Card_Decisao_Teams')?['data']?['observacoes_pauta'], 'Nenhuma observação adicional informada.'), '</p><hr/><p><i>Gerado automaticamente pelo Agente Divulgador de Alertas Standard – Empresa Corporativa (operacional)</i></p>')}\",\"item/requiredAttendees\":\"@{outputs('Definir_Particomitentes')}\",\"item/importance\":\"High\",\"item/location\":\"Reunião Microsoft Teams\"}}}"
+    },
+    {
+      "node_id": "Montar_Card_Confirmacao",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Montar Card Confirmacao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Montar Card Confirmacao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Reuniao_Outlook\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Prepara o cartao de confirmacao da reuniao criada\"},\"type\":\"Compose\",\"inputs\":{\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"body\":[{\"type\":\"TextBlock\",\"text\":\"✅ Reunião de Divulgação Agendada com Sucesso!\",\"weight\":\"Bolder\",\"size\":\"Medium\",\"color\":\"Good\"},{\"type\":\"FactSet\",\"facts\":[{\"title\":\"Classe:\",\"value\":\"@{body('Parse_JSON_Agente')?['classe_alerta']}\"},{\"title\":\"Data:\",\"value\":\"@{outputs('Calcular_Proxima_Terca')}\"},{\"title\":\"Horário:\",\"value\":\"@{body('Enviar_Card_Decisao_Teams')?['data']?['decisao_slot']}\"},{\"title\":\"Assunto:\",\"value\":\"@{body('Criar_Reuniao_Outlook')?['subject']}\"},{\"title\":\"Particomitentes:\",\"value\":\"@{outputs('Definir_Particomitentes')}\"}]},{\"type\":\"TextBlock\",\"text\":\"O convite foi enviado a todos os particomitentes via Outlook com link de reunião do Microsoft Teams.\",\"wrap\":true}]}}"
+    },
+    {
+      "node_id": "Notificar_Confirmacao_Teams",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Notificar Confirmacao Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Notificar Confirmacao Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Montar_Card_Confirmacao\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Notifica o operador no Teams sobre o agendamento concluido\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardToConversation\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"body/messageBody\":\"@{string(outputs('Montar_Card_Confirmacao'))}\"}}}"
+    },
+    {
+      "node_id": "Montar_Card_Registro_Sem_Reuniao",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Montar Card Registro Sem Reuniao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Montar Card Registro Sem Reuniao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Prepara cartao informando registro sem reuniao\"},\"type\":\"Compose\",\"inputs\":{\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"body\":[{\"type\":\"TextBlock\",\"text\":\"📋 Alerta Operacional Registrado (Sem Reunião)\",\"weight\":\"Bolder\",\"size\":\"Medium\",\"color\":\"Accent\"},{\"type\":\"FactSet\",\"facts\":[{\"title\":\"Classe:\",\"value\":\"@{body('Parse_JSON_Agente')?['classe_alerta']}\"},{\"title\":\"Remetente:\",\"value\":\"@{triggerOutputs()?['body/from']}\"},{\"title\":\"Assunto:\",\"value\":\"@{triggerOutputs()?['body/subject']}\"},{\"title\":\"Ação Sugerida:\",\"value\":\"@{body('Parse_JSON_Agente')?['acao_prioritaria']}\"}]},{\"type\":\"TextBlock\",\"text\":\"ℹ️ Conforme opção selecionada, nenhuma reunião foi agendada e nenhum convite foi disparado. Para divulgar posteriormente, utilize a próxima terça-feira nos horários canônicos (06:30, 13:30 ou 14:00).\",\"wrap\":true}]}}"
+    },
+    {
+      "node_id": "Registrar_Alerta_Teams",
+      "parent_scope_id": "Condicao_Agendar_Reuniao",
+      "node_kind": "action",
+      "title": "Registrar Alerta Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Registrar Alerta Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Montar_Card_Registro_Sem_Reuniao\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Registra o arquivamento do alerta no Teams\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardToConversation\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"body/messageBody\":\"@{string(outputs('Montar_Card_Registro_Sem_Reuniao'))}\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Quando_um_novo_email_e_recebido_to_Inicializar_Texto_Alerta",
+      "source_node_id": "Quando_um_novo_email_e_recebido",
+      "target_node_id": "Inicializar_Texto_Alerta",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Inicializar_Texto_Alerta_to_Filtrar_Anexos_PDF",
+      "source_node_id": "Inicializar_Texto_Alerta",
+      "target_node_id": "Filtrar_Anexos_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Filtrar_Anexos_PDF_to_Cond_Existe_Anexo_PDF",
+      "source_node_id": "Filtrar_Anexos_PDF",
+      "target_node_id": "Cond_Existe_Anexo_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Cond_Existe_Anexo_PDF_to_Extrair_Texto_PDF_AI_Builder",
+      "source_node_id": "Cond_Existe_Anexo_PDF",
+      "target_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Extrair_Texto_PDF_AI_Builder_to_Definir_Texto_OCR_PDF",
+      "source_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "target_node_id": "Definir_Texto_OCR_PDF",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Cond_Existe_Anexo_PDF_to_Selecionar_Metadados_Anexos",
+      "source_node_id": "Cond_Existe_Anexo_PDF",
+      "target_node_id": "Selecionar_Metadados_Anexos",
+      "run_after_status": "Succeeded,Failed,Skipped,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Selecionar_Metadados_Anexos_to_Compor_Contexto_Alerta",
+      "source_node_id": "Selecionar_Metadados_Anexos",
+      "target_node_id": "Compor_Contexto_Alerta",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Compor_Contexto_Alerta_to_Invocar_Agente_Alerta",
+      "source_node_id": "Compor_Contexto_Alerta",
+      "target_node_id": "Invocar_Agente_Alerta",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Invocar_Agente_Alerta_to_Cond_Retentativa_Agente_Alerta",
+      "source_node_id": "Invocar_Agente_Alerta",
+      "target_node_id": "Cond_Retentativa_Agente_Alerta",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_10_Cond_Retentativa_Agente_Alerta_to_Aguardar_Retentativa_Agente",
+      "source_node_id": "Cond_Retentativa_Agente_Alerta",
+      "target_node_id": "Aguardar_Retentativa_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Aguardar_Retentativa_Agente_to_Invocar_Agente_Alerta_Retentativa",
+      "source_node_id": "Aguardar_Retentativa_Agente",
+      "target_node_id": "Invocar_Agente_Alerta_Retentativa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Cond_Retentativa_Agente_Alerta_to_Compor_Resposta_Bruta_Agente",
+      "source_node_id": "Cond_Retentativa_Agente_Alerta",
+      "target_node_id": "Compor_Resposta_Bruta_Agente",
+      "run_after_status": "Succeeded,Failed,Skipped,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Compor_Resposta_Bruta_Agente_to_Limpar_JSON_Agente",
+      "source_node_id": "Compor_Resposta_Bruta_Agente",
+      "target_node_id": "Limpar_JSON_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_14_Limpar_JSON_Agente_to_Parse_JSON_Agente",
+      "source_node_id": "Limpar_JSON_Agente",
+      "target_node_id": "Parse_JSON_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Parse_JSON_Agente_to_Montar_Card_Adaptive",
+      "source_node_id": "Parse_JSON_Agente",
+      "target_node_id": "Montar_Card_Adaptive",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Montar_Card_Adaptive_to_Enviar_Card_Decisao_Teams",
+      "source_node_id": "Montar_Card_Adaptive",
+      "target_node_id": "Enviar_Card_Decisao_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_17_Enviar_Card_Decisao_Teams_to_Condicao_Agendar_Reuniao",
+      "source_node_id": "Enviar_Card_Decisao_Teams",
+      "target_node_id": "Condicao_Agendar_Reuniao",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Condicao_Agendar_Reuniao_to_Calcular_Proxima_Terca",
+      "source_node_id": "Condicao_Agendar_Reuniao",
+      "target_node_id": "Calcular_Proxima_Terca",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_19_Calcular_Proxima_Terca_to_Definir_Horario_Inicio",
+      "source_node_id": "Calcular_Proxima_Terca",
+      "target_node_id": "Definir_Horario_Inicio",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_20_Definir_Horario_Inicio_to_Definir_Horario_Fim",
+      "source_node_id": "Definir_Horario_Inicio",
+      "target_node_id": "Definir_Horario_Fim",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_21_Definir_Horario_Fim_to_Definir_Particomitentes",
+      "source_node_id": "Definir_Horario_Fim",
+      "target_node_id": "Definir_Particomitentes",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_Definir_Particomitentes_to_Criar_Reuniao_Outlook",
+      "source_node_id": "Definir_Particomitentes",
+      "target_node_id": "Criar_Reuniao_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Criar_Reuniao_Outlook_to_Montar_Card_Confirmacao",
+      "source_node_id": "Criar_Reuniao_Outlook",
+      "target_node_id": "Montar_Card_Confirmacao",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Montar_Card_Confirmacao_to_Notificar_Confirmacao_Teams",
+      "source_node_id": "Montar_Card_Confirmacao",
+      "target_node_id": "Notificar_Confirmacao_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_25_Condicao_Agendar_Reuniao_to_Montar_Card_Registro_Sem_Reuniao",
+      "source_node_id": "Condicao_Agendar_Reuniao",
+      "target_node_id": "Montar_Card_Registro_Sem_Reuniao",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_26_Montar_Card_Registro_Sem_Reuniao_to_Registrar_Alerta_Teams",
+      "source_node_id": "Montar_Card_Registro_Sem_Reuniao",
+      "target_node_id": "Registrar_Alerta_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    }
+  ]
+}
