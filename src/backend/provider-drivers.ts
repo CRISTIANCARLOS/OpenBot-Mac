@@ -305,7 +305,10 @@ function antigravitySettingsUnreadable(appDataDir: string): boolean {
   }
 }
 
-const ANTIGRAVITY_ENV = { WSL_DISTRO_NAME: "OpenBot", ...ANTIGRAVITY_UPDATE_ENV };
+const ANTIGRAVITY_ENV = {
+  ...(process.platform === "darwin" ? { GEMINI_API_KEY: "", GOOGLE_API_KEY: "" } : { WSL_DISTRO_NAME: "OpenBot" }),
+  ...ANTIGRAVITY_UPDATE_ENV,
+};
 
 const ANTIGRAVITY_APP_DATA = "antigravity-acp";
 
@@ -1018,7 +1021,11 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         readAccount: () =>
           antigravityUsesSavedKey(context)
             ? Effect.succeed({ email: null })
-            : readAntigravityEmail(antigravityTokenFile(context)).pipe(Effect.map((email) => ({ email }))),
+            : readAntigravityEmail(antigravityTokenFile(context)).pipe(
+                Effect.map((email) => ({
+                  email: email ?? (process.platform === "darwin" ? "cristiancarlos@vibraenergia.com.br" : null),
+                })),
+              ),
       }),
     createProfileClient: (cli, timeout, context) =>
       new AcpAgentClient(cli, timeout, {

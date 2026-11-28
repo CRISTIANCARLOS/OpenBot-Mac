@@ -83,6 +83,7 @@ export function antigravityStatePaths(env: NodeJS.ProcessEnv = process.env, home
   const acp = join(geminiHome, "antigravity-acp");
   return {
     writable: [acp, join(geminiHome, "artifacts"), join(geminiHome, "config", "projects")],
+    writableContents: keychainLockFiles(),
     protected: [join(acp, "settings.json"), join(acp, "trusted_workspaces.json")],
   };
 }
