@@ -1,0 +1,814 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000023",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-23-desk-to-planner-full-synchronization",
+  "display_name": "Sincronização Completa da Mesa de Serviços com o Planner",
+  "state": "Started",
+  "category": "workflows",
+  "complexity_tier": "large",
+  "node_count": 46,
+  "edge_count": 47,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_planner",
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:47:40Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-23-desk-to-planner-full-synchronization.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_desk_F_Sincronizar_Mesa_Planner([\"CORP F Sincronizar Mesa Planner (trigger)\"])\n  N_Obter_Demandas_Mesa[\"Obter Demandas Mesa (action)\"]\n  N_Listar_Tarefas_Operacionais[\"Listar Tarefas Operacionais (action)\"]\n  N_Listar_Buckets_Plano[\"Listar Buckets Plano (action)\"]\n  N_Filtrar_Bucket_Operacional[\"Filtrar Bucket Operacional (action)\"]\n  N_cmp_QtdBucketOperacional[\"cmp QtdBucketOperacional (action)\"]\n  N_Cond_Bucket_Operacional_Unico{\"Cond Bucket Operacional Unico (condition)\"}\n  N_cmp_BucketIdOperacional[\"cmp BucketIdOperacional (action)\"]\n  N_Cond_BucketId_Preenchido{\"Cond BucketId Preenchido (condition)\"}\n  N_BUCKET_ID_VAZIO[\"BUCKET ID VAZIO (action)\"]\n  N_Terminar_Falha_Bucket[\"Terminar Falha Bucket (action)\"]\n  N_Init_varResumo[\"Init varResumo (action)\"]\n  N_Para_cada_demanda[\"Para cada demanda (loop)\"]\n  N_cmp_Portoes_F[\"cmp Portoes F (action)\"]\n  N_Para_cada_portao[\"Para cada portao (loop)\"]\n  N_cmp_TaskIdAtual[\"cmp TaskIdAtual (action)\"]\n  N_Cond_Tem_TaskId{\"Cond Tem TaskId (condition)\"}\n  N_Filtrar_Tarefa_Por_ID[\"Filtrar Tarefa Por ID (action)\"]\n  N_Cond_Nenhuma_Tarefa{\"Cond Nenhuma Tarefa (condition)\"}\n  N_Resumo_Tarefa_Nao_Encontrada[\"Resumo Tarefa Nao Encontrada (action)\"]\n  N_Cond_Uma_Tarefa{\"Cond Uma Tarefa (condition)\"}\n  N_cmp_TarefaAtual[\"cmp TarefaAtual (action)\"]\n  N_Cond_Tarefa_Valida{\"Cond Tarefa Valida (condition)\"}\n  N_Resumo_Tarefa[\"Resumo Tarefa (action)\"]\n  N_Resumo_Inconsistencia[\"Resumo Inconsistencia (action)\"]\n  N_Registrar_Erro_Integridade[\"Registrar Erro Integridade (action)\"]\n  N_Resumo_Duplicidade[\"Resumo Duplicidade (action)\"]\n  N_cmp_QtdTarefasEncontradas[\"cmp QtdTarefasEncontradas (action)\"]\n  N_Resumo_Sem_TaskId[\"Resumo Sem TaskId (action)\"]\n  N_Gravar_Resumo_Mesa[\"Gravar Resumo Mesa (action)\"]\n  N_Zerar_varResumo_Demanda[\"Zerar varResumo Demanda (action)\"]\n  N_Init_varErroIntegridade[\"Init varErroIntegridade (action)\"]\n  N_Cond_Erro_Integridade{\"Cond Erro Integridade (condition)\"}\n  N_Terminar_Falha_Duplicidade[\"Terminar Falha Duplicidade (action)\"]\n  N_Cond_Horario_Extrato_Diario{\"Cond Horario Extrato Diario (condition)\"}\n  N_Obter_Demandas_Extrato[\"Obter Demandas Extrato (action)\"]\n  N_Obter_Servicos_Extrato[\"Obter Servicos Extrato (action)\"]\n  N_Selecionar_Linhas_Mesa[\"Selecionar Linhas Mesa (action)\"]\n  N_Selecionar_Linhas_Servicos[\"Selecionar Linhas Servicos (action)\"]\n  N_cmp_Dados_Extrato[\"cmp Dados Extrato (action)\"]\n  N_Gerar_Extrato_Diario_IA[[\"Gerar Extrato Diario IA (agent_node)\"]]\n  N_cmp_Texto_Extrato_IA[[\"cmp Texto Extrato IA (agent_node)\"]]\n  N_Enviar_Extrato_Diario_Teams[\"Enviar Extrato Diario Teams (action)\"]\n  N_Selecionar_Linhas_Mesa_HTML[\"Selecionar Linhas Mesa HTML (action)\"]\n  N_Selecionar_Linhas_Servicos_HTML[\"Selecionar Linhas Servicos HTML (action)\"]\n  N_desk_F_Sincronizar_Mesa_Planner --> N_Obter_Demandas_Mesa\n  N_Obter_Demandas_Mesa --> N_Listar_Tarefas_Operacionais\n  N_Listar_Tarefas_Operacionais --> N_Listar_Buckets_Plano\n  N_Listar_Buckets_Plano --> N_Filtrar_Bucket_Operacional\n  N_Filtrar_Bucket_Operacional --> N_cmp_QtdBucketOperacional\n  N_cmp_QtdBucketOperacional --> N_Cond_Bucket_Operacional_Unico\n  N_Cond_Bucket_Operacional_Unico -->|\"true\"| N_cmp_BucketIdOperacional\n  N_cmp_BucketIdOperacional -->|\"true\"| N_Cond_BucketId_Preenchido\n  N_Cond_BucketId_Preenchido -->|\"false\"| N_BUCKET_ID_VAZIO\n  N_Cond_Bucket_Operacional_Unico -->|\"false\"| N_Terminar_Falha_Bucket\n  N_Cond_Bucket_Operacional_Unico --> N_Init_varResumo\n  N_Init_varErroIntegridade --> N_Para_cada_demanda\n  N_Zerar_varResumo_Demanda -->|\"loop_body\"| N_cmp_Portoes_F\n  N_cmp_Portoes_F -->|\"loop_body\"| N_Para_cada_portao\n  N_Para_cada_portao -->|\"loop_body\"| N_cmp_TaskIdAtual\n  N_cmp_TaskIdAtual -->|\"loop_body\"| N_Cond_Tem_TaskId\n  N_Cond_Tem_TaskId -->|\"true\"| N_Filtrar_Tarefa_Por_ID\n  N_cmp_QtdTarefasEncontradas -->|\"true\"| N_Cond_Nenhuma_Tarefa\n  N_Cond_Nenhuma_Tarefa -->|\"true\"| N_Resumo_Tarefa_Nao_Encontrada\n  N_Cond_Nenhuma_Tarefa -->|\"false\"| N_Cond_Uma_Tarefa\n  N_Cond_Uma_Tarefa -->|\"true\"| N_cmp_TarefaAtual\n  N_cmp_TarefaAtual -->|\"true\"| N_Cond_Tarefa_Valida\n  N_Cond_Tarefa_Valida -->|\"true\"| N_Resumo_Tarefa\n  N_Cond_Tarefa_Valida -->|\"false\"| N_Resumo_Inconsistencia\n  N_Cond_Uma_Tarefa -->|\"false\"| N_Registrar_Erro_Integridade\n  N_Registrar_Erro_Integridade -->|\"false\"| N_Resumo_Duplicidade\n  N_Filtrar_Tarefa_Por_ID -->|\"true\"| N_cmp_QtdTarefasEncontradas\n  N_Cond_Tem_TaskId -->|\"false\"| N_Resumo_Sem_TaskId\n  N_Para_cada_portao -->|\"loop_body\"| N_Gravar_Resumo_Mesa\n  N_Para_cada_demanda -->|\"loop_body\"| N_Zerar_varResumo_Demanda\n  N_Init_varResumo --> N_Init_varErroIntegridade\n  N_Para_cada_demanda --> N_Cond_Erro_Integridade\n  N_Cond_Erro_Integridade -->|\"true\"| N_Terminar_Falha_Duplicidade\n  N_Cond_Erro_Integridade --> N_Cond_Horario_Extrato_Diario\n  N_Cond_Horario_Extrato_Diario -->|\"true\"| N_Obter_Demandas_Extrato\n  N_Obter_Demandas_Extrato -->|\"true\"| N_Obter_Servicos_Extrato\n  N_Obter_Servicos_Extrato -->|\"true\"| N_Selecionar_Linhas_Mesa\n  N_Selecionar_Linhas_Mesa -->|\"true\"| N_Selecionar_Linhas_Servicos\n  N_Selecionar_Linhas_Servicos -->|\"true\"| N_cmp_Dados_Extrato\n  N_cmp_Dados_Extrato -->|\"true\"| N_Gerar_Extrato_Diario_IA\n  N_Gerar_Extrato_Diario_IA -->|\"true\"| N_cmp_Texto_Extrato_IA\n  N_Obter_Servicos_Extrato -->|\"true\"| N_Selecionar_Linhas_Mesa_HTML\n  N_Selecionar_Linhas_Mesa_HTML -->|\"true\"| N_Selecionar_Linhas_Servicos_HTML\n  N_MORE[\"... +1 additional nodes in SQLite graph\"]\n  N_Selecionar_Linhas_Servicos_HTML -.-> N_MORE",
+  "nodes": [
+    {
+      "node_id": "desk_F_Sincronizar_Mesa_Planner",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "CORP F Sincronizar Mesa Planner",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] CORP F Sincronizar Mesa Planner (builtin_recurrence::Recurrence) | Schedule: every 1 Hour",
+      "wdl_fragment_json": "{\"recurrence\":{\"interval\":1,\"frequency\":\"Hour\",\"timeZone\":\"E. South America Standard Time\",\"startTime\":\"06:00\"},\"type\":\"Recurrence\",\"runtimeConfiguration\":{\"concurrency\":{\"runs\":1,\"maximumWaitingRuns\":100}}}"
+    },
+    {
+      "node_id": "Obter_Demandas_Mesa",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Demandas Mesa",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Demandas Mesa (shared_sharepointonline::GetItems) | Table/List: cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50 | OData Filter: TemTarefasMesa eq 1",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50\",\"$filter\":\"TemTarefasMesa eq 1\",\"$top\":\"@5000\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}},\"runtimeConfiguration\":{\"paginationPolicy\":{\"minimumItemCount\":5000}}}"
+    },
+    {
+      "node_id": "Listar_Tarefas_Operacionais",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Tarefas Operacionais",
+      "connector_id": "shared_planner",
+      "operation_id": "ListTasks_V3",
+      "summary": "[ACTION] Listar Tarefas Operacionais (shared_planner::ListTasks_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Demandas_Mesa\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"groupId\":\"4d74af3f-f87c-4ccd-8e2a-860afcf0a98f\",\"id\":\"cdJbfq5SS0Km0yRjVB8eOGQADvUe\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"operationId\":\"ListTasks_V3\",\"connectionName\":\"shared_planner\"}}}"
+    },
+    {
+      "node_id": "Listar_Buckets_Plano",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Buckets Plano",
+      "connector_id": "shared_planner",
+      "operation_id": "ListBuckets_V3",
+      "summary": "[ACTION] Listar Buckets Plano (shared_planner::ListBuckets_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Listar_Tarefas_Operacionais\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"groupId\":\"4d74af3f-f87c-4ccd-8e2a-860afcf0a98f\",\"id\":\"cdJbfq5SS0Km0yRjVB8eOGQADvUe\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"operationId\":\"ListBuckets_V3\",\"connectionName\":\"shared_planner\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Bucket_Operacional",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Bucket Operacional",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Bucket Operacional (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Listar_Buckets_Plano\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Listar_Buckets_Plano')?['body/value']\",\"where\":\"@equals(item()?['name'],'Operacional - Mesa')\"}}"
+    },
+    {
+      "node_id": "cmp_QtdBucketOperacional",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "cmp QtdBucketOperacional",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp QtdBucketOperacional (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Bucket_Operacional\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@length(body('Filtrar_Bucket_Operacional'))\"}"
+    },
+    {
+      "node_id": "Cond_Bucket_Operacional_Unico",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Bucket Operacional Unico",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Bucket Operacional Unico (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@equals(outputs('cmp_QtdBucketOperacional'),1)\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_BucketIdOperacional\",\"Cond_BucketId_Preenchido\"]},\"runAfter\":{\"cmp_QtdBucketOperacional\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar_Falha_Bucket\"]}},\"expression\":{\"and\":[{\"equals\":[\"@equals(outputs('cmp_QtdBucketOperacional'),1)\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_BucketIdOperacional",
+      "parent_scope_id": "Cond_Bucket_Operacional_Unico",
+      "node_kind": "action",
+      "title": "cmp BucketIdOperacional",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp BucketIdOperacional (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@trim(string(first(body('Filtrar_Bucket_Operacional'))?['id']))\"}"
+    },
+    {
+      "node_id": "Cond_BucketId_Preenchido",
+      "parent_scope_id": "Cond_Bucket_Operacional_Unico",
+      "node_kind": "condition",
+      "title": "Cond BucketId Preenchido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond BucketId Preenchido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@not(empty(outputs('cmp_BucketIdOperacional')))\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[]},\"runAfter\":{\"cmp_BucketIdOperacional\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"BUCKET_ID_VAZIO\"]}},\"expression\":{\"and\":[{\"equals\":[\"@not(empty(outputs('cmp_BucketIdOperacional')))\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "BUCKET_ID_VAZIO",
+      "parent_scope_id": "Cond_BucketId_Preenchido",
+      "node_kind": "action",
+      "title": "BUCKET ID VAZIO",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] BUCKET ID VAZIO (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"code\":\"F04_BUCKET_ID_VAZIO\",\"message\":\"F04: o bucket foi localizado, mas o Planner não retornou um ID válido.\"}}}"
+    },
+    {
+      "node_id": "Terminar_Falha_Bucket",
+      "parent_scope_id": "Cond_Bucket_Operacional_Unico",
+      "node_kind": "action",
+      "title": "Terminar Falha Bucket",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar Falha Bucket (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"code\":\"F04_BUCKET_INVALIDO\",\"message\":\"@concat('F04: esperado exatamente 1 bucket Operacional - Mesa; encontrados ',string(outputs('cmp_QtdBucketOperacional')),'. Verifique Grupo, Plano e nomes dos buckets.')\"}}}"
+    },
+    {
+      "node_id": "Init_varResumo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varResumo",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varResumo (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Bucket_Operacional_Unico\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varResumo\",\"type\":\"string\"}]}}"
+    },
+    {
+      "node_id": "Para_cada_demanda",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para cada demanda",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para cada demanda (builtin_foreach::Foreach) | Iterates over: @body('Obter_Demandas_Mesa')?['value']",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Obter_Demandas_Mesa')?['value']\",\"actions\":{\"_nested_action_keys\":[\"cmp_Portoes_F\",\"Para_cada_portao\",\"Gravar_Resumo_Mesa\",\"Zerar_varResumo_Demanda\"]},\"runAfter\":{\"Init_varErroIntegridade\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "cmp_Portoes_F",
+      "parent_scope_id": "Para_cada_demanda",
+      "node_kind": "action",
+      "title": "cmp Portoes F",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Portoes F (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Zerar_varResumo_Demanda\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@json('[{\\\"codigo\\\":\\\"GIM\\\",\\\"idCampo\\\":\\\"TaskIdGIM\\\"},{\\\"codigo\\\":\\\"FAM\\\",\\\"idCampo\\\":\\\"TaskIdFAM\\\"},{\\\"codigo\\\":\\\"VISITA\\\",\\\"idCampo\\\":\\\"TaskIdVisita\\\"},{\\\"codigo\\\":\\\"AST\\\",\\\"idCampo\\\":\\\"TaskIdAST\\\"},{\\\"codigo\\\":\\\"BLOQUEIO\\\",\\\"idCampo\\\":\\\"TaskIdBloqueio\\\"},{\\\"codigo\\\":\\\"REUNIAO\\\",\\\"idCampo\\\":\\\"TaskIdReuniao\\\"},{\\\"codigo\\\":\\\"EMITENTE\\\",\\\"idCampo\\\":\\\"TaskIdEmitente\\\"},{\\\"codigo\\\":\\\"REQUISITANTE\\\",\\\"idCampo\\\":\\\"TaskIdRequisitante\\\"}]')\"}"
+    },
+    {
+      "node_id": "Para_cada_portao",
+      "parent_scope_id": "Para_cada_demanda",
+      "node_kind": "loop",
+      "title": "Para cada portao",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para cada portao (builtin_foreach::Foreach) | Iterates over: @outputs('cmp_Portoes_F')",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('cmp_Portoes_F')\",\"actions\":{\"_nested_action_keys\":[\"cmp_TaskIdAtual\",\"Cond_Tem_TaskId\"]},\"runAfter\":{\"cmp_Portoes_F\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "cmp_TaskIdAtual",
+      "parent_scope_id": "Para_cada_portao",
+      "node_kind": "action",
+      "title": "cmp TaskIdAtual",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp TaskIdAtual (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@trim(string(coalesce(items('Para_cada_demanda')?[items('Para_cada_portao')?['idCampo']],'')))\"}"
+    },
+    {
+      "node_id": "Cond_Tem_TaskId",
+      "parent_scope_id": "Para_cada_portao",
+      "node_kind": "condition",
+      "title": "Cond Tem TaskId",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Tem TaskId (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@not(empty(outputs('cmp_TaskIdAtual')))\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Filtrar_Tarefa_Por_ID\",\"Cond_Nenhuma_Tarefa\",\"cmp_QtdTarefasEncontradas\"]},\"runAfter\":{\"cmp_TaskIdAtual\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Resumo_Sem_TaskId\"]}},\"expression\":{\"and\":[{\"equals\":[\"@not(empty(outputs('cmp_TaskIdAtual')))\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Filtrar_Tarefa_Por_ID",
+      "parent_scope_id": "Cond_Tem_TaskId",
+      "node_kind": "action",
+      "title": "Filtrar Tarefa Por ID",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Tarefa Por ID (builtin_query::Query)",
+      "wdl_fragment_json": "{\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Listar_Tarefas_Operacionais')?['body/value']\",\"where\":\"@equals(item()?['id'],outputs('cmp_TaskIdAtual'))\"}}"
+    },
+    {
+      "node_id": "Cond_Nenhuma_Tarefa",
+      "parent_scope_id": "Cond_Tem_TaskId",
+      "node_kind": "condition",
+      "title": "Cond Nenhuma Tarefa",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Nenhuma Tarefa (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_QtdTarefasEncontradas')\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Resumo_Tarefa_Nao_Encontrada\"]},\"runAfter\":{\"cmp_QtdTarefasEncontradas\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Cond_Uma_Tarefa\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_QtdTarefasEncontradas')\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Resumo_Tarefa_Nao_Encontrada",
+      "parent_scope_id": "Cond_Nenhuma_Tarefa",
+      "node_kind": "action",
+      "title": "Resumo Tarefa Nao Encontrada",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Resumo Tarefa Nao Encontrada (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@concat(items('Para_cada_portao')?['codigo'],': ID registrado, tarefa não encontrada no plano - verificar',decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "Cond_Uma_Tarefa",
+      "parent_scope_id": "Cond_Nenhuma_Tarefa",
+      "node_kind": "condition",
+      "title": "Cond Uma Tarefa",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Uma Tarefa (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_QtdTarefasEncontradas')\",1]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_TarefaAtual\",\"Cond_Tarefa_Valida\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Registrar_Erro_Integridade\",\"Resumo_Duplicidade\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_QtdTarefasEncontradas')\",1]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_TarefaAtual",
+      "parent_scope_id": "Cond_Uma_Tarefa",
+      "node_kind": "action",
+      "title": "cmp TarefaAtual",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp TarefaAtual (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@first(body('Filtrar_Tarefa_Por_ID'))\"}"
+    },
+    {
+      "node_id": "Cond_Tarefa_Valida",
+      "parent_scope_id": "Cond_Uma_Tarefa",
+      "node_kind": "condition",
+      "title": "Cond Tarefa Valida",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Tarefa Valida (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@and(equals(outputs('cmp_TarefaAtual')?['bucketId'],outputs('cmp_BucketIdOperacional')), contains(ou",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Resumo_Tarefa\"]},\"runAfter\":{\"cmp_TarefaAtual\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Resumo_Inconsistencia\"]}},\"expression\":{\"and\":[{\"equals\":[\"@and(equals(outputs('cmp_TarefaAtual')?['bucketId'],outputs('cmp_BucketIdOperacional')), contains(outputs('cmp_TarefaAtual')?['title'],concat('[CORP ',trim(string(coalesce(items('Para_cada_demanda')?['field_1'], items('Para_cada_demanda')?['Numerodesk'], ''))),']')), contains(outputs('cmp_TarefaAtual')?['title'],concat('[MESA ',string(items('Para_cada_demanda')?['ID']),']')), contains(outputs('cmp_TarefaAtual')?['title'],concat('[',items('Para_cada_portao')?['codigo'],']')))\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Resumo_Tarefa",
+      "parent_scope_id": "Cond_Tarefa_Valida",
+      "node_kind": "action",
+      "title": "Resumo Tarefa",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Resumo Tarefa (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@concat(items('Para_cada_portao')?['codigo'], ': ', if(equals(int(outputs('cmp_TarefaAtual')?['percentComplete']), 100), '✅ Concluído (100% no Planner)', concat('⏳ Em andamento (', string(outputs('cmp_TarefaAtual')?['percentComplete']), '% concluída)')), decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "Resumo_Inconsistencia",
+      "parent_scope_id": "Cond_Tarefa_Valida",
+      "node_kind": "action",
+      "title": "Resumo Inconsistencia",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Resumo Inconsistencia (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@concat(items('Para_cada_portao')?['codigo'],': inconsistência de vínculo/bucket - verificar',decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "Registrar_Erro_Integridade",
+      "parent_scope_id": "Cond_Uma_Tarefa",
+      "node_kind": "action",
+      "title": "Registrar Erro Integridade",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Registrar Erro Integridade (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varErroIntegridade\",\"value\":\"@concat('MESA ',string(items('Para_cada_demanda')?['ID']),' / ',items('Para_cada_portao')?['codigo'],': ',string(outputs('cmp_QtdTarefasEncontradas')),' tarefas para o TaskId ',outputs('cmp_TaskIdAtual'),'. ')\"}}"
+    },
+    {
+      "node_id": "Resumo_Duplicidade",
+      "parent_scope_id": "Cond_Uma_Tarefa",
+      "node_kind": "action",
+      "title": "Resumo Duplicidade",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Resumo Duplicidade (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Registrar_Erro_Integridade\":[\"Succeeded\"]},\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@concat(items('Para_cada_portao')?['codigo'],': duplicidade de tarefas para o mesmo TaskId - verificar',decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "cmp_QtdTarefasEncontradas",
+      "parent_scope_id": "Cond_Tem_TaskId",
+      "node_kind": "action",
+      "title": "cmp QtdTarefasEncontradas",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp QtdTarefasEncontradas (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Tarefa_Por_ID\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@length(body('Filtrar_Tarefa_Por_ID'))\\n\"}"
+    },
+    {
+      "node_id": "Resumo_Sem_TaskId",
+      "parent_scope_id": "Cond_Tem_TaskId",
+      "node_kind": "action",
+      "title": "Resumo Sem TaskId",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Resumo Sem TaskId (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@concat(items('Para_cada_portao')?['codigo'],': sem tarefa operacional vinculada',decodeUriComponent('%0A'))\"}}"
+    },
+    {
+      "node_id": "Gravar_Resumo_Mesa",
+      "parent_scope_id": "Para_cada_demanda",
+      "node_kind": "action",
+      "title": "Gravar Resumo Mesa",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Gravar Resumo Mesa (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Para_cada_portao\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/body\":\"@setProperty(setProperty(setProperty(json('{}'),'TarefasMesaResumo',variables('varResumo')),'UltimaSyncPlanner',utcNow()),'field_24',createArray(if(and(contains(variables('varResumo'),'✅ Concluído'),not(contains(variables('varResumo'),'⏳')),not(contains(variables('varResumo'),'não localizada')),not(contains(variables('varResumo'),'inconsistência'))),'Concluído','Em Programação')))\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/method\":\"POST\",\"parameters/uri\":\"@concat('_api/web/lists/GetByTitle(''Service_Desk_Items'')/items(',string(items('Para_cada_demanda')?['ID']),')')\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Zerar_varResumo_Demanda",
+      "parent_scope_id": "Para_cada_demanda",
+      "node_kind": "action",
+      "title": "Zerar varResumo Demanda",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Zerar varResumo Demanda (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varResumo\",\"value\":\"@if(startsWith(trim(string(coalesce(items('Para_cada_demanda')?['TarefasMesaResumo'],''))), '[EQUIPE:'), concat(first(split(trim(string(coalesce(items('Para_cada_demanda')?['TarefasMesaResumo'],''))), decodeUriComponent('%0A'))), decodeUriComponent('%0A')), '')\"}}"
+    },
+    {
+      "node_id": "Init_varErroIntegridade",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varErroIntegridade",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varErroIntegridade (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Init_varResumo\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varErroIntegridade\",\"type\":\"string\"}]}}"
+    },
+    {
+      "node_id": "Cond_Erro_Integridade",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Erro Integridade",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Erro Integridade (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@not(empty(variables('varErroIntegridade')))\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Terminar_Falha_Duplicidade\"]},\"runAfter\":{\"Para_cada_demanda\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@not(empty(variables('varErroIntegridade')))\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Terminar_Falha_Duplicidade",
+      "parent_scope_id": "Cond_Erro_Integridade",
+      "node_kind": "action",
+      "title": "Terminar Falha Duplicidade",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar Falha Duplicidade (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"code\":\"F12_DUPLICIDADE_TASKID\",\"message\":\"@concat('F12: mais de uma tarefa retornada para o mesmo TaskId; integridade da coleção inválida. Ocorrências: ',variables('varErroIntegridade'))\"}}}"
+    },
+    {
+      "node_id": "Cond_Horario_Extrato_Diario",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Horario Extrato Diario",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Horario Extrato Diario (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@int(convertFromUtc(utcNow(), 'E. South America Standard Time', 'HH'))\",8]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_Demandas_Extrato\",\"Obter_Servicos_Extrato\",\"Selecionar_Linhas_Mesa\",\"Selecionar_Linhas_Servicos\",\"cmp_Dados_Extrato\",\"Gerar_Extrato_Diario_IA\",\"cmp_Texto_Extrato_IA\",\"Enviar_Extrato_Diario_Teams\",\"Selecionar_Linhas_Mesa_HTML\",\"Selecionar_Linhas_Servicos_HTML\",\"Compor_Painel_HTML_Mesa\"]},\"runAfter\":{\"Cond_Erro_Integridade\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@int(convertFromUtc(utcNow(), 'E. South America Standard Time', 'HH'))\",8]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_Demandas_Extrato",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Obter Demandas Extrato",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Demandas Extrato (shared_sharepointonline::GetItems) | Table/List: cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50\",\"$top\":100},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Servicos_Extrato",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Obter Servicos Extrato",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Servicos Extrato (shared_sharepointonline::GetItems) | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Demandas_Extrato\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\",\"$top\":100},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Linhas_Mesa",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Selecionar Linhas Mesa",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Linhas Mesa (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Servicos_Extrato\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Obter_Demandas_Extrato')?['value']\",\"select\":\"@concat('- Nº CORP: ', coalesce(item()?['field_1'], '-'), ' | Título: ', coalesce(item()?['Title'], '-'), ' | Empresa: ', coalesce(item()?['field_2'], '-'), ' | Unidade: ', coalesce(item()?['field_3'], '-'), ' | Status Mesa: ', coalesce(item()?['field_24/Value'], '-'), ' | Etapa: ', coalesce(item()?['field_23/Value'], '-'), ' | Modalidade IA: ', coalesce(item()?['field_4/Value'], '-'), ' | Classificação IA: ', coalesce(item()?['field_5/Value'], '-'), ' | Obs IA: ', coalesce(item()?['field_14'], '-'), ' | Resumo Planner: ', replace(coalesce(item()?['TarefasMesaResumo'], 'Sem tarefas'), decodeUriComponent('%0A'), ' ; '))\"}}"
+    },
+    {
+      "node_id": "Selecionar_Linhas_Servicos",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Selecionar Linhas Servicos",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Linhas Servicos (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Linhas_Mesa\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Obter_Servicos_Extrato')?['value']\",\"select\":\"@concat('- Nº CORP: ', coalesce(item()?['field_1'], '-'), ' | Unidade: ', coalesce(item()?['field_2'], '-'), ' | Serviço: ', coalesce(item()?['field_3'], '-'), ' | Empresa: ', coalesce(item()?['field_4'], '-'), ' | Docs/Tarefas Geradas: ', string(coalesce(item()?['TarefasGeradas'], 0)), ' | Concluídas: ', string(coalesce(item()?['TarefasConcluidas'], 0)))\"}}"
+    },
+    {
+      "node_id": "cmp_Dados_Extrato",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "cmp Dados Extrato",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Dados Extrato (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Linhas_Servicos\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat('MODO: EXTRATO_DIARIO_desk', decodeUriComponent('%0A'), 'Data de Referência: ', convertFromUtc(utcNow(), 'E. South America Standard Time', 'dd/MM/yyyy HH:mm'), decodeUriComponent('%0A%0A'), '=== DEMANDAS NA MESA DE PROGRAMAÇÃO (Total: ', string(length(body('Obter_Demandas_Extrato')?['value'])), ') ===', decodeUriComponent('%0A'), join(body('Selecionar_Linhas_Mesa'), decodeUriComponent('%0A')), decodeUriComponent('%0A%0A'), '=== SERVIÇOS REGISTRADOS NO CORP (Total: ', string(length(body('Obter_Servicos_Extrato')?['value'])), ') ===', decodeUriComponent('%0A'), join(body('Selecionar_Linhas_Servicos'), decodeUriComponent('%0A')))\"}"
+    },
+    {
+      "node_id": "Gerar_Extrato_Diario_IA",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "agent_node",
+      "title": "Gerar Extrato Diario IA",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Gerar Extrato Diario IA (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Dados_Extrato\":[\"Succeeded\"]},\"limit\":{\"timeout\":\"PT2M\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_DocumentAnalystAgent\",\"body/prompt\":\"@concat('EXTRATO DIÁRIO MESA DE PROGRAMAÇÃO CORP - Empresa Corporativa (BASE operacional)', decodeUriComponent('%0A'), 'Data: ', convertFromUtc(utcNow(), 'E. South America Standard Time', 'dd/MM/yyyy HH:mm'), decodeUriComponent('%0A%0A'), outputs('cmp_Dados_Extrato'), decodeUriComponent('%0A%0A'), 'Instrução: Analise as demandas ativas da Mesa e serviços do CORP acima. Emita um parecer executivo claro e conciso (máximo 3 parágrafos) destacando prioridades, gargalos operacionais e recomendações para o dia.')\"}}}"
+    },
+    {
+      "node_id": "cmp_Texto_Extrato_IA",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "agent_node",
+      "title": "cmp Texto Extrato IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] cmp Texto Extrato IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Gerar_Extrato_Diario_IA\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(body('Gerar_Extrato_Diario_IA')?['result'], body('Gerar_Extrato_Diario_IA')?['message'], body('Gerar_Extrato_Diario_IA')?['text'], 'Mesa de Programação operando com normalidade. Acompanhe abaixo o status detalhado das demandas e serviços registrados na Base operacional.')\"}"
+    },
+    {
+      "node_id": "Enviar_Extrato_Diario_Teams",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Enviar Extrato Diario Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostMessageToConversation",
+      "summary": "[ACTION] Enviar Extrato Diario Teams (shared_teams::PostMessageToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Painel_HTML_Mesa\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostMessageToConversation\"},\"parameters\":{\"body/messageBody\":\"<div></div>@{outputs('Compor_Painel_HTML_Mesa')}\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"location\":\"Chat with Flow bot\",\"poster\":\"Flow bot\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Linhas_Mesa_HTML",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Selecionar Linhas Mesa HTML",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Linhas Mesa HTML (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Servicos_Extrato\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Obter_Demandas_Extrato')?['value']\",\"select\":\"@concat('<tr>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;text-align:center;font-weight:600;color:#0f172a;\\\">', coalesce(item()?['field_1'], '-'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;font-weight:600;color:#1e293b;\\\">', coalesce(item()?['field_6'], item()?['Title'], '-'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;color:#334155;\\\">', coalesce(item()?['field_22'], item()?['field_2'], '-'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;text-align:center;\\\">', if(contains(string(coalesce(item()?['field_24'], '')), 'Concluído'), '<span style=\\\"color:#16a34a;font-weight:600;\\\">🟢 Concluído</span>', if(contains(string(coalesce(item()?['field_24'], '')), 'Em Programação'), '<span style=\\\"color:#0284c7;font-weight:600;\\\">🔵 Em Programação</span>', '<span style=\\\"color:#d97706;font-weight:600;\\\">🟡 Aguardando</span>')), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;font-size:11px;color:#475569;\\\">', if(empty(item()?['TarefasMesaResumo']), '<span style=\\\"font-style:italic;\\\">Sem tarefas vinculadas</span>', replace(item()?['TarefasMesaResumo'], decodeUriComponent('%0A'), '<br>')), '</td>', '</tr>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Linhas_Servicos_HTML",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Selecionar Linhas Servicos HTML",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Linhas Servicos HTML (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Linhas_Mesa_HTML\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@take(body('Obter_Servicos_Extrato')?['value'], 15)\",\"select\":\"@concat('<tr>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;text-align:center;font-weight:600;\\\">', coalesce(item()?['field_1'], '-'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;color:#1e293b;\\\">', coalesce(item()?['field_3'], item()?['Title'], '-'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;color:#334155;\\\">', coalesce(item()?['field_4'], '-'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;color:#475569;\\\">', coalesce(item()?['field_2'], 'Base de operacional'), '</td>', '<td style=\\\"padding:6px;border:1px solid #cbd5e1;text-align:center;font-weight:600;\\\">', string(coalesce(item()?['TarefasConcluidas'], 0)), ' / ', string(coalesce(item()?['TarefasGeradas'], 0)), if(greater(coalesce(item()?['TarefasGeradas'], 0), 0), ' 🟢', ' ⚪'), '</td>', '</tr>')\"}}"
+    },
+    {
+      "node_id": "Compor_Painel_HTML_Mesa",
+      "parent_scope_id": "Cond_Horario_Extrato_Diario",
+      "node_kind": "action",
+      "title": "Compor Painel HTML Mesa",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Painel HTML Mesa (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Linhas_Mesa_HTML\":[\"Succeeded\"],\"Selecionar_Linhas_Servicos_HTML\":[\"Succeeded\"],\"cmp_Texto_Extrato_IA\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat('<div style=\\\"font-family:Segoe UI,Helvetica,Arial,sans-serif;max-width:100%;margin:0 auto;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;padding:16px;background:#ffffff;\\\">', '<div style=\\\"background:#004b23;color:#ffffff;padding:12px 16px;border-radius:6px;margin-bottom:12px;\\\">', '<div style=\\\"font-size:16px;font-weight:bold;letter-spacing:0.3px;\\\">📊 EXTRATO EXECUTIVO — MESA DE PROGRAMAÇÃO & CORP</div>', '<div style=\\\"font-size:12px;opacity:0.9;margin-top:2px;\\\">Empresa Corporativa • Base operacional | Atualizado em: ', convertFromUtc(utcNow(), 'E. South America Standard Time', 'dd/MM/yyyy HH:mm'), '</div>', '<div style=\\\"font-size:11px;margin-top:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.25);\\\">Demandas na Mesa: <b>', string(length(body('Obter_Demandas_Extrato')?['value'])), '</b> | Serviços CORP: <b>', string(length(body('Obter_Servicos_Extrato')?['value'])), '</b> | Status: <b>🟢 OPERAÇÃO ATIVA</b></div>', '</div>', '<table border=\\\"1\\\" cellpadding=\\\"8\\\" cellspacing=\\\"0\\\" style=\\\"border-collapse:collapse;width:100%;margin-top:8px;margin-bottom:12px;font-size:12px;background:#f8fafc;border-color:#cbd5e1;\\\">', '<tr>', '<td style=\\\"width:25%;text-align:center;\\\"><b>📌 Demandas na Mesa</b><br><span style=\\\"font-size:16px;color:#0f172a;\\\"><b>', string(length(body('Obter_Demandas_Extrato')?['value'])), '</b></span></td>', '<td style=\\\"width:25%;text-align:center;\\\"><b>🏭 Serviços no CORP</b><br><span style=\\\"font-size:16px;color:#0f172a;\\\"><b>', string(length(body('Obter_Servicos_Extrato')?['value'])), '</b></span></td>', '<td style=\\\"width:25%;text-align:center;\\\"><b>⚡ Amostra Monitorada</b><br><span style=\\\"font-size:16px;color:#0369a1;\\\"><b>', string(length(body('Selecionar_Linhas_Servicos_HTML'))), '</b></span></td>', '<td style=\\\"width:25%;text-align:center;\\\"><b>🤖 Análise IA</b><br><span style=\\\"font-size:16px;color:#16a34a;\\\"><b>CONCLUÍDA</b></span></td>', '</tr>', '</table>', '<div style=\\\"margin-top:10px;margin-bottom:12px;padding:12px 14px;background:#f8fafc;border-left:4px solid #004b23;border-radius:4px;font-size:12px;color:#334155;line-height:1.5;\\\">', '<b>🤖 Parecer Executivo do Analista IA:</b><br>', outputs('cmp_Texto_Extrato_IA'), '</div>', '<h4 style=\\\"margin:14px 0 6px 0;font-size:13px;color:#0f172a;\\\">📋 Demandas em Acompanhamento na Mesa de Programação</h4>', '<table border=\\\"1\\\" cellpadding=\\\"6\\\" cellspacing=\\\"0\\\" style=\\\"border-collapse:collapse;width:100%;font-family:Segoe UI,sans-serif;font-size:12px;border-color:#cbd5e1;margin-bottom:12px;\\\">', '<thead><tr style=\\\"background:#f1f5f9;color:#334155;text-align:left;\\\">', '<th style=\\\"width:10%;text-align:center;\\\">Nº CORP</th>', '<th style=\\\"width:30%;\\\">Descrição do Serviço / Atividade</th>', '<th style=\\\"width:15%;\\\">Empresa</th>', '<th style=\\\"width:15%;text-align:center;\\\">Status Mesa</th>', '<th style=\\\"width:30%;\\\">Resumo Operacional / Portões</th>', '</tr></thead>', '<tbody>', if(equals(length(body('Obter_Demandas_Extrato')?['value']), 0), '<tr><td colspan=\\\"5\\\" style=\\\"text-align:center;padding:8px;color:#64748b;\\\">Nenhuma demanda ativa na Mesa de Programação</td></tr>', join(body('Selecionar_Linhas_Mesa_HTML'), '')), '</tbody>', '</table>', '<h4 style=\\\"margin:14px 0 6px 0;font-size:13px;color:#0f172a;\\\">🏭 Serviços Recentes Registrados no CORP</h4>', '<table border=\\\"1\\\" cellpadding=\\\"6\\\" cellspacing=\\\"0\\\" style=\\\"border-collapse:collapse;width:100%;font-family:Segoe UI,sans-serif;font-size:12px;border-color:#cbd5e1;margin-bottom:12px;\\\">', '<thead><tr style=\\\"background:#f1f5f9;color:#334155;text-align:left;\\\">', '<th style=\\\"width:10%;text-align:center;\\\">Nº CORP</th>', '<th style=\\\"width:38%;\\\">Serviço</th>', '<th style=\\\"width:20%;\\\">Empresa</th>', '<th style=\\\"width:18%;\\\">Unidade</th>', '<th style=\\\"width:14%;text-align:center;\\\">Tarefas</th>', '</tr></thead>', '<tbody>', if(equals(length(body('Obter_Servicos_Extrato')?['value']), 0), '<tr><td colspan=\\\"5\\\" style=\\\"text-align:center;padding:8px;color:#64748b;\\\">Nenhum serviço registrado</td></tr>', join(body('Selecionar_Linhas_Servicos_HTML'), '')), '</tbody>', '</table>', '<div style=\\\"margin-top:14px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:11px;color:#475569;\\\">🔗 <b>Acesso Rápido SharePoint & Planner:</b> <a href=\\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Service_Desk_Items\\\">Lista Mesa de Programação</a> | <a href=\\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Service_Desk_Items\\\">Lista Serviços CORP</a> | <a href=\\\"https://tasks.office.com\\\">Microsoft Planner</a></div>', '</div>')\"}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_desk_F_Sincronizar_Mesa_Planner_to_Obter_Demandas_Mesa",
+      "source_node_id": "desk_F_Sincronizar_Mesa_Planner",
+      "target_node_id": "Obter_Demandas_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Obter_Demandas_Mesa_to_Listar_Tarefas_Operacionais",
+      "source_node_id": "Obter_Demandas_Mesa",
+      "target_node_id": "Listar_Tarefas_Operacionais",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Listar_Tarefas_Operacionais_to_Listar_Buckets_Plano",
+      "source_node_id": "Listar_Tarefas_Operacionais",
+      "target_node_id": "Listar_Buckets_Plano",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Listar_Buckets_Plano_to_Filtrar_Bucket_Operacional",
+      "source_node_id": "Listar_Buckets_Plano",
+      "target_node_id": "Filtrar_Bucket_Operacional",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Filtrar_Bucket_Operacional_to_cmp_QtdBucketOperacional",
+      "source_node_id": "Filtrar_Bucket_Operacional",
+      "target_node_id": "cmp_QtdBucketOperacional",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_cmp_QtdBucketOperacional_to_Cond_Bucket_Operacional_Unico",
+      "source_node_id": "cmp_QtdBucketOperacional",
+      "target_node_id": "Cond_Bucket_Operacional_Unico",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Cond_Bucket_Operacional_Unico_to_cmp_BucketIdOperacional",
+      "source_node_id": "Cond_Bucket_Operacional_Unico",
+      "target_node_id": "cmp_BucketIdOperacional",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_cmp_BucketIdOperacional_to_Cond_BucketId_Preenchido",
+      "source_node_id": "cmp_BucketIdOperacional",
+      "target_node_id": "Cond_BucketId_Preenchido",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Cond_BucketId_Preenchido_to_BUCKET_ID_VAZIO",
+      "source_node_id": "Cond_BucketId_Preenchido",
+      "target_node_id": "BUCKET_ID_VAZIO",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_10_Cond_Bucket_Operacional_Unico_to_Terminar_Falha_Bucket",
+      "source_node_id": "Cond_Bucket_Operacional_Unico",
+      "target_node_id": "Terminar_Falha_Bucket",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_11_Cond_Bucket_Operacional_Unico_to_Init_varResumo",
+      "source_node_id": "Cond_Bucket_Operacional_Unico",
+      "target_node_id": "Init_varResumo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Init_varErroIntegridade_to_Para_cada_demanda",
+      "source_node_id": "Init_varErroIntegridade",
+      "target_node_id": "Para_cada_demanda",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Zerar_varResumo_Demanda_to_cmp_Portoes_F",
+      "source_node_id": "Zerar_varResumo_Demanda",
+      "target_node_id": "cmp_Portoes_F",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_14_cmp_Portoes_F_to_Para_cada_portao",
+      "source_node_id": "cmp_Portoes_F",
+      "target_node_id": "Para_cada_portao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_15_Para_cada_portao_to_cmp_TaskIdAtual",
+      "source_node_id": "Para_cada_portao",
+      "target_node_id": "cmp_TaskIdAtual",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_16_cmp_TaskIdAtual_to_Cond_Tem_TaskId",
+      "source_node_id": "cmp_TaskIdAtual",
+      "target_node_id": "Cond_Tem_TaskId",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_17_Cond_Tem_TaskId_to_Filtrar_Tarefa_Por_ID",
+      "source_node_id": "Cond_Tem_TaskId",
+      "target_node_id": "Filtrar_Tarefa_Por_ID",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_18_cmp_QtdTarefasEncontradas_to_Cond_Nenhuma_Tarefa",
+      "source_node_id": "cmp_QtdTarefasEncontradas",
+      "target_node_id": "Cond_Nenhuma_Tarefa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_19_Cond_Nenhuma_Tarefa_to_Resumo_Tarefa_Nao_Encontrada",
+      "source_node_id": "Cond_Nenhuma_Tarefa",
+      "target_node_id": "Resumo_Tarefa_Nao_Encontrada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_20_Cond_Nenhuma_Tarefa_to_Cond_Uma_Tarefa",
+      "source_node_id": "Cond_Nenhuma_Tarefa",
+      "target_node_id": "Cond_Uma_Tarefa",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_21_Cond_Uma_Tarefa_to_cmp_TarefaAtual",
+      "source_node_id": "Cond_Uma_Tarefa",
+      "target_node_id": "cmp_TarefaAtual",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_cmp_TarefaAtual_to_Cond_Tarefa_Valida",
+      "source_node_id": "cmp_TarefaAtual",
+      "target_node_id": "Cond_Tarefa_Valida",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Cond_Tarefa_Valida_to_Resumo_Tarefa",
+      "source_node_id": "Cond_Tarefa_Valida",
+      "target_node_id": "Resumo_Tarefa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Cond_Tarefa_Valida_to_Resumo_Inconsistencia",
+      "source_node_id": "Cond_Tarefa_Valida",
+      "target_node_id": "Resumo_Inconsistencia",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_25_Cond_Uma_Tarefa_to_Registrar_Erro_Integridade",
+      "source_node_id": "Cond_Uma_Tarefa",
+      "target_node_id": "Registrar_Erro_Integridade",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_26_Registrar_Erro_Integridade_to_Resumo_Duplicidade",
+      "source_node_id": "Registrar_Erro_Integridade",
+      "target_node_id": "Resumo_Duplicidade",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_27_Filtrar_Tarefa_Por_ID_to_cmp_QtdTarefasEncontradas",
+      "source_node_id": "Filtrar_Tarefa_Por_ID",
+      "target_node_id": "cmp_QtdTarefasEncontradas",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_Cond_Tem_TaskId_to_Resumo_Sem_TaskId",
+      "source_node_id": "Cond_Tem_TaskId",
+      "target_node_id": "Resumo_Sem_TaskId",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_29_Para_cada_portao_to_Gravar_Resumo_Mesa",
+      "source_node_id": "Para_cada_portao",
+      "target_node_id": "Gravar_Resumo_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_30_Para_cada_demanda_to_Zerar_varResumo_Demanda",
+      "source_node_id": "Para_cada_demanda",
+      "target_node_id": "Zerar_varResumo_Demanda",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_31_Init_varResumo_to_Init_varErroIntegridade",
+      "source_node_id": "Init_varResumo",
+      "target_node_id": "Init_varErroIntegridade",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_32_Para_cada_demanda_to_Cond_Erro_Integridade",
+      "source_node_id": "Para_cada_demanda",
+      "target_node_id": "Cond_Erro_Integridade",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_33_Cond_Erro_Integridade_to_Terminar_Falha_Duplicidade",
+      "source_node_id": "Cond_Erro_Integridade",
+      "target_node_id": "Terminar_Falha_Duplicidade",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_34_Cond_Erro_Integridade_to_Cond_Horario_Extrato_Diario",
+      "source_node_id": "Cond_Erro_Integridade",
+      "target_node_id": "Cond_Horario_Extrato_Diario",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_35_Cond_Horario_Extrato_Diario_to_Obter_Demandas_Extrato",
+      "source_node_id": "Cond_Horario_Extrato_Diario",
+      "target_node_id": "Obter_Demandas_Extrato",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_36_Obter_Demandas_Extrato_to_Obter_Servicos_Extrato",
+      "source_node_id": "Obter_Demandas_Extrato",
+      "target_node_id": "Obter_Servicos_Extrato",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_37_Obter_Servicos_Extrato_to_Selecionar_Linhas_Mesa",
+      "source_node_id": "Obter_Servicos_Extrato",
+      "target_node_id": "Selecionar_Linhas_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_38_Selecionar_Linhas_Mesa_to_Selecionar_Linhas_Servicos",
+      "source_node_id": "Selecionar_Linhas_Mesa",
+      "target_node_id": "Selecionar_Linhas_Servicos",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_39_Selecionar_Linhas_Servicos_to_cmp_Dados_Extrato",
+      "source_node_id": "Selecionar_Linhas_Servicos",
+      "target_node_id": "cmp_Dados_Extrato",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_40_cmp_Dados_Extrato_to_Gerar_Extrato_Diario_IA",
+      "source_node_id": "cmp_Dados_Extrato",
+      "target_node_id": "Gerar_Extrato_Diario_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_41_Gerar_Extrato_Diario_IA_to_cmp_Texto_Extrato_IA",
+      "source_node_id": "Gerar_Extrato_Diario_IA",
+      "target_node_id": "cmp_Texto_Extrato_IA",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_42_Compor_Painel_HTML_Mesa_to_Enviar_Extrato_Diario_Teams",
+      "source_node_id": "Compor_Painel_HTML_Mesa",
+      "target_node_id": "Enviar_Extrato_Diario_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_43_Obter_Servicos_Extrato_to_Selecionar_Linhas_Mesa_HTML",
+      "source_node_id": "Obter_Servicos_Extrato",
+      "target_node_id": "Selecionar_Linhas_Mesa_HTML",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_44_Selecionar_Linhas_Mesa_HTML_to_Selecionar_Linhas_Servicos_HTML",
+      "source_node_id": "Selecionar_Linhas_Mesa_HTML",
+      "target_node_id": "Selecionar_Linhas_Servicos_HTML",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_45_Selecionar_Linhas_Mesa_HTML_to_Compor_Painel_HTML_Mesa",
+      "source_node_id": "Selecionar_Linhas_Mesa_HTML",
+      "target_node_id": "Compor_Painel_HTML_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_46_Selecionar_Linhas_Servicos_HTML_to_Compor_Painel_HTML_Mesa",
+      "source_node_id": "Selecionar_Linhas_Servicos_HTML",
+      "target_node_id": "Compor_Painel_HTML_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_47_cmp_Texto_Extrato_IA_to_Compor_Painel_HTML_Mesa",
+      "source_node_id": "cmp_Texto_Extrato_IA",
+      "target_node_id": "Compor_Painel_HTML_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}

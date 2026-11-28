@@ -1,0 +1,323 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000030",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-30-quarterly-analytics-report-generator",
+  "display_name": "Gerador de Relatório Executivo de Análise Trimestral",
+  "state": "Started",
+  "category": "compliance",
+  "complexity_tier": "large",
+  "node_count": 18,
+  "edge_count": 17,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_office365",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:41:31Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-30-quarterly-analytics-report-generator.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Chamar_Agente_Analise_Trimestral[[\"Chamar Agente Analise Trimestral (agent_node)\"]]\n  N_Compor_Ano_Referencia[\"Compor Ano Referencia (action)\"]\n  N_Compor_Config_Executiva[\"Compor Config Executiva (action)\"]\n  N_Compor_Corpo_HTML_Executivo[\"Compor Corpo HTML Executivo (action)\"]\n  N_Compor_Datas_Trimestre[\"Compor Datas Trimestre (action)\"]\n  N_Compor_Trimestre_Alvo[\"Compor Trimestre Alvo (action)\"]\n  N_Enviar_Email_Executivo_Outlook[\"Enviar Email Executivo Outlook (action)\"]\n  N_Obter_Auditorias_Mestre[\"Obter Auditorias Mestre (action)\"]\n  N_Obter_Desvios_Periodo[\"Obter Desvios Periodo (action)\"]\n  N_Obter_Equipe_Auditora[\"Obter Equipe Auditora (action)\"]\n  N_Sanitizar_Relatorio_HTML[\"Sanitizar Relatorio HTML (action)\"]\n  N_Selecionar_Auditorias_Resumo[\"Selecionar Auditorias Resumo (action)\"]\n  N_Filtrar_Equipe_unidade_op[\"Filtrar Equipe operacional (action)\"]\n  N_Selecionar_Equipe_Resumo[\"Selecionar Equipe Resumo (action)\"]\n  N_Selecionar_Desvios_Resumo[\"Selecionar Desvios Resumo (action)\"]\n  N_Extrair_HTML_Agente[[\"Extrair HTML Agente (agent_node)\"]]\n  N_Estilizar_HTML_Agente_Outlook[[\"Estilizar HTML Agente Outlook (agent_node)\"]]\n  N_Selecionar_Desvios_Resumo --> N_Chamar_Agente_Analise_Trimestral\n  N_Compor_Trimestre_Alvo --> N_Compor_Ano_Referencia\n  N_manual --> N_Compor_Config_Executiva\n  N_Estilizar_HTML_Agente_Outlook --> N_Compor_Corpo_HTML_Executivo\n  N_Compor_Ano_Referencia --> N_Compor_Datas_Trimestre\n  N_Compor_Config_Executiva --> N_Compor_Trimestre_Alvo\n  N_Sanitizar_Relatorio_HTML --> N_Enviar_Email_Executivo_Outlook\n  N_Compor_Datas_Trimestre --> N_Obter_Auditorias_Mestre\n  N_Obter_Equipe_Auditora --> N_Obter_Desvios_Periodo\n  N_Obter_Auditorias_Mestre --> N_Obter_Equipe_Auditora\n  N_Compor_Corpo_HTML_Executivo --> N_Sanitizar_Relatorio_HTML\n  N_Obter_Desvios_Periodo --> N_Selecionar_Auditorias_Resumo\n  N_Selecionar_Auditorias_Resumo --> N_Filtrar_Equipe_unidade_op\n  N_Filtrar_Equipe_unidade_op --> N_Selecionar_Equipe_Resumo\n  N_Selecionar_Equipe_Resumo --> N_Selecionar_Desvios_Resumo\n  N_Chamar_Agente_Analise_Trimestral -->|\"Succeeded,Failed,TimedOut\"| N_Extrair_HTML_Agente\n  N_Extrair_HTML_Agente --> N_Estilizar_HTML_Agente_Outlook",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Button",
+      "summary": "[TRIGGER] manual (builtin_request::Button)",
+      "wdl_fragment_json": "{\"metadata\":{},\"type\":\"Request\",\"kind\":\"Button\",\"inputs\":{\"schema\":{\"properties\":{\"trimestre\":{\"description\":\"Deixe em branco para calcular automaticamente o trimestre atual\",\"title\":\"Trimestre (Ex: 3T2026)\",\"type\":\"string\",\"x-ms-dynamically-added\":true}},\"required\":[],\"type\":\"object\"}}}"
+    },
+    {
+      "node_id": "Chamar_Agente_Analise_Trimestral",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Chamar Agente Analise Trimestral",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Chamar Agente Analise Trimestral (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Desvios_Resumo\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"Emitir Relatório de Análise Trimestral de Compliance para a Base operacional (operacional). Trimestre: @{outputs('Compor_Datas_Trimestre')?['TrimestreNome']}. Período: @{outputs('Compor_Datas_Trimestre')?['DataInicioISO']} a @{outputs('Compor_Datas_Trimestre')?['DataFimISO']}. Total de Auditorias Mestre no período: @{length(outputs('Obter_Auditorias_Mestre')?['body/value'])}. Total de Particomiteções na Equipe Auditora (operacional): @{length(body('Filtrar_Equipe_unidade_op'))}. Meta da Base no Trimestre: @{outputs('Compor_Config_Executiva')?['MetaTotalBaseTrimestre']} (12 por auditor). Desvios Registrados no Período: @{length(outputs('Obter_Desvios_Periodo')?['body/value'])}. Auditores Cadastrados (Meta 12/trimestre cada): @{string(outputs('Compor_Config_Executiva')?['Auditores'])}. Resumo das Auditorias Mestre (operacional): @{string(take(body('Selecionar_Auditorias_Resumo'), 30))}. Particomiteções na Equipe Auditora (operacional): @{string(take(body('Selecionar_Equipe_Resumo'), 30))}. Resumo dos Desvios Registrados (operacional): @{string(take(body('Selecionar_Desvios_Resumo'), 25))}. Elabore o relatório executivo completo contendo as 5 seções obrigatórias: 1. Métricas Globais e Aderência da Liderança (meta 12 por auditor e 60 na base, detalhando em tabela HTML cada um dos 5 auditores cadastrados com Meta, Particomiteções na Equipe Auditora, Auditorias como Titular, Saldo e Status); 2. Análise Categorial dos Desvios (em tabela HTML com categoria, quantidade, percentual e local); 3. Destaque de Desvios Críticos (Item 6.2.5); 4. Identificação de Desvios Sistêmicos (Item 6.2.5.4, tabela HTML cruzando desvios no local / auditorias no local); 5. Plano de Ação Comportamental e Reconhecimento Positivo. IMPORTANTE: Formate toda a resposta EXCLUSIVAMENTE em HTML semântico limpo utilizando apenas as tags h3, p, ul, li, strong, table, thead, tbody, tr, th e td (sem atributo style e ZERO sintaxe Markdown como #, **, --- ou tabelas em pipe). Inicie a resposta diretamente na tag h3 da seção 1.\"}}}"
+    },
+    {
+      "node_id": "Compor_Ano_Referencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Ano Referencia",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Ano Referencia (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Trimestre_Alvo\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(greaterOrEquals(length(string(outputs('Compor_Trimestre_Alvo'))), 4), slice(string(outputs('Compor_Trimestre_Alvo')), sub(length(string(outputs('Compor_Trimestre_Alvo'))), 4)), utcNow('yyyy'))\"}"
+    },
+    {
+      "node_id": "Compor_Config_Executiva",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Executiva",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Executiva (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":{\"Auditores\":[{\"Email\":\"notificacoes@empresa.com.br\",\"MetaTrimestral\":12,\"Nome\":\"Joao da Silva\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaTrimestral\":12,\"Nome\":\"Leandro Batista dos Santos\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaTrimestral\":12,\"Nome\":\"Gustavo V. I.\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaTrimestral\":12,\"Nome\":\"Luciano Tadeu de Paula\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaTrimestral\":12,\"Nome\":\"Márcio Henrique Serradilho\"}],\"Base\":\"Base operacional (operacional)\",\"EmailPiloto\":\"notificacoes@empresa.com.br\",\"LinkSharePoint\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"MetaAuditoriasPorAuditorTrimestre\":12,\"MetaTotalBaseTrimestre\":60,\"ModoPiloto\":true,\"SiteUrl\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"UnidadeId\":419}}"
+    },
+    {
+      "node_id": "Compor_Corpo_HTML_Executivo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Corpo HTML Executivo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Corpo HTML Executivo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Estilizar_HTML_Agente_Outlook\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<!DOCTYPE html>\\n<html>\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n</head>\\n<body bgcolor=\\\"#0b1f17\\\" style=\\\"margin:0; padding:0; background-color:#0b1f17; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color:#e6f4ed;\\\">\\n  <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; width:100%; margin:0; padding:0;\\\">\\n    <tr>\\n      <td align=\\\"center\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; padding:24px 12px;\\\">\\n        <!-- Container Princomitel 860px -->\\n        <table width=\\\"860\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"width:860px; max-width:860px; background-color:#0b1f17; border-collapse:separate;\\\">\\n          \\n          <!-- HEADER CORPORATIVO Empresa Corporativa -->\\n          <tr>\\n            <td bgcolor=\\\"#004d26\\\" style=\\\"background-color:#004d26; padding:28px 30px; border:1px solid #007a3d; border-bottom:4px solid #ffd60a;\\\">\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\n                <tr>\\n                  <td align=\\\"left\\\" valign=\\\"middle\\\">\\n                    <span style=\\\"background-color:#003319; color:#ffd60a; padding:5px 12px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; border:1px solid #007a3d;\\\">Empresa Corporativa • BASE operacional (operacional)</span>\\n                  </td>\\n                  <td align=\\\"right\\\" valign=\\\"middle\\\" style=\\\"font-size:12px; color:#b7e4c7; font-weight:600;\\\">\\n                    Emissão: @{outputs('Compor_Datas_Trimestre')?['DataEmissao']}\\n                  </td>\\n                </tr>\\n                <tr>\\n                  <td colspan=\\\"2\\\" style=\\\"padding-top:16px;\\\">\\n                    <div style=\\\"margin:0; font-size:24px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;\\\">🛡️ Análise Trimestral de Auditoria Comportamental</div>\\n                    <div style=\\\"margin-top:6px; font-size:14px; color:#d8f3dc; line-height:1.4;\\\">Relatório Executivo de Compliance — Ciclo <strong style=\\\"color:#ffd60a;\\\">@{outputs('Compor_Datas_Trimestre')?['TrimestreNome']}</strong> | Procedimento Corporativo 040.010.010.004.PR</div>\\n                  </td>\\n                </tr>\\n                <tr>\\n                  <td colspan=\\\"2\\\" style=\\\"padding-top:16px;\\\">\\n                    <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#2b260b\\\" style=\\\"background-color:#2b260b; border:1px solid #ffd60a;\\\">\\n                      <tr>\\n                        <td bgcolor=\\\"#2b260b\\\" style=\\\"background-color:#2b260b; padding:7px 14px; font-size:12px; font-weight:700; color:#ffd60a;\\\">\\n                          🧪 MODO PILOTO ATIVO: Envio exclusivo para Cristian Carlos (@{outputs('Compor_Config_Executiva')?['EmailPiloto']})\\n                        </td>\\n                      </tr>\\n                    </table>\\n                  </td>\\n                </tr>\\n              </table>\\n            </td>\\n          </tr>\\n\\n          <!-- ESPAÇADOR -->\\n          <tr><td height=\\\"18\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; font-size:1px; line-height:18px;\\\">&nbsp;</td></tr>\\n\\n          <!-- KPI GRID (4 COLUNAS EM TABELA NATIVA OUTLOOK) -->\\n          <tr>\\n            <td bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17;\\\">\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\n                <tr>\\n                  <!-- KPI 1 -->\\n                  <td width=\\\"24%\\\" valign=\\\"top\\\" bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; border-top:4px solid #00c853; padding:18px 14px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; font-weight:700; color:#95d5b2; text-transform:uppercase; letter-spacing:0.5px;\\\">Auditorias Mestre</div>\\n                    <div style=\\\"font-size:30px; font-weight:800; color:#ffffff; margin:8px 0 4px 0;\\\">@{length(outputs('Obter_Auditorias_Mestre')?['body/value'])}</div>\\n                    <div style=\\\"font-size:12px; color:#4ade80; font-weight:600;\\\">Meta Base: @{outputs('Compor_Config_Executiva')?['MetaTotalBaseTrimestre']}</div>\\n                  </td>\\n                  <td width=\\\"1.3%\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17;\\\">&nbsp;</td>\\n                  <!-- KPI 2 -->\\n                  <td width=\\\"24%\\\" valign=\\\"top\\\" bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; border-top:4px solid #38bdf8; padding:18px 14px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; font-weight:700; color:#95d5b2; text-transform:uppercase; letter-spacing:0.5px;\\\">Particomiteções Equipe</div>\\n                    <div style=\\\"font-size:30px; font-weight:800; color:#ffffff; margin:8px 0 4px 0;\\\">@{length(body('Filtrar_Equipe_unidade_op'))}</div>\\n                    <div style=\\\"font-size:12px; color:#38bdf8; font-weight:600;\\\">@{length(outputs('Compor_Config_Executiva')?['Auditores'])} Auditores (Meta 12/aud)</div>\\n                  </td>\\n                  <td width=\\\"1.3%\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17;\\\">&nbsp;</td>\\n                  <!-- KPI 3 -->\\n                  <td width=\\\"24%\\\" valign=\\\"top\\\" bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; border-top:4px solid #fbbf24; padding:18px 14px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; font-weight:700; color:#95d5b2; text-transform:uppercase; letter-spacing:0.5px;\\\">Desvios Registrados</div>\\n                    <div style=\\\"font-size:30px; font-weight:800; color:#ffffff; margin:8px 0 4px 0;\\\">@{length(outputs('Obter_Desvios_Periodo')?['body/value'])}</div>\\n                    <div style=\\\"font-size:12px; color:#fbbf24; font-weight:600;\\\">Oportunidades Preventivas</div>\\n                  </td>\\n                  <td width=\\\"1.3%\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17;\\\">&nbsp;</td>\\n                  <!-- KPI 4 -->\\n                  <td width=\\\"24%\\\" valign=\\\"top\\\" bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; border-top:4px solid #c084fc; padding:18px 14px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; font-weight:700; color:#95d5b2; text-transform:uppercase; letter-spacing:0.5px;\\\">Diretriz Normativa</div>\\n                    <div style=\\\"font-size:22px; font-weight:800; color:#ffffff; margin:12px 0 6px 0;\\\">040.010</div>\\n                    <div style=\\\"font-size:12px; color:#c084fc; font-weight:600;\\\">Abordagem 100% Educativa</div>\\n                  </td>\\n                </tr>\\n              </table>\\n            </td>\\n          </tr>\\n\\n          <!-- ESPAÇADOR -->\\n          <tr><td height=\\\"18\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; font-size:1px; line-height:18px;\\\">&nbsp;</td></tr>\\n\\n          <!-- CARD PRINcomiteL: PARECER ANALÍTICO DO AGENTE COPILOT STUDIO -->\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736;\\\">\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\n                <tr>\\n                  <td bgcolor=\\\"#163829\\\" style=\\\"background-color:#163829; padding:16px 24px; border-bottom:1px solid #23533e;\\\">\\n                    <div style=\\\"font-size:17px; font-weight:700; color:#ffffff;\\\">🧠 Parecer Analítico da Inteligência de Compliance (Agente Copilot operacional)</div>\\n                    <div style=\\\"font-size:12px; color:#95d5b2; margin-top:2px;\\\">Diagnóstico trimestral automatizado alinhado às diretrizes corporativas Empresa Corporativa</div>\\n                  </td>\\n                </tr>\\n                <tr>\\n                  <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; padding:20px 26px; font-size:14px; line-height:1.6; color:#e6f4ed;\\\">\\n                    @{outputs('Estilizar_HTML_Agente_Outlook')}\\n                  </td>\\n                </tr>\\n              </table>\\n            </td>\\n          </tr>\\n\\n          <!-- ESPAÇADOR -->\\n          <tr><td height=\\\"18\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; font-size:1px; line-height:18px;\\\">&nbsp;</td></tr>\\n\\n          <!-- CARD DE CRITÉRIOS NORMATIVOS E BOTÃO DE AÇÃO -->\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; padding:22px 26px;\\\">\\n              <div style=\\\"font-size:15px; font-weight:700; color:#ffd60a; margin-bottom:10px;\\\">📋 Critérios Normativos Aplicados (040.010.010.004.PR)</div>\\n              <ul style=\\\"margin:0; padding-left:20px; font-size:13px; color:#d8f3dc; line-height:1.6;\\\">\\n                <li style=\\\"margin-bottom:6px;\\\"><strong style=\\\"color:#ffffff;\\\">Item 6.2.5 — Desvio Crítico:</strong> Situação ou comportamento com potencial direto de causar acidentes graves ou violação de Regra de Ouro. Requer abordagem imediata e tratativa formal.</li>\\n                <li style=\\\"margin-bottom:6px;\\\"><strong style=\\\"color:#ffffff;\\\">Item 6.2.5.4 — Desvio Sistêmico:</strong> Reincidência de um mesmo desvio em 50% ou mais das auditorias/observações realizadas no mesmo local durante o trimestre.</li>\\n                <li style=\\\"margin-bottom:6px;\\\"><strong style=\\\"color:#ffffff;\\\">Abordagem Educativa:</strong> Foco na conscientização, diálogo aberto sem punição, engajamento de campo e reconhecimento proativo dos comportamentos seguros observados.</li>\\n              </ul>\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"margin-top:18px;\\\">\\n                <tr>\\n                  <td align=\\\"center\\\">\\n                    <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#007a3d\\\" style=\\\"background-color:#007a3d; border:1px solid #4ade80;\\\">\\n                      <tr>\\n                        <td align=\\\"center\\\" bgcolor=\\\"#007a3d\\\" style=\\\"background-color:#007a3d; padding:11px 26px;\\\">\\n                          <a href=\\\"@{outputs('Compor_Config_Executiva')?['LinkSharePoint']}\\\" style=\\\"color:#ffffff; text-decoration:none; font-size:13px; font-weight:700; display:inline-block;\\\">🔗 Acessar Base de Dados de Auditorias no SharePoint</a>\\n                        </td>\\n                      </tr>\\n                    </table>\\n                  </td>\\n                </tr>\\n              </table>\\n            </td>\\n          </tr>\\n\\n          <!-- RODAPÉ -->\\n          <tr>\\n            <td align=\\\"center\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; padding:18px 10px; font-size:12px; color:#74a88e; line-height:1.5;\\\">\\n              Equipe de Operações &amp; Segurança do Trabalho (Compliance) • Base operacional (operacional) • Empresa Corporativa<br>\\n              Automatizado via Microsoft Power Automate &amp; Microsoft Copilot Studio\\n            </td>\\n          </tr>\\n\\n        </table>\\n      </td>\\n    </tr>\\n  </table>\\n</body>\\n</html>\"}"
+    },
+    {
+      "node_id": "Compor_Datas_Trimestre",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Datas Trimestre",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Datas Trimestre (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Ano_Referencia\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"DataEmissao\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy HH:mm')\",\"DataFimISO\":\"@if(contains(string(outputs('Compor_Trimestre_Alvo')), '1T'), concat(outputs('Compor_Ano_Referencia'), '-03-31T23:59:59Z'), if(contains(string(outputs('Compor_Trimestre_Alvo')), '2T'), concat(outputs('Compor_Ano_Referencia'), '-06-30T23:59:59Z'), if(contains(string(outputs('Compor_Trimestre_Alvo')), '3T'), concat(outputs('Compor_Ano_Referencia'), '-09-30T23:59:59Z'), concat(outputs('Compor_Ano_Referencia'), '-12-31T23:59:59Z'))))\",\"DataInicioISO\":\"@if(contains(string(outputs('Compor_Trimestre_Alvo')), '1T'), concat(outputs('Compor_Ano_Referencia'), '-01-01T00:00:00Z'), if(contains(string(outputs('Compor_Trimestre_Alvo')), '2T'), concat(outputs('Compor_Ano_Referencia'), '-04-01T00:00:00Z'), if(contains(string(outputs('Compor_Trimestre_Alvo')), '3T'), concat(outputs('Compor_Ano_Referencia'), '-07-01T00:00:00Z'), concat(outputs('Compor_Ano_Referencia'), '-10-01T00:00:00Z'))))\",\"TrimestreNome\":\"@{if(contains(string(outputs('Compor_Trimestre_Alvo')), outputs('Compor_Ano_Referencia')), outputs('Compor_Trimestre_Alvo'), concat(outputs('Compor_Trimestre_Alvo'), outputs('Compor_Ano_Referencia')))}\"}}"
+    },
+    {
+      "node_id": "Compor_Trimestre_Alvo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Trimestre Alvo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Trimestre Alvo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Executiva\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(or(equals(triggerBody()?['trimestre'], null), empty(triggerBody()?['trimestre'])), concat(if(greaterOrEquals(int(utcNow('MM')), 10), '4T', if(greaterOrEquals(int(utcNow('MM')), 7), '3T', if(greaterOrEquals(int(utcNow('MM')), 4), '2T', '1T'))), utcNow('yyyy')), toUpper(trim(triggerBody()?['trimestre'])))\"}"
+    },
+    {
+      "node_id": "Enviar_Email_Executivo_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Email Executivo Outlook",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Enviar Email Executivo Outlook (shared_office365::SendEmailV2) | Subject: 🛡️ Relatório Trimestral Compliance — Análise Comportamental Base operacional (@{outputs('Compor_Datas_Trimestr",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Relatorio_HTML\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365\",\"operationId\":\"SendEmailV2\"},\"parameters\":{\"emailMessage/Body\":\"@{outputs('Sanitizar_Relatorio_HTML')}\",\"emailMessage/Importance\":\"High\",\"emailMessage/Subject\":\"🛡️ Relatório Trimestral Compliance — Análise Comportamental Base operacional (@{outputs('Compor_Datas_Trimestre')?['TrimestreNome']}) [PILOTO]\",\"emailMessage/To\":\"@{outputs('Compor_Config_Executiva')?['EmailPiloto']}\"}}}"
+    },
+    {
+      "node_id": "Obter_Auditorias_Mestre",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Auditorias Mestre",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Auditorias Mestre (shared_sharepointonline::GetItems) | Table/List: e8af847f-ce2c-446f-868d-4eab7f458d8f | OData Filter: (Created ge datetime'@{outputs('Compor_Datas_Trimestre')?['DataInicioISO']}') and (Created le datetime'@{outputs('Compor",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Datas_Trimestre\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$filter\":\"(Created ge datetime'@{outputs('Compor_Datas_Trimestre')?['DataInicioISO']}') and (Created le datetime'@{outputs('Compor_Datas_Trimestre')?['DataFimISO']}') and (UnidadeId eq 419)\",\"$orderby\":\"Created desc\",\"$top\":5000,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"e8af847f-ce2c-446f-868d-4eab7f458d8f\"}},\"runtimeConfiguration\":{\"paginationPolicy\":{\"minimumItemCount\":5000}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_Periodo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios Periodo",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios Periodo (shared_sharepointonline::GetItems) | Table/List: 235a459d-d142-4513-9f02-5bc8ed6283b5 | OData Filter: (Created ge datetime'@{outputs('Compor_Datas_Trimestre')?['DataInicioISO']}') and (Created le datetime'@{outputs('Compor",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Equipe_Auditora\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$filter\":\"(Created ge datetime'@{outputs('Compor_Datas_Trimestre')?['DataInicioISO']}') and (Created le datetime'@{outputs('Compor_Datas_Trimestre')?['DataFimISO']}') and (UnidadeId eq 419)\",\"$orderby\":\"Created desc\",\"$top\":5000,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"235a459d-d142-4513-9f02-5bc8ed6283b5\"}},\"runtimeConfiguration\":{\"paginationPolicy\":{\"minimumItemCount\":5000}}}"
+    },
+    {
+      "node_id": "Obter_Equipe_Auditora",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Equipe Auditora",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Equipe Auditora (shared_sharepointonline::GetItems) | Table/List: dfb03254-a47e-4c9c-b2c5-508a228c087a | OData Filter: (Created ge datetime'@{outputs('Compor_Datas_Trimestre')?['DataInicioISO']}') and (Created le datetime'@{outputs('Compor",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Auditorias_Mestre\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$orderby\":\"ID desc\",\"$top\":600,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"dfb03254-a47e-4c9c-b2c5-508a228c087a\",\"$filter\":\"(Created ge datetime'@{outputs('Compor_Datas_Trimestre')?['DataInicioISO']}') and (Created le datetime'@{outputs('Compor_Datas_Trimestre')?['DataFimISO']}')\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Relatorio_HTML",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Sanitizar Relatorio HTML",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Sanitizar Relatorio HTML (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Corpo_HTML_Executivo\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(string(outputs('Compor_Corpo_HTML_Executivo')), '```html', ''), '```', '')\"}"
+    },
+    {
+      "node_id": "Selecionar_Auditorias_Resumo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Auditorias Resumo",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Auditorias Resumo (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_Periodo\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@outputs('Obter_Auditorias_Mestre')?['body/value']\",\"select\":{\"ID\":\"@item()?['ID']\",\"Data\":\"@if(empty(item()?['Data_x0020_da_x0020_Auditoria']), 'N/I', take(string(item()?['Data_x0020_da_x0020_Auditoria']), 10))\",\"Tipo\":\"@item()?['tipoAuditoria/Value']\",\"Local\":\"@item()?['Local/Value']\",\"Desvios\":\"@item()?['desvios/Value']\",\"AuditorTitular\":\"@item()?['Author/DisplayName']\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Equipe_unidade_op",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Equipe operacional",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Equipe operacional (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Auditorias_Resumo\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Obter_Equipe_Auditora')?['body/value']\",\"where\":\"@or(contains(toLower(string(item()?['unidade'])), 'operacional'), contains(toLower(string(item()?['unidade'])), 'operacional'), contains(toLower(string(outputs('Compor_Config_Executiva')?['Auditores'])), toLower(coalesce(item()?['auditor/Email'], '__none__'))))\"}}"
+    },
+    {
+      "node_id": "Selecionar_Equipe_Resumo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Equipe Resumo",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Equipe Resumo (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Equipe_unidade_op\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Equipe_unidade_op')\",\"select\":{\"AudID\":\"@item()?['Auditoria/Value']\",\"Data\":\"@if(not(empty(item()?['Created'])), substring(item()?['Created'], 0, 10), '')\",\"Auditor\":\"@item()?['Auditor/DisplayName']\",\"DataRegistro\":\"@if(empty(item()?['Created']), 'N/I', take(string(item()?['Created']), 10))\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Desvios_Resumo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Desvios Resumo",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Desvios Resumo (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Equipe_Resumo\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@outputs('Obter_Desvios_Periodo')?['body/value']\",\"select\":{\"ID\":\"@item()?['ID']\",\"AuditoriaID\":\"@item()?['auditoria/Value']\",\"Categoria\":\"@item()?['categoria/Value']\",\"SubCategoria\":\"@item()?['subCategoria/Value']\",\"Desvio\":\"@take(coalesce(item()?['desvioComportamental'], ''), 80)\",\"AcaoRecomendacao\":\"@take(coalesce(item()?['acao_x002d_Recomendacao'], ''), 80)\",\"PotencialCritico\":\"@item()?['Pode_x0020_ser_x0020_cr_x00ed_ti/Value']\",\"Empresa\":\"@item()?['Empresa/Value']\",\"Status\":\"@item()?['Status/Value']\",\"Local\":\"@item()?['Local']\"}}}"
+    },
+    {
+      "node_id": "Extrair_HTML_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Extrair HTML Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Extrair HTML Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Chamar_Agente_Analise_Trimestral\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@if(not(empty(coalesce(actions('Chamar_Agente_Analise_Trimestral')?['outputs']?['body']?['result'], actions('Chamar_Agente_Analise_Trimestral')?['outputs']?['body']?['message'], ''))), coalesce(actions('Chamar_Agente_Analise_Trimestral')?['outputs']?['body']?['result'], actions('Chamar_Agente_Analise_Trimestral')?['outputs']?['body']?['message']), '<h3>Resumo Executivo Trimestral CORP — Base operacional</h3><p>Os indicadores consolidados de particomiteções e desvios registrados no trimestre encontram-se detalhados nos cartões executivos acima.</p>')\"}"
+    },
+    {
+      "node_id": "Estilizar_HTML_Agente_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Estilizar HTML Agente Outlook",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Estilizar HTML Agente Outlook (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_HTML_Agente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(replace(replace(replace(string(outputs('Extrair_HTML_Agente')), '<h3>', '<h3 style=\\\"color:#4ade80; font-size:16px; font-weight:700; margin:20px 0 10px 0; border-bottom:1px solid #23533e; padding-bottom:6px;\\\">'), '<p>', '<p style=\\\"color:#e6f4ed; font-size:14px; line-height:1.6; margin:8px 0;\\\">'), '<ul>', '<ul style=\\\"color:#e6f4ed; font-size:14px; line-height:1.6; margin:8px 0; padding-left:20px;\\\">'), '<li>', '<li style=\\\"margin-bottom:6px; color:#e6f4ed;\\\">'), '<strong>', '<strong style=\\\"color:#ffd60a;\\\">'), '<table>', '<table width=\\\"100%\\\" cellpadding=\\\"8\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse; width:100%; margin:12px 0; font-size:13px;\\\">'), '<th>', '<th bgcolor=\\\"#004d26\\\" style=\\\"background-color:#004d26; color:#ffffff; font-weight:700; text-align:left; padding:10px 12px; border:1px solid #23533e;\\\">'), '<td>', '<td bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; color:#e6f4ed; padding:9px 12px; border:1px solid #23533e;\\\">')\"}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Selecionar_Desvios_Resumo_to_Chamar_Agente_Analise_Trimestral",
+      "source_node_id": "Selecionar_Desvios_Resumo",
+      "target_node_id": "Chamar_Agente_Analise_Trimestral",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Trimestre_Alvo_to_Compor_Ano_Referencia",
+      "source_node_id": "Compor_Trimestre_Alvo",
+      "target_node_id": "Compor_Ano_Referencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_manual_to_Compor_Config_Executiva",
+      "source_node_id": "manual",
+      "target_node_id": "Compor_Config_Executiva",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Estilizar_HTML_Agente_Outlook_to_Compor_Corpo_HTML_Executivo",
+      "source_node_id": "Estilizar_HTML_Agente_Outlook",
+      "target_node_id": "Compor_Corpo_HTML_Executivo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Compor_Ano_Referencia_to_Compor_Datas_Trimestre",
+      "source_node_id": "Compor_Ano_Referencia",
+      "target_node_id": "Compor_Datas_Trimestre",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Compor_Config_Executiva_to_Compor_Trimestre_Alvo",
+      "source_node_id": "Compor_Config_Executiva",
+      "target_node_id": "Compor_Trimestre_Alvo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Sanitizar_Relatorio_HTML_to_Enviar_Email_Executivo_Outlook",
+      "source_node_id": "Sanitizar_Relatorio_HTML",
+      "target_node_id": "Enviar_Email_Executivo_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Compor_Datas_Trimestre_to_Obter_Auditorias_Mestre",
+      "source_node_id": "Compor_Datas_Trimestre",
+      "target_node_id": "Obter_Auditorias_Mestre",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Obter_Equipe_Auditora_to_Obter_Desvios_Periodo",
+      "source_node_id": "Obter_Equipe_Auditora",
+      "target_node_id": "Obter_Desvios_Periodo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_10_Obter_Auditorias_Mestre_to_Obter_Equipe_Auditora",
+      "source_node_id": "Obter_Auditorias_Mestre",
+      "target_node_id": "Obter_Equipe_Auditora",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Compor_Corpo_HTML_Executivo_to_Sanitizar_Relatorio_HTML",
+      "source_node_id": "Compor_Corpo_HTML_Executivo",
+      "target_node_id": "Sanitizar_Relatorio_HTML",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Obter_Desvios_Periodo_to_Selecionar_Auditorias_Resumo",
+      "source_node_id": "Obter_Desvios_Periodo",
+      "target_node_id": "Selecionar_Auditorias_Resumo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Selecionar_Auditorias_Resumo_to_Filtrar_Equipe_unidade_op",
+      "source_node_id": "Selecionar_Auditorias_Resumo",
+      "target_node_id": "Filtrar_Equipe_unidade_op",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_14_Filtrar_Equipe_unidade_op_to_Selecionar_Equipe_Resumo",
+      "source_node_id": "Filtrar_Equipe_unidade_op",
+      "target_node_id": "Selecionar_Equipe_Resumo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Selecionar_Equipe_Resumo_to_Selecionar_Desvios_Resumo",
+      "source_node_id": "Selecionar_Equipe_Resumo",
+      "target_node_id": "Selecionar_Desvios_Resumo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Chamar_Agente_Analise_Trimestral_to_Extrair_HTML_Agente",
+      "source_node_id": "Chamar_Agente_Analise_Trimestral",
+      "target_node_id": "Extrair_HTML_Agente",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_17_Extrair_HTML_Agente_to_Estilizar_HTML_Agente_Outlook",
+      "source_node_id": "Extrair_HTML_Agente",
+      "target_node_id": "Estilizar_HTML_Agente_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

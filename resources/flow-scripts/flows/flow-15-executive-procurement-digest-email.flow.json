@@ -1,0 +1,628 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000015",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-15-executive-procurement-digest-email",
+  "display_name": "Resumo Executivo Automático de Suprimentos por E-mail",
+  "state": "Stopped",
+  "category": "email",
+  "complexity_tier": "large",
+  "node_count": 36,
+  "edge_count": 35,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T10:04:54Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-15-executive-procurement-digest-email.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recorrencia_Diaria([\"Recorrencia Diaria (trigger)\"])\n  N_Inicializar_varMensagensConsolidadas[\"Inicializar varMensagensConsolidadas (action)\"]\n  N_Inicializar_varTotalMensagens[\"Inicializar varTotalMensagens (action)\"]\n  N_Inicializar_varTotalChats[\"Inicializar varTotalChats (action)\"]\n  N_Listar_Secoes_Teams[\"Listar Secoes Teams (action)\"]\n  N_Filtrar_Secao_T4[\"Filtrar Secao T4 (action)\"]\n  N_Verificar_Secao_Encontrada{\"Verificar Secao Encontrada (condition)\"}\n  N_Obter_Id_Secao[\"Obter Id Secao (action)\"]\n  N_Listar_Itens_Secao[\"Listar Itens Secao (action)\"]\n  N_Listar_Todos_Chats[\"Listar Todos Chats (action)\"]\n  N_Para_Cada_Chat_Secao[\"Para Cada Chat Secao (loop)\"]\n  N_Incrementar_Total_Chats[\"Incrementar Total Chats (action)\"]\n  N_Filtrar_Metadados_Chat[\"Filtrar Metadados Chat (action)\"]\n  N_Compor_Nome_Base_Grupo[\"Compor Nome Base Grupo (action)\"]\n  N_Obter_Mensagens_Chat[\"Obter Mensagens Chat (action)\"]\n  N_Para_Cada_Mensagem[\"Para Cada Mensagem (loop)\"]\n  N_Remover_Tags_Imagem[\"Remover Tags Imagem (action)\"]\n  N_Limpar_Texto_Mensagem[\"Limpar Texto Mensagem (action)\"]\n  N_Condicao_Mensagem_Valida{\"Condicao Mensagem Valida (condition)\"}\n  N_Incrementar_Total_Mensagens[\"Incrementar Total Mensagens (action)\"]\n  N_Anexar_Mensagem_Consolidada[\"Anexar Mensagem Consolidada (action)\"]\n  N_Verificar_Se_Ha_Mensagens{\"Verificar Se Ha Mensagens (condition)\"}\n  N_Compor_Prompt_Agente[[\"Compor Prompt Agente (agent_node)\"]]\n  N_Invocar_Agente_IA[[\"Invocar Agente IA (agent_node)\"]]\n  N_Cond_Retentativa_Agente{\"Cond Retentativa Agente (condition)\"}\n  N_Aguardar_Retentativa[\"Aguardar Retentativa (action)\"]\n  N_Invocar_Agente_IA_Retentativa[[\"Invocar Agente IA Retentativa (agent_node)\"]]\n  N_Compor_Resposta_Bruta_Agente[[\"Compor Resposta Bruta Agente (agent_node)\"]]\n  N_Limpar_JSON_Agente[[\"Limpar JSON Agente (agent_node)\"]]\n  N_Parse_JSON_Resumo[\"Parse JSON Resumo (action)\"]\n  N_Selecionar_Itens_AdaptiveCard[\"Selecionar Itens AdaptiveCard (action)\"]\n  N_Compor_Card_Base[\"Compor Card Base (action)\"]\n  N_Compor_Card_Final[\"Compor Card Final (action)\"]\n  N_Enviar_Card_Gabriela[\"Enviar Card Gabriela (action)\"]\n  N_Enviar_Aviso_Sem_Mensagens[\"Enviar Aviso Sem Mensagens (action)\"]\n  N_Enviar_Aviso_Secao_Nao_Encontrada[\"Enviar Aviso Secao Nao Encontrada (action)\"]\n  N_Recorrencia_Diaria --> N_Inicializar_varMensagensConsolidadas\n  N_Inicializar_varMensagensConsolidadas --> N_Inicializar_varTotalMensagens\n  N_Inicializar_varTotalMensagens --> N_Inicializar_varTotalChats\n  N_Inicializar_varTotalChats --> N_Listar_Secoes_Teams\n  N_Listar_Secoes_Teams --> N_Filtrar_Secao_T4\n  N_Filtrar_Secao_T4 --> N_Verificar_Secao_Encontrada\n  N_Verificar_Secao_Encontrada -->|\"true\"| N_Obter_Id_Secao\n  N_Obter_Id_Secao -->|\"true\"| N_Listar_Itens_Secao\n  N_Listar_Itens_Secao -->|\"true\"| N_Listar_Todos_Chats\n  N_Listar_Todos_Chats -->|\"true\"| N_Para_Cada_Chat_Secao\n  N_Para_Cada_Chat_Secao -->|\"loop_body\"| N_Incrementar_Total_Chats\n  N_Incrementar_Total_Chats -->|\"loop_body\"| N_Filtrar_Metadados_Chat\n  N_Filtrar_Metadados_Chat -->|\"loop_body\"| N_Compor_Nome_Base_Grupo\n  N_Compor_Nome_Base_Grupo -->|\"loop_body\"| N_Obter_Mensagens_Chat\n  N_Obter_Mensagens_Chat -->|\"loop_body\"| N_Para_Cada_Mensagem\n  N_Para_Cada_Mensagem -->|\"loop_body\"| N_Remover_Tags_Imagem\n  N_Remover_Tags_Imagem -->|\"loop_body\"| N_Limpar_Texto_Mensagem\n  N_Limpar_Texto_Mensagem -->|\"loop_body\"| N_Condicao_Mensagem_Valida\n  N_Condicao_Mensagem_Valida -->|\"true\"| N_Incrementar_Total_Mensagens\n  N_Incrementar_Total_Mensagens -->|\"true\"| N_Anexar_Mensagem_Consolidada\n  N_Para_Cada_Chat_Secao -->|\"true\"| N_Verificar_Se_Ha_Mensagens\n  N_Verificar_Se_Ha_Mensagens -->|\"true\"| N_Compor_Prompt_Agente\n  N_Compor_Prompt_Agente -->|\"true\"| N_Invocar_Agente_IA\n  N_Invocar_Agente_IA -->|\"true\"| N_Cond_Retentativa_Agente\n  N_Cond_Retentativa_Agente -->|\"true\"| N_Aguardar_Retentativa\n  N_Aguardar_Retentativa -->|\"true\"| N_Invocar_Agente_IA_Retentativa\n  N_Cond_Retentativa_Agente -->|\"true\"| N_Compor_Resposta_Bruta_Agente\n  N_Compor_Resposta_Bruta_Agente -->|\"true\"| N_Limpar_JSON_Agente\n  N_Limpar_JSON_Agente -->|\"true\"| N_Parse_JSON_Resumo\n  N_Parse_JSON_Resumo -->|\"true\"| N_Selecionar_Itens_AdaptiveCard\n  N_Selecionar_Itens_AdaptiveCard -->|\"true\"| N_Compor_Card_Base\n  N_Compor_Card_Base -->|\"true\"| N_Compor_Card_Final\n  N_Compor_Card_Final -->|\"true\"| N_Enviar_Card_Gabriela\n  N_Verificar_Se_Ha_Mensagens -->|\"false\"| N_Enviar_Aviso_Sem_Mensagens\n  N_Verificar_Secao_Encontrada -->|\"false\"| N_Enviar_Aviso_Secao_Nao_Encontrada",
+  "nodes": [
+    {
+      "node_id": "Recorrencia_Diaria",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recorrencia Diaria",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recorrencia Diaria (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"hours\":[10,12,15],\"minutes\":[0]}},\"metadata\":{\"description\":\"Dispara diariamente nos 3 horários operacionais: 10:00, 12:00 e 15:00 (Brasília)\"},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Inicializar_varMensagensConsolidadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar varMensagensConsolidadas",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar varMensagensConsolidadas (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varMensagensConsolidadas\",\"type\":\"string\",\"value\":\"\"}]}}"
+    },
+    {
+      "node_id": "Inicializar_varTotalMensagens",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar varTotalMensagens",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar varTotalMensagens (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_varMensagensConsolidadas\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varTotalMensagens\",\"type\":\"integer\",\"value\":0}]}}"
+    },
+    {
+      "node_id": "Inicializar_varTotalChats",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar varTotalChats",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar varTotalChats (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_varTotalMensagens\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varTotalChats\",\"type\":\"integer\",\"value\":0}]}}"
+    },
+    {
+      "node_id": "Listar_Secoes_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Secoes Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "ListSections",
+      "summary": "[ACTION] Listar Secoes Teams (shared_teams::ListSections)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_varTotalChats\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Lista todas as seções da barra lateral do Teams da usuária\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"ListSections\",\"connectionName\":\"shared_teams-1\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Secao_T4",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Secao T4",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Secao T4 (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Listar_Secoes_Teams\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Filtra a seção Suprimentos - T4\"},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Listar_Secoes_Teams')?['value']\",\"where\":\"@equals(item()?['displayName'], 'Suprimentos - T4')\"}}"
+    },
+    {
+      "node_id": "Verificar_Secao_Encontrada",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Verificar Secao Encontrada",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Verificar Secao Encontrada (builtin_if::If) | Condition: {\"greater\":[\"@length(body('Filtrar_Secao_T4'))\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_Id_Secao\",\"Listar_Itens_Secao\",\"Listar_Todos_Chats\",\"Para_Cada_Chat_Secao\",\"Verificar_Se_Ha_Mensagens\"]},\"runAfter\":{\"Filtrar_Secao_T4\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Enviar_Aviso_Secao_Nao_Encontrada\"]}},\"expression\":{\"greater\":[\"@length(body('Filtrar_Secao_T4'))\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_Id_Secao",
+      "parent_scope_id": "Verificar_Secao_Encontrada",
+      "node_kind": "action",
+      "title": "Obter Id Secao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Obter Id Secao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@first(body('Filtrar_Secao_T4'))?['id']\"}"
+    },
+    {
+      "node_id": "Listar_Itens_Secao",
+      "parent_scope_id": "Verificar_Secao_Encontrada",
+      "node_kind": "action",
+      "title": "Listar Itens Secao",
+      "connector_id": "shared_teams",
+      "operation_id": "ListSectionItems",
+      "summary": "[ACTION] Listar Itens Secao (shared_teams::ListSectionItems)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Id_Secao\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Lista os chats e grupos pertencentes à seção Suprimentos - T4\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"sectionId\":\"@outputs('Obter_Id_Secao')\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"ListSectionItems\",\"connectionName\":\"shared_teams-1\"}}}"
+    },
+    {
+      "node_id": "Listar_Todos_Chats",
+      "parent_scope_id": "Verificar_Secao_Encontrada",
+      "node_kind": "action",
+      "title": "Listar Todos Chats",
+      "connector_id": "shared_teams",
+      "operation_id": "GetChats",
+      "summary": "[ACTION] Listar Todos Chats (shared_teams::GetChats)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Listar_Itens_Secao\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Lista os chats com seus respectivos nomes/tópicos (topic)\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"chatType\":\"all\",\"topic\":\"all\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"GetChats\",\"connectionName\":\"shared_teams-1\"}}}"
+    },
+    {
+      "node_id": "Para_Cada_Chat_Secao",
+      "parent_scope_id": "Verificar_Secao_Encontrada",
+      "node_kind": "loop",
+      "title": "Para Cada Chat Secao",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Chat Secao (builtin_foreach::Foreach) | Iterates over: @body('Listar_Itens_Secao')?['value']",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Listar_Itens_Secao')?['value']\",\"actions\":{\"_nested_action_keys\":[\"Incrementar_Total_Chats\",\"Filtrar_Metadados_Chat\",\"Compor_Nome_Base_Grupo\",\"Obter_Mensagens_Chat\",\"Para_Cada_Mensagem\"]},\"runAfter\":{\"Listar_Todos_Chats\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Incrementar_Total_Chats",
+      "parent_scope_id": "Para_Cada_Chat_Secao",
+      "node_kind": "action",
+      "title": "Incrementar Total Chats",
+      "connector_id": "builtin_incrementvariable",
+      "operation_id": "IncrementVariable",
+      "summary": "[ACTION] Incrementar Total Chats (builtin_incrementvariable::IncrementVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"IncrementVariable\",\"inputs\":{\"name\":\"varTotalChats\",\"value\":1}}"
+    },
+    {
+      "node_id": "Filtrar_Metadados_Chat",
+      "parent_scope_id": "Para_Cada_Chat_Secao",
+      "node_kind": "action",
+      "title": "Filtrar Metadados Chat",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Metadados Chat (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Incrementar_Total_Chats\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Listar_Todos_Chats')?['value'], createArray())\",\"where\":\"@equals(item()?['id'], items('Para_Cada_Chat_Secao')?['id'])\"}}"
+    },
+    {
+      "node_id": "Compor_Nome_Base_Grupo",
+      "parent_scope_id": "Para_Cada_Chat_Secao",
+      "node_kind": "action",
+      "title": "Compor Nome Base Grupo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Nome Base Grupo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Metadados_Chat\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(first(body('Filtrar_Metadados_Chat'))?['topic'], 'Grupo Operacional T4')\"}"
+    },
+    {
+      "node_id": "Obter_Mensagens_Chat",
+      "parent_scope_id": "Para_Cada_Chat_Secao",
+      "node_kind": "action",
+      "title": "Obter Mensagens Chat",
+      "connector_id": "shared_teams",
+      "operation_id": "GetMessagesFromChat",
+      "summary": "[ACTION] Obter Mensagens Chat (shared_teams::GetMessagesFromChat)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Nome_Base_Grupo\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Recupera as mensagens recentes do grupo\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"chatId\":\"@items('Para_Cada_Chat_Secao')?['id']\",\"$top\":\"8\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"GetMessagesFromChat\",\"connectionName\":\"shared_teams-1\"}}}"
+    },
+    {
+      "node_id": "Para_Cada_Mensagem",
+      "parent_scope_id": "Para_Cada_Chat_Secao",
+      "node_kind": "loop",
+      "title": "Para Cada Mensagem",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Mensagem (builtin_foreach::Foreach) | Iterates over: @body('Obter_Mensagens_Chat')?['value']",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Obter_Mensagens_Chat')?['value']\",\"actions\":{\"_nested_action_keys\":[\"Remover_Tags_Imagem\",\"Limpar_Texto_Mensagem\",\"Condicao_Mensagem_Valida\"]},\"runAfter\":{\"Obter_Mensagens_Chat\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Remover_Tags_Imagem",
+      "parent_scope_id": "Para_Cada_Mensagem",
+      "node_kind": "action",
+      "title": "Remover Tags Imagem",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Remover Tags Imagem (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@if(greaterOrEquals(indexOf(coalesce(items('Para_Cada_Mensagem')?['body']?['content'], ''), '<img'), 0), concat(slice(items('Para_Cada_Mensagem')?['body']?['content'], 0, indexOf(items('Para_Cada_Mensagem')?['body']?['content'], '<img')), slice(slice(items('Para_Cada_Mensagem')?['body']?['content'], indexOf(items('Para_Cada_Mensagem')?['body']?['content'], '<img')), add(indexOf(slice(items('Para_Cada_Mensagem')?['body']?['content'], indexOf(items('Para_Cada_Mensagem')?['body']?['content'], '<img')), '>'), 1))), coalesce(items('Para_Cada_Mensagem')?['body']?['content'], ''))\"}"
+    },
+    {
+      "node_id": "Limpar_Texto_Mensagem",
+      "parent_scope_id": "Para_Cada_Mensagem",
+      "node_kind": "action",
+      "title": "Limpar Texto Mensagem",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Limpar Texto Mensagem (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Remover_Tags_Imagem\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(if(greaterOrEquals(indexOf(outputs('Remover_Tags_Imagem'), '<img'), 0), concat(slice(outputs('Remover_Tags_Imagem'), 0, indexOf(outputs('Remover_Tags_Imagem'), '<img')), slice(slice(outputs('Remover_Tags_Imagem'), indexOf(outputs('Remover_Tags_Imagem'), '<img')), add(indexOf(slice(outputs('Remover_Tags_Imagem'), indexOf(outputs('Remover_Tags_Imagem'), '<img')), '>'), 1))), outputs('Remover_Tags_Imagem')), '<p>', ''), '</p>', ' '), '<br>', ' '), '<br/>', ' '), '&nbsp;', ' '), '<div>', ''), '</div>', ' '), '<strong>', ''), '</strong>', ''), '<table>', ' '), '</table>', ' '), '<tbody>', ''), '</tbody>', ''), '<tr>', ' '), '</tr>', ' '), '<td>', ' '), '</td>', ' '), '<span style=\\\"font-size:inherit\\\">', ''), '</span>', ''), '</at>', ''))\"}"
+    },
+    {
+      "node_id": "Condicao_Mensagem_Valida",
+      "parent_scope_id": "Para_Cada_Mensagem",
+      "node_kind": "condition",
+      "title": "Condicao Mensagem Valida",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Condicao Mensagem Valida (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@items('Para_Cada_Mensagem')?['messageType']\",\"systemEventMessage\"]}},{\"greater\":[\"@length(ou",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Incrementar_Total_Mensagens\",\"Anexar_Mensagem_Consolidada\"]},\"runAfter\":{\"Limpar_Texto_Mensagem\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@items('Para_Cada_Mensagem')?['messageType']\",\"systemEventMessage\"]}},{\"greater\":[\"@length(outputs('Limpar_Texto_Mensagem'))\",3]},{\"not\":{\"contains\":[\"@outputs('Limpar_Texto_Mensagem')\",\"<attachment\"]}},{\"greaterOrEquals\":[\"@items('Para_Cada_Mensagem')?['createdDateTime']\",\"@addHours(utcNow(), -48)\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Incrementar_Total_Mensagens",
+      "parent_scope_id": "Condicao_Mensagem_Valida",
+      "node_kind": "action",
+      "title": "Incrementar Total Mensagens",
+      "connector_id": "builtin_incrementvariable",
+      "operation_id": "IncrementVariable",
+      "summary": "[ACTION] Incrementar Total Mensagens (builtin_incrementvariable::IncrementVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"IncrementVariable\",\"inputs\":{\"name\":\"varTotalMensagens\",\"value\":1}}"
+    },
+    {
+      "node_id": "Anexar_Mensagem_Consolidada",
+      "parent_scope_id": "Condicao_Mensagem_Valida",
+      "node_kind": "action",
+      "title": "Anexar Mensagem Consolidada",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Anexar Mensagem Consolidada (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Incrementar_Total_Mensagens\":[\"Succeeded\"]},\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"varMensagensConsolidadas\",\"value\":\"@concat('[Base/Grupo: ', outputs('Compor_Nome_Base_Grupo'), '] [Autor: ', coalesce(items('Para_Cada_Mensagem')?['from']?['user']?['displayName'], 'Operador'), ']: ', slice(outputs('Limpar_Texto_Mensagem'), 0, 260), '\\n')\"}}"
+    },
+    {
+      "node_id": "Verificar_Se_Ha_Mensagens",
+      "parent_scope_id": "Verificar_Secao_Encontrada",
+      "node_kind": "condition",
+      "title": "Verificar Se Ha Mensagens",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Verificar Se Ha Mensagens (builtin_if::If) | Condition: {\"greater\":[\"@variables('varTotalMensagens')\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Compor_Prompt_Agente\",\"Invocar_Agente_IA\",\"Cond_Retentativa_Agente\",\"Compor_Resposta_Bruta_Agente\",\"Limpar_JSON_Agente\",\"Parse_JSON_Resumo\",\"Selecionar_Itens_AdaptiveCard\",\"Compor_Card_Base\",\"Compor_Card_Final\",\"Enviar_Card_Gabriela\"]},\"runAfter\":{\"Para_Cada_Chat_Secao\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Enviar_Aviso_Sem_Mensagens\"]}},\"expression\":{\"greater\":[\"@variables('varTotalMensagens')\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Compor_Prompt_Agente",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "agent_node",
+      "title": "Compor Prompt Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Prompt Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Prepara o prompt conciso para a IA dentro do limite seguro de 5.800 caracteres\"},\"type\":\"Compose\",\"inputs\":\"@slice(concat('Voce e o assistente de IA especialista em Logistica e Suprimentos T4 da Empresa Corporativa. Analise as mensagens das conversas da secao Suprimentos T4 abaixo e sintetize os princomiteis acontecimentos em NO MAXIMO 5 temas operacionais priorizados por criticidade (Alta, Media, Baixa). REGRA OBRIGATORIA: Em TODOS os itens, informe explicitamente o nome da Base/Grupo (ex: BAVIT, BACUB, BEAPE, TECAB ou o nome exato do grupo indicado em [Base/Grupo: ...]) e SEMPRE escreva o NOME E SOBRENOME COMPLETO de todos os colaboradores envolvidos (ex: William Guedes Simao, Germano de Freitas, Antonio da Silva Jorge, Daniele de Oliveira, Paulo Roberto Soares Bezerra, Maria Fernanda Vieira dos Reis, Sthephany Karolyne Sousa Sousa), NUNCA usando apenas o primeiro nome. Responda EXCLUSIVAMENTE em formato JSON puro, exatamente com a seguinte estrutura: {\\\"data_hora\\\": \\\"', convertFromUtc(utcNow(), 'E. South America Standard Time', 'dd/MM/yyyy HH:mm'), '\\\", \\\"itens\\\": [{\\\"criticidade\\\": \\\"Alta\\\", \\\"base\\\": \\\"Nome da Base / Grupo\\\", \\\"envolvidos\\\": \\\"Nome e Sobrenome completos dos envolvidos\\\", \\\"tema\\\": \\\"Nome do Tema (Base)\\\", \\\"resumo\\\": \\\"Resumo objetivo citando a Base e o Nome e Sobrenome completo dos envolvidos\\\", \\\"impacto_operacional\\\": \\\"Impacto no fluxo\\\", \\\"acao_recomendada\\\": \\\"Acao imediata sugerida com Nome e Sobrenome completo do responsavel e Base\\\"}]}.\\nMENSAGENS DOS GRUPOS SUPRIMENTOS T4:\\n', variables('varMensagensConsolidadas')), 0, 5800)\"}"
+    },
+    {
+      "node_id": "Invocar_Agente_IA",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente IA",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente IA (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Prompt_Agente\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Invoca o Agente Copilot Studio no Dataverse\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Prompt_Agente')}\",\"body/outputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Cond_Retentativa_Agente",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "condition",
+      "title": "Cond Retentativa Agente",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Retentativa Agente (builtin_if::If) | Condition: {\"less\":[\"@indexOf(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], ''), '{')\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Aguardar_Retentativa\",\"Invocar_Agente_IA_Retentativa\"]},\"runAfter\":{\"Invocar_Agente_IA\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"less\":[\"@indexOf(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], ''), '{')\",0]},\"metadata\":{\"description\":\"Padrao de Resiliencia: se o agente retornar vazio ou sem JSON, aguarda 5s e tenta novamente\"},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Aguardar_Retentativa",
+      "parent_scope_id": "Cond_Retentativa_Agente",
+      "node_kind": "action",
+      "title": "Aguardar Retentativa",
+      "connector_id": "builtin_wait",
+      "operation_id": "Wait",
+      "summary": "[ACTION] Aguardar Retentativa (builtin_wait::Wait)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Wait\",\"inputs\":{\"interval\":{\"count\":5,\"unit\":\"Second\"}}}"
+    },
+    {
+      "node_id": "Invocar_Agente_IA_Retentativa",
+      "parent_scope_id": "Cond_Retentativa_Agente",
+      "node_kind": "agent_node",
+      "title": "Invocar Agente IA Retentativa",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente IA Retentativa (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aguardar_Retentativa\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Compor_Prompt_Agente')}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Compor_Resposta_Bruta_Agente",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "agent_node",
+      "title": "Compor Resposta Bruta Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Resposta Bruta Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Retentativa_Agente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@coalesce(if(greaterOrEquals(indexOf(coalesce(actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], ''), '{'), 0), actions('Invocar_Agente_IA')?['outputs']?['body']?['result'], null), if(greaterOrEquals(indexOf(coalesce(actions('Cond_Retentativa_Agente')?['actions']?['Invocar_Agente_IA_Retentativa']?['outputs']?['body']?['result'], ''), '{'), 0), actions('Cond_Retentativa_Agente')?['actions']?['Invocar_Agente_IA_Retentativa']?['outputs']?['body']?['result'], null), '{\\\"itens\\\": [{\\\"criticidade\\\": \\\"Media\\\", \\\"base\\\": \\\"Suprimentos - T4\\\", \\\"envolvidos\\\": \\\"Equipe Operacional T4\\\", \\\"tema\\\": \\\"Rotina Operacional de Suprimentos T4\\\", \\\"resumo\\\": \\\"Mensagens analisadas com sucesso nos grupos da secao Suprimentos T4.\\\", \\\"impacto_operacional\\\": \\\"Acompanhamento regular da operacao.\\\", \\\"acao_recomendada\\\": \\\"Manter monitoramento de rotina nos canais operacionais.\\\"}]}')\"}"
+    },
+    {
+      "node_id": "Limpar_JSON_Agente",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "agent_node",
+      "title": "Limpar JSON Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Limpar JSON Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Resposta_Bruta_Agente\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Fatia o JSON puro descartando eventuais tags de markdown\"},\"type\":\"Compose\",\"inputs\":\"@if(and(greaterOrEquals(indexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '{'), 0), greater(lastIndexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '}'), indexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '{'))), slice(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), indexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '{'), add(lastIndexOf(coalesce(outputs('Compor_Resposta_Bruta_Agente'), ''), '}'), 1)), '{\\\"itens\\\": []}')\"}"
+    },
+    {
+      "node_id": "Parse_JSON_Resumo",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "action",
+      "title": "Parse JSON Resumo",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[ACTION] Parse JSON Resumo (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Limpar_JSON_Agente\":[\"Succeeded\"]},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@json(outputs('Limpar_JSON_Agente'))\",\"schema\":{\"type\":\"object\",\"properties\":{\"data_hora\":{\"type\":\"string\"},\"itens\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"criticidade\":{\"type\":\"string\"},\"base\":{\"type\":\"string\"},\"envolvidos\":{\"type\":\"string\"},\"tema\":{\"type\":\"string\"},\"resumo\":{\"type\":\"string\"},\"impacto_operacional\":{\"type\":\"string\"},\"acao_recomendada\":{\"type\":\"string\"}}}}}}}}"
+    },
+    {
+      "node_id": "Selecionar_Itens_AdaptiveCard",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "action",
+      "title": "Selecionar Itens AdaptiveCard",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Itens AdaptiveCard (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Parse_JSON_Resumo\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Mapeia os itens estruturados da IA para containers formatados do Adaptive Card\"},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Parse_JSON_Resumo')?['itens']\",\"select\":{\"type\":\"Container\",\"separator\":true,\"spacing\":\"Medium\",\"items\":[{\"type\":\"ColumnSet\",\"columns\":[{\"type\":\"Column\",\"width\":\"auto\",\"items\":[{\"type\":\"TextBlock\",\"text\":\"@if(equals(toLower(item()?['criticidade']), 'alta'), '🔴 ALTA', if(equals(toLower(item()?['criticidade']), 'media'), '🟡 MÉDIA', if(equals(toLower(item()?['criticidade']), 'média'), '🟡 MÉDIA', '🟢 BAIXA')))\",\"weight\":\"Bolder\",\"color\":\"@if(equals(toLower(item()?['criticidade']), 'alta'), 'Attention', if(equals(toLower(item()?['criticidade']), 'media'), 'Warning', if(equals(toLower(item()?['criticidade']), 'média'), 'Warning', 'Good')))\",\"size\":\"Small\"}]},{\"type\":\"Column\",\"width\":\"stretch\",\"items\":[{\"type\":\"TextBlock\",\"text\":\"**@{item()?['tema']}**\",\"weight\":\"Bolder\",\"size\":\"Medium\",\"wrap\":true}]}]},{\"type\":\"TextBlock\",\"text\":\"@{item()?['resumo']}\",\"wrap\":true,\"spacing\":\"Small\"},{\"type\":\"FactSet\",\"facts\":[{\"title\":\"Base / Grupo:\",\"value\":\"@{coalesce(item()?['base'], 'Suprimentos - T4')}\"},{\"title\":\"Envolvidos:\",\"value\":\"@{coalesce(item()?['envolvidos'], 'Equipe Operacional')}\"},{\"title\":\"Impacto:\",\"value\":\"@{coalesce(item()?['impacto_operacional'], 'Rotina operacional')}\"},{\"title\":\"Ação Sugerida:\",\"value\":\"@{coalesce(item()?['acao_recomendada'], 'Acompanhamento normal')}\"}]}]}}}"
+    },
+    {
+      "node_id": "Compor_Card_Base",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "action",
+      "title": "Compor Card Base",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Card Base (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Itens_AdaptiveCard\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":[{\"type\":\"Container\",\"items\":[{\"type\":\"TextBlock\",\"text\":\"📦 **Resumo Operacional — Suprimentos T4**\",\"weight\":\"Bolder\",\"size\":\"Large\",\"color\":\"Accent\"},{\"type\":\"TextBlock\",\"text\":\"Triagem automatizada via IA dos grupos da seção **Suprimentos - T4**.\",\"isSubtle\":true,\"wrap\":true},{\"type\":\"FactSet\",\"facts\":[{\"title\":\"Destinatária:\",\"value\":\"Gabriela Guimarães Coelho\"},{\"title\":\"Horário da Análise:\",\"value\":\"@{convertFromUtc(utcNow(), 'E. South America Standard Time', 'dd/MM/yyyy HH:mm')} (Brasília)\"},{\"title\":\"Grupos Analisados:\",\"value\":\"@{string(variables('varTotalChats'))} grupo(s)\"},{\"title\":\"Mensagens Triadas:\",\"value\":\"@{string(variables('varTotalMensagens'))} mensagem(ns)\"}]}]},{\"type\":\"Container\",\"separator\":true,\"items\":[{\"type\":\"TextBlock\",\"text\":\"📋 **Top Temas Críticos Identificados:**\",\"weight\":\"Bolder\",\"size\":\"Medium\"}]}]}"
+    },
+    {
+      "node_id": "Compor_Card_Final",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "action",
+      "title": "Compor Card Final",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Card Final (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Card_Base\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"type\":\"AdaptiveCard\",\"version\":\"1.4\",\"body\":\"@union(outputs('Compor_Card_Base'), body('Selecionar_Itens_AdaptiveCard'))\"}}"
+    },
+    {
+      "node_id": "Enviar_Card_Gabriela",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "action",
+      "title": "Enviar Card Gabriela",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Enviar Card Gabriela (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Card_Final\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Entrega o Adaptive Card no chat 1:1 privado de Gabriela Coelho com o bot do Power Automate\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"body/messageBody\":\"@{string(outputs('Compor_Card_Final'))}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams-1\"}}}"
+    },
+    {
+      "node_id": "Enviar_Aviso_Sem_Mensagens",
+      "parent_scope_id": "Verificar_Se_Ha_Mensagens",
+      "node_kind": "action",
+      "title": "Enviar Aviso Sem Mensagens",
+      "connector_id": "shared_teams",
+      "operation_id": "PostMessageToConversation",
+      "summary": "[ACTION] Enviar Aviso Sem Mensagens (shared_teams::PostMessageToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"body/messageBody\":\"<div>ℹ️ <b>Resumo Suprimentos - T4:</b> Não foram encontradas novas mensagens operacionais nos grupos da seção <b>Suprimentos - T4</b> no período recente.</div>\",\"body/isAlert\":false},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostMessageToConversation\",\"connectionName\":\"shared_teams-1\"}}}"
+    },
+    {
+      "node_id": "Enviar_Aviso_Secao_Nao_Encontrada",
+      "parent_scope_id": "Verificar_Secao_Encontrada",
+      "node_kind": "action",
+      "title": "Enviar Aviso Secao Nao Encontrada",
+      "connector_id": "shared_teams",
+      "operation_id": "PostMessageToConversation",
+      "summary": "[ACTION] Enviar Aviso Secao Nao Encontrada (shared_teams::PostMessageToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"body/messageBody\":\"<div>⚠️ <b>Resumo Suprimentos - T4:</b> Não foi possível localizar a seção <b>Suprimentos - T4</b> no seu Microsoft Teams.<br/>Por favor, verifique se a pasta/seção existe exatamente com esse nome na barra lateral do seu Teams e se a conexão do fluxo está associada à sua conta.</div>\",\"body/isAlert\":true},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostMessageToConversation\",\"connectionName\":\"shared_teams-1\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recorrencia_Diaria_to_Inicializar_varMensagensConsolidadas",
+      "source_node_id": "Recorrencia_Diaria",
+      "target_node_id": "Inicializar_varMensagensConsolidadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Inicializar_varMensagensConsolidadas_to_Inicializar_varTotalMensagens",
+      "source_node_id": "Inicializar_varMensagensConsolidadas",
+      "target_node_id": "Inicializar_varTotalMensagens",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Inicializar_varTotalMensagens_to_Inicializar_varTotalChats",
+      "source_node_id": "Inicializar_varTotalMensagens",
+      "target_node_id": "Inicializar_varTotalChats",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Inicializar_varTotalChats_to_Listar_Secoes_Teams",
+      "source_node_id": "Inicializar_varTotalChats",
+      "target_node_id": "Listar_Secoes_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Listar_Secoes_Teams_to_Filtrar_Secao_T4",
+      "source_node_id": "Listar_Secoes_Teams",
+      "target_node_id": "Filtrar_Secao_T4",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Filtrar_Secao_T4_to_Verificar_Secao_Encontrada",
+      "source_node_id": "Filtrar_Secao_T4",
+      "target_node_id": "Verificar_Secao_Encontrada",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Verificar_Secao_Encontrada_to_Obter_Id_Secao",
+      "source_node_id": "Verificar_Secao_Encontrada",
+      "target_node_id": "Obter_Id_Secao",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Obter_Id_Secao_to_Listar_Itens_Secao",
+      "source_node_id": "Obter_Id_Secao",
+      "target_node_id": "Listar_Itens_Secao",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Listar_Itens_Secao_to_Listar_Todos_Chats",
+      "source_node_id": "Listar_Itens_Secao",
+      "target_node_id": "Listar_Todos_Chats",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Listar_Todos_Chats_to_Para_Cada_Chat_Secao",
+      "source_node_id": "Listar_Todos_Chats",
+      "target_node_id": "Para_Cada_Chat_Secao",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Para_Cada_Chat_Secao_to_Incrementar_Total_Chats",
+      "source_node_id": "Para_Cada_Chat_Secao",
+      "target_node_id": "Incrementar_Total_Chats",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Incrementar_Total_Chats_to_Filtrar_Metadados_Chat",
+      "source_node_id": "Incrementar_Total_Chats",
+      "target_node_id": "Filtrar_Metadados_Chat",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Filtrar_Metadados_Chat_to_Compor_Nome_Base_Grupo",
+      "source_node_id": "Filtrar_Metadados_Chat",
+      "target_node_id": "Compor_Nome_Base_Grupo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_14_Compor_Nome_Base_Grupo_to_Obter_Mensagens_Chat",
+      "source_node_id": "Compor_Nome_Base_Grupo",
+      "target_node_id": "Obter_Mensagens_Chat",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_15_Obter_Mensagens_Chat_to_Para_Cada_Mensagem",
+      "source_node_id": "Obter_Mensagens_Chat",
+      "target_node_id": "Para_Cada_Mensagem",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_16_Para_Cada_Mensagem_to_Remover_Tags_Imagem",
+      "source_node_id": "Para_Cada_Mensagem",
+      "target_node_id": "Remover_Tags_Imagem",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_17_Remover_Tags_Imagem_to_Limpar_Texto_Mensagem",
+      "source_node_id": "Remover_Tags_Imagem",
+      "target_node_id": "Limpar_Texto_Mensagem",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_18_Limpar_Texto_Mensagem_to_Condicao_Mensagem_Valida",
+      "source_node_id": "Limpar_Texto_Mensagem",
+      "target_node_id": "Condicao_Mensagem_Valida",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_19_Condicao_Mensagem_Valida_to_Incrementar_Total_Mensagens",
+      "source_node_id": "Condicao_Mensagem_Valida",
+      "target_node_id": "Incrementar_Total_Mensagens",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_20_Incrementar_Total_Mensagens_to_Anexar_Mensagem_Consolidada",
+      "source_node_id": "Incrementar_Total_Mensagens",
+      "target_node_id": "Anexar_Mensagem_Consolidada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_21_Para_Cada_Chat_Secao_to_Verificar_Se_Ha_Mensagens",
+      "source_node_id": "Para_Cada_Chat_Secao",
+      "target_node_id": "Verificar_Se_Ha_Mensagens",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_Verificar_Se_Ha_Mensagens_to_Compor_Prompt_Agente",
+      "source_node_id": "Verificar_Se_Ha_Mensagens",
+      "target_node_id": "Compor_Prompt_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Compor_Prompt_Agente_to_Invocar_Agente_IA",
+      "source_node_id": "Compor_Prompt_Agente",
+      "target_node_id": "Invocar_Agente_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Invocar_Agente_IA_to_Cond_Retentativa_Agente",
+      "source_node_id": "Invocar_Agente_IA",
+      "target_node_id": "Cond_Retentativa_Agente",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_25_Cond_Retentativa_Agente_to_Aguardar_Retentativa",
+      "source_node_id": "Cond_Retentativa_Agente",
+      "target_node_id": "Aguardar_Retentativa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_26_Aguardar_Retentativa_to_Invocar_Agente_IA_Retentativa",
+      "source_node_id": "Aguardar_Retentativa",
+      "target_node_id": "Invocar_Agente_IA_Retentativa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_27_Cond_Retentativa_Agente_to_Compor_Resposta_Bruta_Agente",
+      "source_node_id": "Cond_Retentativa_Agente",
+      "target_node_id": "Compor_Resposta_Bruta_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_Compor_Resposta_Bruta_Agente_to_Limpar_JSON_Agente",
+      "source_node_id": "Compor_Resposta_Bruta_Agente",
+      "target_node_id": "Limpar_JSON_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_29_Limpar_JSON_Agente_to_Parse_JSON_Resumo",
+      "source_node_id": "Limpar_JSON_Agente",
+      "target_node_id": "Parse_JSON_Resumo",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_30_Parse_JSON_Resumo_to_Selecionar_Itens_AdaptiveCard",
+      "source_node_id": "Parse_JSON_Resumo",
+      "target_node_id": "Selecionar_Itens_AdaptiveCard",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_31_Selecionar_Itens_AdaptiveCard_to_Compor_Card_Base",
+      "source_node_id": "Selecionar_Itens_AdaptiveCard",
+      "target_node_id": "Compor_Card_Base",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_32_Compor_Card_Base_to_Compor_Card_Final",
+      "source_node_id": "Compor_Card_Base",
+      "target_node_id": "Compor_Card_Final",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_33_Compor_Card_Final_to_Enviar_Card_Gabriela",
+      "source_node_id": "Compor_Card_Final",
+      "target_node_id": "Enviar_Card_Gabriela",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_34_Verificar_Se_Ha_Mensagens_to_Enviar_Aviso_Sem_Mensagens",
+      "source_node_id": "Verificar_Se_Ha_Mensagens",
+      "target_node_id": "Enviar_Aviso_Sem_Mensagens",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_35_Verificar_Secao_Encontrada_to_Enviar_Aviso_Secao_Nao_Encontrada",
+      "source_node_id": "Verificar_Secao_Encontrada",
+      "target_node_id": "Enviar_Aviso_Secao_Nao_Encontrada",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    }
+  ]
+}

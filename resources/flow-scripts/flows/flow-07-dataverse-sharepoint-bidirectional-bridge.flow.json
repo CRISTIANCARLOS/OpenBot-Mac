@@ -1,0 +1,748 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000007",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-07-dataverse-sharepoint-bidirectional-bridge",
+  "display_name": "Bridge de Sincronização Bidirecional Dataverse e SharePoint",
+  "state": "Started",
+  "category": "operations",
+  "complexity_tier": "large",
+  "node_count": 43,
+  "edge_count": 42,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-27T09:33:24Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-07-dataverse-sharepoint-bidirectional-bridge.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recorrencia_Ponte_corp([\"Recorrencia Ponte CORP (trigger)\"])\n  N_Bridge_Init_Created[\"Bridge Init Created (action)\"]\n  N_Listar_Requisicoes_Pendentes[\"Listar Requisicoes Pendentes (action)\"]\n  N_ForEach_Requisicao_Pendente[\"ForEach Requisicao Pendente (loop)\"]\n  N_Reset_Var_Created[\"Reset Var Created (action)\"]\n  N_Marcar_Processando[\"Marcar Processando (action)\"]\n  N_Switch_Operacao{\"Switch Operacao (condition)\"}\n  N_Bridge_Consultar_Acidentes_SP[\"Bridge Consultar Acidentes SP (action)\"]\n  N_Bridge_Listar_Espelho_DV[\"Bridge Listar Espelho DV (action)\"]\n  N_ForEach_Sync_Acidentes_DV[\"ForEach Sync Acidentes DV (loop)\"]\n  N_Filtrar_Acidente_Existente[\"Filtrar Acidente Existente (action)\"]\n  N_Compor_Item_Espelho_DV[\"Compor Item Espelho DV (action)\"]\n  N_Cond_Acidente_Existe_DV{\"Cond Acidente Existe DV (condition)\"}\n  N_Atualizar_Acidente_DV[\"Atualizar Acidente DV (action)\"]\n  N_Criar_Acidente_DV[\"Criar Acidente DV (action)\"]\n  N_Atualizar_Req_Sync_OK[\"Atualizar Req Sync OK (action)\"]\n  N_Bridge_Compor_Prompt[\"Bridge Compor Prompt (action)\"]\n  N_Bridge_Invocar_Agente[[\"Bridge Invocar Agente (agent_node)\"]]\n  N_Atualizar_Req_Copiloto_OK[[\"Atualizar Req Copiloto OK (agent_node)\"]]\n  N_Bridge_Cond_Trava_Relatorio{\"Bridge Cond Trava Relatorio (condition)\"}\n  N_Bridge_ForEach_Planos[\"Bridge ForEach Planos (loop)\"]\n  N_Bridge_Cond_Resp{\"Bridge Cond Resp (condition)\"}\n  N_Bridge_Ensure_Resp[\"Bridge Ensure Resp (action)\"]\n  N_Bridge_Cond_Corresp{\"Bridge Cond Corresp (condition)\"}\n  N_Bridge_Ensure_Corresp[\"Bridge Ensure Corresp (action)\"]\n  N_Bridge_Compor_Base[\"Bridge Compor Base (action)\"]\n  N_Bridge_Compor_Unidade[\"Bridge Compor Unidade (action)\"]\n  N_Bridge_Compor_Data[\"Bridge Compor Data (action)\"]\n  N_Bridge_Compor_Resp[\"Bridge Compor Resp (action)\"]\n  N_Bridge_Compor_Final[\"Bridge Compor Final (action)\"]\n  N_Bridge_Criar_Plano_SP[\"Bridge Criar Plano SP (action)\"]\n  N_Bridge_Append_Item[\"Bridge Append Item (action)\"]\n  N_Bridge_Cond_Atualizar_Acidente_SP{\"Bridge Cond Atualizar Acidente SP (condition)\"}\n  N_Bridge_Atualizar_Acidente_SP[\"Bridge Atualizar Acidente SP (action)\"]\n  N_Atualizar_Req_Planos_OK[\"Atualizar Req Planos OK (action)\"]\n  N_Atualizar_Req_Planos_Bloqueado[\"Atualizar Req Planos Bloqueado (action)\"]\n  N_Bridge_ForEach_Cobranca[\"Bridge ForEach Cobranca (loop)\"]\n  N_Bridge_Cond_Resp_Email{\"Bridge Cond Resp Email (condition)\"}\n  N_Bridge_Enviar_Email_Cobranca[\"Bridge Enviar Email Cobranca (action)\"]\n  N_Bridge_Append_Cobranca[\"Bridge Append Cobranca (action)\"]\n  N_Atualizar_Req_Cobranca_OK[\"Atualizar Req Cobranca OK (action)\"]\n  N_Atualizar_Req_Op_Desconhecida[\"Atualizar Req Op Desconhecida (action)\"]\n  N_Marcar_Erro_Falha_Bridge[\"Marcar Erro Falha Bridge (action)\"]\n  N_Recorrencia_Ponte_corp --> N_Bridge_Init_Created\n  N_Bridge_Init_Created --> N_Listar_Requisicoes_Pendentes\n  N_Listar_Requisicoes_Pendentes --> N_ForEach_Requisicao_Pendente\n  N_ForEach_Requisicao_Pendente -->|\"loop_body\"| N_Reset_Var_Created\n  N_Reset_Var_Created -->|\"loop_body\"| N_Marcar_Processando\n  N_Marcar_Processando -->|\"loop_body\"| N_Switch_Operacao\n  N_Switch_Operacao -->|\"case:Case_SYNC_SP\"| N_Bridge_Consultar_Acidentes_SP\n  N_Bridge_Consultar_Acidentes_SP -->|\"case:Case_SYNC_SP\"| N_Bridge_Listar_Espelho_DV\n  N_Bridge_Listar_Espelho_DV -->|\"case:Case_SYNC_SP\"| N_ForEach_Sync_Acidentes_DV\n  N_ForEach_Sync_Acidentes_DV -->|\"loop_body\"| N_Filtrar_Acidente_Existente\n  N_Filtrar_Acidente_Existente -->|\"loop_body\"| N_Compor_Item_Espelho_DV\n  N_Compor_Item_Espelho_DV -->|\"loop_body\"| N_Cond_Acidente_Existe_DV\n  N_Cond_Acidente_Existe_DV -->|\"true\"| N_Atualizar_Acidente_DV\n  N_Cond_Acidente_Existe_DV -->|\"false\"| N_Criar_Acidente_DV\n  N_ForEach_Sync_Acidentes_DV -->|\"case:Case_SYNC_SP\"| N_Atualizar_Req_Sync_OK\n  N_Switch_Operacao -->|\"case:Case_COPILOTO_IA\"| N_Bridge_Compor_Prompt\n  N_Bridge_Compor_Prompt -->|\"case:Case_COPILOTO_IA\"| N_Bridge_Invocar_Agente\n  N_Bridge_Invocar_Agente -->|\"case:Case_COPILOTO_IA\"| N_Atualizar_Req_Copiloto_OK\n  N_Switch_Operacao -->|\"case:Case_PUBLICAR_PLANOS_SP\"| N_Bridge_Cond_Trava_Relatorio\n  N_Bridge_Cond_Trava_Relatorio -->|\"true\"| N_Bridge_ForEach_Planos\n  N_Bridge_ForEach_Planos -->|\"loop_body\"| N_Bridge_Cond_Resp\n  N_Bridge_Cond_Resp -->|\"true\"| N_Bridge_Ensure_Resp\n  N_Bridge_Cond_Resp -->|\"loop_body\"| N_Bridge_Cond_Corresp\n  N_Bridge_Cond_Corresp -->|\"true\"| N_Bridge_Ensure_Corresp\n  N_Bridge_Cond_Corresp -->|\"loop_body\"| N_Bridge_Compor_Base\n  N_Bridge_Compor_Base -->|\"loop_body\"| N_Bridge_Compor_Unidade\n  N_Bridge_Compor_Unidade -->|\"loop_body\"| N_Bridge_Compor_Data\n  N_Bridge_Compor_Data -->|\"loop_body\"| N_Bridge_Compor_Resp\n  N_Bridge_Compor_Resp -->|\"loop_body\"| N_Bridge_Compor_Final\n  N_Bridge_Compor_Final -->|\"loop_body\"| N_Bridge_Criar_Plano_SP\n  N_Bridge_Criar_Plano_SP -->|\"loop_body\"| N_Bridge_Append_Item\n  N_Bridge_ForEach_Planos -->|\"true\"| N_Bridge_Cond_Atualizar_Acidente_SP\n  N_Bridge_Cond_Atualizar_Acidente_SP -->|\"true\"| N_Bridge_Atualizar_Acidente_SP\n  N_Bridge_Cond_Atualizar_Acidente_SP -->|\"true\"| N_Atualizar_Req_Planos_OK\n  N_Bridge_Cond_Trava_Relatorio -->|\"false\"| N_Atualizar_Req_Planos_Bloqueado\n  N_Switch_Operacao -->|\"case:Case_COBRAR_EMAILS\"| N_Bridge_ForEach_Cobranca\n  N_Bridge_ForEach_Cobranca -->|\"loop_body\"| N_Bridge_Cond_Resp_Email\n  N_Bridge_Cond_Resp_Email -->|\"true\"| N_Bridge_Enviar_Email_Cobranca\n  N_Bridge_Enviar_Email_Cobranca -->|\"true\"| N_Bridge_Append_Cobranca\n  N_Bridge_ForEach_Cobranca -->|\"case:Case_COBRAR_EMAILS\"| N_Atualizar_Req_Cobranca_OK\n  N_Switch_Operacao -->|\"default\"| N_Atualizar_Req_Op_Desconhecida\n  N_Switch_Operacao -->|\"loop_body\"| N_Marcar_Erro_Falha_Bridge",
+  "nodes": [
+    {
+      "node_id": "Recorrencia_Ponte_corp",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recorrencia Ponte CORP",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recorrencia Ponte CORP (builtin_recurrence::Recurrence) | Schedule: every 1 Minute",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Minute\",\"interval\":1},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Bridge_Init_Created",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Bridge Init Created",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Bridge Init Created (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varBridgeCreated\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Listar_Requisicoes_Pendentes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Requisicoes Pendentes",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Listar Requisicoes Pendentes (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_requests | OData Filter: corp_status eq 'Pendente'",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Init_Created\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"$filter\":\"corp_status eq 'Pendente'\",\"$orderby\":\"createdon asc\",\"$top\":5}}}"
+    },
+    {
+      "node_id": "ForEach_Requisicao_Pendente",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "ForEach Requisicao Pendente",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] ForEach Requisicao Pendente (builtin_foreach::Foreach) | Iterates over: @coalesce(body('Listar_Requisicoes_Pendentes')?['value'], json('[]'))",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(body('Listar_Requisicoes_Pendentes')?['value'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Reset_Var_Created\",\"Marcar_Processando\",\"Switch_Operacao\",\"Marcar_Erro_Falha_Bridge\"]},\"runAfter\":{\"Listar_Requisicoes_Pendentes\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Reset_Var_Created",
+      "parent_scope_id": "ForEach_Requisicao_Pendente",
+      "node_kind": "action",
+      "title": "Reset Var Created",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Reset Var Created (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varBridgeCreated\",\"value\":[]}}"
+    },
+    {
+      "node_id": "Marcar_Processando",
+      "parent_scope_id": "ForEach_Requisicao_Pendente",
+      "node_kind": "action",
+      "title": "Marcar Processando",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Marcar Processando (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"Reset_Var_Created\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Processando\"}}}}"
+    },
+    {
+      "node_id": "Switch_Operacao",
+      "parent_scope_id": "ForEach_Requisicao_Pendente",
+      "node_kind": "condition",
+      "title": "Switch Operacao",
+      "connector_id": "builtin_switch",
+      "operation_id": "Switch",
+      "summary": "[CONDITION] Switch Operacao (builtin_switch::Switch) | Condition: \"@toUpper(trim(string(coalesce(items('ForEach_Requisicao_Pendente')?['corp_operacao'], ''))))\"",
+      "wdl_fragment_json": "{\"runAfter\":{\"Marcar_Processando\":[\"Succeeded\"]},\"cases\":{\"Case_SYNC_SP\":{\"case\":\"SYNC_SP\",\"actions\":{\"_nested_action_keys\":[\"Bridge_Consultar_Acidentes_SP\",\"Bridge_Listar_Espelho_DV\",\"ForEach_Sync_Acidentes_DV\",\"Atualizar_Req_Sync_OK\"]}},\"Case_COPILOTO_IA\":{\"case\":\"COPILOTO_IA\",\"actions\":{\"_nested_action_keys\":[\"Bridge_Compor_Prompt\",\"Bridge_Invocar_Agente\",\"Atualizar_Req_Copiloto_OK\"]}},\"Case_PUBLICAR_PLANOS_SP\":{\"case\":\"PUBLICAR_PLANOS_SP\",\"actions\":{\"_nested_action_keys\":[\"Bridge_Cond_Trava_Relatorio\"]}},\"Case_COBRAR_EMAILS\":{\"case\":\"COBRAR_EMAILS\",\"actions\":{\"_nested_action_keys\":[\"Bridge_ForEach_Cobranca\",\"Atualizar_Req_Cobranca_OK\"]}}},\"default\":{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Req_Op_Desconhecida\"]}},\"expression\":\"@toUpper(trim(string(coalesce(items('ForEach_Requisicao_Pendente')?['corp_operacao'], ''))))\",\"type\":\"Switch\"}"
+    },
+    {
+      "node_id": "Bridge_Consultar_Acidentes_SP",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "action",
+      "title": "Bridge Consultar Acidentes SP",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Bridge Consultar Acidentes SP (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"GET\",\"parameters/uri\":\"_api/web/lists(guid'e51cf253-149a-47d4-82a5-fde98a65cc87')/items?$top=80&$orderby=ID desc\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Bridge_Listar_Espelho_DV",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "action",
+      "title": "Bridge Listar Espelho DV",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Bridge Listar Espelho DV (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_acidentesps",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Consultar_Acidentes_SP\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_acidentesps\",\"$select\":\"corp_acidentespid,corp_sp_id\",\"$top\":500}}}"
+    },
+    {
+      "node_id": "ForEach_Sync_Acidentes_DV",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "loop",
+      "title": "ForEach Sync Acidentes DV",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] ForEach Sync Acidentes DV (builtin_foreach::Foreach) | Iterates over: @take(coalesce(body('Bridge_Consultar_Acidentes_SP')?['value'], body('Bridge_Consultar_Acidentes_SP'",
+      "wdl_fragment_json": "{\"foreach\":\"@take(coalesce(body('Bridge_Consultar_Acidentes_SP')?['value'], body('Bridge_Consultar_Acidentes_SP')?['d']?['results'], json('[]')), 25)\",\"actions\":{\"_nested_action_keys\":[\"Filtrar_Acidente_Existente\",\"Compor_Item_Espelho_DV\",\"Cond_Acidente_Existe_DV\"]},\"runAfter\":{\"Bridge_Listar_Espelho_DV\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Filtrar_Acidente_Existente",
+      "parent_scope_id": "ForEach_Sync_Acidentes_DV",
+      "node_kind": "action",
+      "title": "Filtrar Acidente Existente",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Acidente Existente (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Bridge_Listar_Espelho_DV')?['value'], json('[]'))\",\"where\":\"@equals(string(item()?['corp_sp_id']), string(coalesce(items('ForEach_Sync_Acidentes_DV')?['ID'], items('ForEach_Sync_Acidentes_DV')?['Id'], '')))\"}}"
+    },
+    {
+      "node_id": "Compor_Item_Espelho_DV",
+      "parent_scope_id": "ForEach_Sync_Acidentes_DV",
+      "node_kind": "action",
+      "title": "Compor Item Espelho DV",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Espelho DV (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Acidente_Existente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"corp_sp_id\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['ID'], items('ForEach_Sync_Acidentes_DV')?['Id'], '')), 50)\",\"corp_ano\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['field_1'], substring(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['DATAOCORR_x00ca_NCIA'], '2026')), 0, 4))), 20)\",\"corp_data_ocorrencia\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['DATAOCORR_x00ca_NCIA'], '')), 50)\",\"corp_unidade\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['UNIDADE'], items('ForEach_Sync_Acidentes_DV')?['SIGLADAUNIDADE'], '')), 80)\",\"corp_titulo\":\"@take(coalesce(items('ForEach_Sync_Acidentes_DV')?['Title'], concat(coalesce(items('ForEach_Sync_Acidentes_DV')?['UNIDADE'], 'Enterprise'), ' — ', coalesce(items('ForEach_Sync_Acidentes_DV')?['field_3'], 'Ocorrência'))), 350)\",\"corp_tipo\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['field_3'], '')), 180)\",\"corp_classe\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['CLASSE'], '')), 80)\",\"corp_consequencia\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['CONSEQU_x00ca_NCIA'], '')), 200)\",\"corp_ambiente\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['AMBIENTE'], '')), 150)\",\"corp_descricao\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['DESCRI_x00c7__x00c3_O'], '')), 19000)\",\"corp_local\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['LOCAL'], '')), 250)\",\"corp_cidade\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['CIDADE'], '')), 120)\",\"corp_nome_acidentado\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['NOMEACIDENTADO'], items('ForEach_Sync_Acidentes_DV')?['VITIMA'], items('ForEach_Sync_Acidentes_DV')?['NOMECONDUTOR'], '')), 250)\",\"corp_relatorio_final_sp\":\"@take(string(coalesce(items('ForEach_Sync_Acidentes_DV')?['Relat_x00f3_rioFinal'], '')), 100)\",\"corp_raw_json\":\"@take(string(items('ForEach_Sync_Acidentes_DV')), 95000)\"}}"
+    },
+    {
+      "node_id": "Cond_Acidente_Existe_DV",
+      "parent_scope_id": "ForEach_Sync_Acidentes_DV",
+      "node_kind": "condition",
+      "title": "Cond Acidente Existe DV",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Acidente Existe DV (builtin_if::If) | Condition: {\"and\":[{\"greater\":[\"@length(body('Filtrar_Acidente_Existente'))\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Acidente_DV\"]},\"runAfter\":{\"Compor_Item_Espelho_DV\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Criar_Acidente_DV\"]}},\"expression\":{\"and\":[{\"greater\":[\"@length(body('Filtrar_Acidente_Existente'))\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Atualizar_Acidente_DV",
+      "parent_scope_id": "Cond_Acidente_Existe_DV",
+      "node_kind": "action",
+      "title": "Atualizar Acidente DV",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Acidente DV (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_acidentesps",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=minimal\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_acidentesps\",\"recordId\":\"@{first(body('Filtrar_Acidente_Existente'))?['corp_acidentespid']}\",\"item\":\"@outputs('Compor_Item_Espelho_DV')\"}}}"
+    },
+    {
+      "node_id": "Criar_Acidente_DV",
+      "parent_scope_id": "Cond_Acidente_Existe_DV",
+      "node_kind": "action",
+      "title": "Criar Acidente DV",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "CreateRecordWithOrganization",
+      "summary": "[ACTION] Criar Acidente DV (shared_commondataserviceforapps::CreateRecordWithOrganization) | Dataverse Entity: corp_acidentesps",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"CreateRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=minimal\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_acidentesps\",\"item\":\"@outputs('Compor_Item_Espelho_DV')\"}}}"
+    },
+    {
+      "node_id": "Atualizar_Req_Sync_OK",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "action",
+      "title": "Atualizar Req Sync OK",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Req Sync OK (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"ForEach_Sync_Acidentes_DV\":[\"Succeeded\",\"Failed\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Concluido\",\"corp_resposta_json\":\"@{string(setProperty(json('{\\\"ok\\\":true}'), 'total', length(coalesce(body('Bridge_Consultar_Acidentes_SP')?['value'], body('Bridge_Consultar_Acidentes_SP')?['d']?['results'], json('[]')))))}\"}}}}"
+    },
+    {
+      "node_id": "Bridge_Compor_Prompt",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "action",
+      "title": "Bridge Compor Prompt",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Bridge Compor Prompt (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@take(if(startsWith(trim(string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['prompt'], ''))), 'MODO HIPOTESES_FTA'), concat(string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['prompt'], '')), decodeUriComponent('%0A'), 'Instrucao: Gere sempre entre 4 e 6 hipoteses causais tecnicas no array JSON hypotheses para o tipo de ocorrencia e unidade informados, mesmo que a descricao seja preliminar.'), string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['prompt'], ''))), 5500)\"}"
+    },
+    {
+      "node_id": "Bridge_Invocar_Agente",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "agent_node",
+      "title": "Bridge Invocar Agente",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Bridge Invocar Agente (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Compor_Prompt\":[\"Succeeded\"]},\"limit\":{\"timeout\":\"PT2M\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"@{outputs('Bridge_Compor_Prompt')}\"}}}"
+    },
+    {
+      "node_id": "Atualizar_Req_Copiloto_OK",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "agent_node",
+      "title": "Atualizar Req Copiloto OK",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[AGENT_NODE] Atualizar Req Copiloto OK (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Invocar_Agente\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Concluido\",\"corp_resposta_json\":\"@{string(setProperty(json('{\\\"ok\\\":true}'), 'rawResult', string(coalesce(actions('Bridge_Invocar_Agente')?['outputs']?['body']?['result'], actions('Bridge_Invocar_Agente')?['outputs']?['body']?['lastResponse'], actions('Bridge_Invocar_Agente')?['outputs']?['body']?['message'], ''))))}\"}}}}"
+    },
+    {
+      "node_id": "Bridge_Cond_Trava_Relatorio",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "condition",
+      "title": "Bridge Cond Trava Relatorio",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Bridge Cond Trava Relatorio (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@equals(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['relatori",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Bridge_ForEach_Planos\",\"Bridge_Cond_Atualizar_Acidente_SP\",\"Atualizar_Req_Planos_OK\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Req_Planos_Bloqueado\"]}},\"expression\":{\"and\":[{\"equals\":[\"@equals(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['relatorio_emitido'], true)\",true]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Bridge_ForEach_Planos",
+      "parent_scope_id": "Bridge_Cond_Trava_Relatorio",
+      "node_kind": "loop",
+      "title": "Bridge ForEach Planos",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Bridge ForEach Planos (builtin_foreach::Foreach) | Iterates over: @coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['acoes'",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['acoes'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Bridge_Cond_Resp\",\"Bridge_Cond_Corresp\",\"Bridge_Compor_Base\",\"Bridge_Compor_Unidade\",\"Bridge_Compor_Data\",\"Bridge_Compor_Resp\",\"Bridge_Compor_Final\",\"Bridge_Criar_Plano_SP\",\"Bridge_Append_Item\"]},\"runAfter\":{},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Bridge_Cond_Resp",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "condition",
+      "title": "Bridge Cond Resp",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Bridge Cond Resp (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('Bridge_ForEach_Planos')?['responsavel_email'], ''))))\",tru",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Bridge_Ensure_Resp\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('Bridge_ForEach_Planos')?['responsavel_email'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Bridge_Ensure_Resp",
+      "parent_scope_id": "Bridge_Cond_Resp",
+      "node_kind": "action",
+      "title": "Bridge Ensure Resp",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Bridge Ensure Resp (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/ensureuser\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@{string(setProperty(json('{}'), 'logonName', concat('i:0#.f|membership|', trim(string(items('Bridge_ForEach_Planos')?['responsavel_email'])))))}\"}}}"
+    },
+    {
+      "node_id": "Bridge_Cond_Corresp",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "condition",
+      "title": "Bridge Cond Corresp",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Bridge Cond Corresp (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('Bridge_ForEach_Planos')?['corresponsavel_email'], ''))))\",",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Bridge_Ensure_Corresp\"]},\"runAfter\":{\"Bridge_Cond_Resp\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('Bridge_ForEach_Planos')?['corresponsavel_email'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Bridge_Ensure_Corresp",
+      "parent_scope_id": "Bridge_Cond_Corresp",
+      "node_kind": "action",
+      "title": "Bridge Ensure Corresp",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Bridge Ensure Corresp (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/ensureuser\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@{string(setProperty(json('{}'), 'logonName', concat('i:0#.f|membership|', trim(string(items('Bridge_ForEach_Planos')?['corresponsavel_email'])))))}\"}}}"
+    },
+    {
+      "node_id": "Bridge_Compor_Base",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Compor Base",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Bridge Compor Base (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Cond_Corresp\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"type\":\"Compose\",\"inputs\":{\"Title\":\"@coalesce(items('Bridge_ForEach_Planos')?['Title'], json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['Title'], '')\",\"UnidadeOperacional\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['UnidadeOperacional'], '')\",\"SIGLADAUNIDADE\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['SIGLADAUNIDADE'], '')\",\"Regional\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['Regional'], '')\",\"field_2\":\"@string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['sp_registro_id'], ''))\",\"field_3\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['field_3'], '')\",\"field_5\":\"@int(coalesce(items('Bridge_ForEach_Planos')?['nr_acao'], 1))\",\"field_7\":\"@coalesce(items('Bridge_ForEach_Planos')?['acoes_bloqueios'], '')\",\"TIPOA_x00c7__x00c3_OBLOQUEIO\":\"@coalesce(items('Bridge_ForEach_Planos')?['tipo_acao_bloqueio'], 'Procedimento')\",\"TIPODOPLANO\":\"@coalesce(items('Bridge_ForEach_Planos')?['tipo_do_plano'], 'Evento na Unidade')\",\"PRAZOS\":\"@coalesce(items('Bridge_ForEach_Planos')?['prazo'], '')\",\"A_x00c7__x00c3_OELIMINA_x002f_MI\":\"@coalesce(items('Bridge_ForEach_Planos')?['elimina_mitiga'], 'Elimina totalmente')\",\"TIPOOR_x00c7_AMENTO\":\"@coalesce(items('Bridge_ForEach_Planos')?['tipo_orcamento'], 'OPEX')\",\"JUSTIFICATIVADEENCERRAMENTO\":\"@coalesce(items('Bridge_ForEach_Planos')?['justificativa_eficacia'], '')\",\"MESOCORR_x00ca_NCIA\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['MESOCORR_x00ca_NCIA'], '')\",\"DESCRI_x00c7__x00c3_O\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['DESCRI_x00c7__x00c3_O'], '')\"}}"
+    },
+    {
+      "node_id": "Bridge_Compor_Unidade",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Compor Unidade",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Bridge Compor Unidade (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Compor_Base\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(greater(int(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['UNIDADEId'], 0)), 0), setProperty(outputs('Bridge_Compor_Base'), 'UNIDADEId', int(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['UNIDADEId'])), outputs('Bridge_Compor_Base'))\"}"
+    },
+    {
+      "node_id": "Bridge_Compor_Data",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Compor Data",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Bridge Compor Data (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Compor_Unidade\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(empty(trim(string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['DATAOCORR_x00ca_NCIA'], '')))), outputs('Bridge_Compor_Unidade'), setProperty(outputs('Bridge_Compor_Unidade'), 'DATAOCORR_x00ca_NCIA', json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['DATAOCORR_x00ca_NCIA']))\"}"
+    },
+    {
+      "node_id": "Bridge_Compor_Resp",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Compor Resp",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Bridge Compor Resp (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Compor_Data\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(equals(actions('Bridge_Ensure_Resp')?['status'], 'Succeeded'), setProperty(outputs('Bridge_Compor_Data'), 'RESPONS_x00c1_VELId', body('Bridge_Ensure_Resp')?['Id']), outputs('Bridge_Compor_Data'))\"}"
+    },
+    {
+      "node_id": "Bridge_Compor_Final",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Compor Final",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Bridge Compor Final (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Compor_Resp\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(equals(actions('Bridge_Ensure_Corresp')?['status'], 'Succeeded'), setProperty(outputs('Bridge_Compor_Resp'), 'CORRESPONS_x00c1_VELId', body('Bridge_Ensure_Corresp')?['Id']), outputs('Bridge_Compor_Resp'))\"}"
+    },
+    {
+      "node_id": "Bridge_Criar_Plano_SP",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Criar Plano SP",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Bridge Criar Plano SP (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Compor_Final\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'01ef6988-ad3c-4a4e-8a56-da2423893e9d')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@{string(outputs('Bridge_Compor_Final'))}\"}}}"
+    },
+    {
+      "node_id": "Bridge_Append_Item",
+      "parent_scope_id": "Bridge_ForEach_Planos",
+      "node_kind": "action",
+      "title": "Bridge Append Item",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Bridge Append Item (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Criar_Plano_SP\":[\"Succeeded\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varBridgeCreated\",\"value\":{\"id\":\"@coalesce(body('Bridge_Criar_Plano_SP')?['Id'], body('Bridge_Criar_Plano_SP')?['ID'], 0)\",\"nr_acao\":\"@int(coalesce(items('Bridge_ForEach_Planos')?['nr_acao'], 1))\"}}}"
+    },
+    {
+      "node_id": "Bridge_Cond_Atualizar_Acidente_SP",
+      "parent_scope_id": "Bridge_Cond_Trava_Relatorio",
+      "node_kind": "condition",
+      "title": "Bridge Cond Atualizar Acidente SP",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Bridge Cond Atualizar Acidente SP (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@equals(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['atualiza",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Bridge_Atualizar_Acidente_SP\"]},\"runAfter\":{\"Bridge_ForEach_Planos\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@equals(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['atualizar_acidente_sp'], true)\",true]},{\"equals\":[\"@isInt(trim(string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['sp_registro_id'], ''))))\",true]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Bridge_Atualizar_Acidente_SP",
+      "parent_scope_id": "Bridge_Cond_Atualizar_Acidente_SP",
+      "node_kind": "action",
+      "title": "Bridge Atualizar Acidente SP",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Bridge Atualizar Acidente SP (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"@concat('_api/web/lists(guid''e51cf253-149a-47d4-82a5-fde98a65cc87'')/items(', trim(string(coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['sp_registro_id'], ''))), ')')\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/body\":\"{\\\"Relat_x00f3_rioFinal\\\": \\\"Finalizado\\\", \\\"A_x00c7__x00d5_ESCORRETIVAS_x002\\\": \\\"EM ANDAMENTO\\\"}\"}}}"
+    },
+    {
+      "node_id": "Atualizar_Req_Planos_OK",
+      "parent_scope_id": "Bridge_Cond_Trava_Relatorio",
+      "node_kind": "action",
+      "title": "Atualizar Req Planos OK",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Req Planos OK (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Cond_Atualizar_Acidente_SP\":[\"Succeeded\",\"Skipped\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Concluido\",\"corp_resposta_json\":\"@{string(setProperty(setProperty(json('{\\\"ok\\\":true}'), 'created_items', variables('varBridgeCreated')), 'total_created', length(variables('varBridgeCreated'))))}\"}}}}"
+    },
+    {
+      "node_id": "Atualizar_Req_Planos_Bloqueado",
+      "parent_scope_id": "Bridge_Cond_Trava_Relatorio",
+      "node_kind": "action",
+      "title": "Atualizar Req Planos Bloqueado",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Req Planos Bloqueado (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Erro\",\"corp_mensagem_erro\":\"Emissão do Relatório Final obrigatória antes de criar planos no SharePoint.\",\"corp_resposta_json\":\"{\\\"ok\\\":false,\\\"error\\\":\\\"Emissão do Relatório Final obrigatória antes de criar planos no SharePoint.\\\"}\"}}}}"
+    },
+    {
+      "node_id": "Bridge_ForEach_Cobranca",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "loop",
+      "title": "Bridge ForEach Cobranca",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Bridge ForEach Cobranca (builtin_foreach::Foreach) | Iterates over: @coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['planos",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(json(coalesce(items('ForEach_Requisicao_Pendente')?['corp_payload_json'], '{}'))?['planos'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Bridge_Cond_Resp_Email\"]},\"runAfter\":{},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Bridge_Cond_Resp_Email",
+      "parent_scope_id": "Bridge_ForEach_Cobranca",
+      "node_kind": "condition",
+      "title": "Bridge Cond Resp Email",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Bridge Cond Resp Email (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('Bridge_ForEach_Cobranca')?['responsavel_email'], ''))))\",t",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Bridge_Enviar_Email_Cobranca\",\"Bridge_Append_Cobranca\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('Bridge_ForEach_Cobranca')?['responsavel_email'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Bridge_Enviar_Email_Cobranca",
+      "parent_scope_id": "Bridge_Cond_Resp_Email",
+      "node_kind": "action",
+      "title": "Bridge Enviar Email Cobranca",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Bridge Enviar Email Cobranca (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/SP.Utilities.Utility.SendEmail\",\"parameters/headers\":{\"Accept\":\"application/json;odata=verbose\",\"Content-Type\":\"application/json;odata=verbose\"},\"parameters/body\":\"{\\\\\\\"properties\\\\\\\":{\\\\\\\"__metadata\\\\\\\":{\\\\\\\"type\\\\\\\":\\\\\\\"SP.Utilities.EmailProperties\\\\\\\"},\\\\\\\"To\\\\\\\":{\\\\\\\"results\\\\\\\":[\\\\\\\"@{trim(string(items('Bridge_ForEach_Cobranca')?['responsavel_email']))}\\\\\\\"]},\\\\\\\"Subject\\\\\\\":\\\\\\\"CORP [COBRANÇA DE PLANO DE AÇÃO] - @{coalesce(items('Bridge_ForEach_Cobranca')?['titulo'], 'Ação Corretiva')} (Prazo: @{coalesce(items('Bridge_ForEach_Cobranca')?['prazo'], 'S/ Prazo')})\\\\\\\",\\\\\\\"Body\\\\\\\":\\\\\\\"<div style='font-family:Arial,sans-serif;max-width:650px;margin:0 auto;border:1px solid #dce7d5;border-radius:12px;overflow:hidden;background:#ffffff;'><div style='background:#004415;padding:20px;color:#ffffff;border-bottom:4px solid #fedc00;'><h2 style='margin:0;font-size:18px;'>Empresa Corporativa — CORP</h2><p style='margin:4px 0 0;font-size:13px;opacity:0.9;'>Lembrete de Cobrança e Acompanhamento de Plano de Ação</p></div><div style='padding:24px;color:#0b2a14;'><p style='font-size:14px;margin-top:0;'>Prezado(a) <b>@{coalesce(items('Bridge_ForEach_Cobranca')?['responsavel_nome'], 'Responsável')}</b>,</p><p style='font-size:13px;color:#486151;'>Consta pendente sob sua responsabilidade a implementação da ação de bloqueio vinculada à investigação de acidente do CORP:</p><table style='width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;'><tr><td style='padding:8px;border-bottom:1px solid #e6ece7;font-weight:bold;width:30%;background:#f4f6f4;'>Ação / Título:</td><td style='padding:8px;border-bottom:1px solid #e6ece7;'>@{items('Bridge_ForEach_Cobranca')?['titulo']}</td></tr><tr><td style='padding:8px;border-bottom:1px solid #e6ece7;font-weight:bold;background:#f4f6f4;'>Causa Raiz / FTA:</td><td style='padding:8px;border-bottom:1px solid #e6ece7;'>@{items('Bridge_ForEach_Cobranca')?['codigo_causa']}</td></tr><tr><td style='padding:8px;border-bottom:1px solid #e6ece7;font-weight:bold;background:#f4f6f4;'>Ação de Bloqueio:</td><td style='padding:8px;border-bottom:1px solid #e6ece7;'>@{items('Bridge_ForEach_Cobranca')?['acao_bloqueio']}</td></tr><tr><td style='padding:8px;border-bottom:1px solid #e6ece7;font-weight:bold;background:#f4f6f4;'>Prazo Limite:</td><td style='padding:8px;border-bottom:1px solid #e6ece7;color:#dc2626;font-weight:bold;'>@{items('Bridge_ForEach_Cobranca')?['prazo']}</td></tr><tr><td style='padding:8px;border-bottom:1px solid #e6ece7;font-weight:bold;background:#f4f6f4;'>Status Atual:</td><td style='padding:8px;border-bottom:1px solid #e6ece7;'>@{items('Bridge_ForEach_Cobranca')?['status']}</td></tr><tr><td style='padding:8px;border-bottom:1px solid #e6ece7;font-weight:bold;background:#f4f6f4;'>Periodicidade:</td><td style='padding:8px;border-bottom:1px solid #e6ece7;'>@{items('Bridge_ForEach_Cobranca')?['periodicidade_cobranca']}</td></tr></table><div style='margin-top:20px;text-align:center;'><a href='https://apps.powerapps.com/play/e/00000000-0000-0000-0000-000000000002/app/81efa89b-dcd5-4b1f-990a-e91d358ab291?tenantId=00000000-0000-0000-0000-000000000003' style='display:inline-block;padding:12px 24px;background:#268200;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;font-size:13px;'>Acessar Planner CORP no Power Apps</a></div><p style='margin-top:24px;font-size:11px;color:#758a7d;'>Mensagem automática gerada pelo Sistema CORP de Investigação de Acidentes — Empresa Corporativa.</p></div></div>\\\\\\\"}}\\\"\"}}}"
+    },
+    {
+      "node_id": "Bridge_Append_Cobranca",
+      "parent_scope_id": "Bridge_Cond_Resp_Email",
+      "node_kind": "action",
+      "title": "Bridge Append Cobranca",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Bridge Append Cobranca (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_Enviar_Email_Cobranca\":[\"Succeeded\",\"Failed\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varBridgeCreated\",\"value\":{\"id\":\"@coalesce(items('Bridge_ForEach_Cobranca')?['id'], '')\",\"nr_acao\":\"@int(coalesce(items('Bridge_ForEach_Cobranca')?['nr_acao'], 1))\",\"email\":\"@items('Bridge_ForEach_Cobranca')?['responsavel_email']\",\"status\":\"Enviado\"}}}"
+    },
+    {
+      "node_id": "Atualizar_Req_Cobranca_OK",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "action",
+      "title": "Atualizar Req Cobranca OK",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Req Cobranca OK (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"Bridge_ForEach_Cobranca\":[\"Succeeded\",\"Failed\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Concluido\",\"corp_resposta_json\":\"@{string(setProperty(setProperty(json('{\\\"ok\\\":true}'), 'total_cobrancas', length(variables('varBridgeCreated'))), 'cobrancas', variables('varBridgeCreated')))}\"}}}}"
+    },
+    {
+      "node_id": "Atualizar_Req_Op_Desconhecida",
+      "parent_scope_id": "Switch_Operacao",
+      "node_kind": "action",
+      "title": "Atualizar Req Op Desconhecida",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Atualizar Req Op Desconhecida (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Erro\",\"corp_mensagem_erro\":\"Operação CORP desconhecida.\"}}}}"
+    },
+    {
+      "node_id": "Marcar_Erro_Falha_Bridge",
+      "parent_scope_id": "ForEach_Requisicao_Pendente",
+      "node_kind": "action",
+      "title": "Marcar Erro Falha Bridge",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "UpdateOnlyRecordWithOrganization",
+      "summary": "[ACTION] Marcar Erro Falha Bridge (shared_commondataserviceforapps::UpdateOnlyRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"Switch_Operacao\":[\"Failed\",\"TimedOut\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"UpdateOnlyRecordWithOrganization\"},\"parameters\":{\"prefer\":\"return=representation\",\"If-Match\":\"*\",\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"recordId\":\"@{items('ForEach_Requisicao_Pendente')?['corp_requestsid']}\",\"item\":{\"corp_status\":\"Erro\",\"corp_mensagem_erro\":\"Falha ao executar ponte Dataverse/SharePoint/IA.\"}}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recorrencia_Ponte_corp_to_Bridge_Init_Created",
+      "source_node_id": "Recorrencia_Ponte_corp",
+      "target_node_id": "Bridge_Init_Created",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Bridge_Init_Created_to_Listar_Requisicoes_Pendentes",
+      "source_node_id": "Bridge_Init_Created",
+      "target_node_id": "Listar_Requisicoes_Pendentes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Listar_Requisicoes_Pendentes_to_ForEach_Requisicao_Pendente",
+      "source_node_id": "Listar_Requisicoes_Pendentes",
+      "target_node_id": "ForEach_Requisicao_Pendente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_ForEach_Requisicao_Pendente_to_Reset_Var_Created",
+      "source_node_id": "ForEach_Requisicao_Pendente",
+      "target_node_id": "Reset_Var_Created",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_5_Reset_Var_Created_to_Marcar_Processando",
+      "source_node_id": "Reset_Var_Created",
+      "target_node_id": "Marcar_Processando",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_6_Marcar_Processando_to_Switch_Operacao",
+      "source_node_id": "Marcar_Processando",
+      "target_node_id": "Switch_Operacao",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_7_Switch_Operacao_to_Bridge_Consultar_Acidentes_SP",
+      "source_node_id": "Switch_Operacao",
+      "target_node_id": "Bridge_Consultar_Acidentes_SP",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_SYNC_SP"
+    },
+    {
+      "edge_id": "edge_8_Bridge_Consultar_Acidentes_SP_to_Bridge_Listar_Espelho_DV",
+      "source_node_id": "Bridge_Consultar_Acidentes_SP",
+      "target_node_id": "Bridge_Listar_Espelho_DV",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_SYNC_SP"
+    },
+    {
+      "edge_id": "edge_9_Bridge_Listar_Espelho_DV_to_ForEach_Sync_Acidentes_DV",
+      "source_node_id": "Bridge_Listar_Espelho_DV",
+      "target_node_id": "ForEach_Sync_Acidentes_DV",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_SYNC_SP"
+    },
+    {
+      "edge_id": "edge_10_ForEach_Sync_Acidentes_DV_to_Filtrar_Acidente_Existente",
+      "source_node_id": "ForEach_Sync_Acidentes_DV",
+      "target_node_id": "Filtrar_Acidente_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_11_Filtrar_Acidente_Existente_to_Compor_Item_Espelho_DV",
+      "source_node_id": "Filtrar_Acidente_Existente",
+      "target_node_id": "Compor_Item_Espelho_DV",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Compor_Item_Espelho_DV_to_Cond_Acidente_Existe_DV",
+      "source_node_id": "Compor_Item_Espelho_DV",
+      "target_node_id": "Cond_Acidente_Existe_DV",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Cond_Acidente_Existe_DV_to_Atualizar_Acidente_DV",
+      "source_node_id": "Cond_Acidente_Existe_DV",
+      "target_node_id": "Atualizar_Acidente_DV",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_Cond_Acidente_Existe_DV_to_Criar_Acidente_DV",
+      "source_node_id": "Cond_Acidente_Existe_DV",
+      "target_node_id": "Criar_Acidente_DV",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_15_ForEach_Sync_Acidentes_DV_to_Atualizar_Req_Sync_OK",
+      "source_node_id": "ForEach_Sync_Acidentes_DV",
+      "target_node_id": "Atualizar_Req_Sync_OK",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "case:Case_SYNC_SP"
+    },
+    {
+      "edge_id": "edge_16_Switch_Operacao_to_Bridge_Compor_Prompt",
+      "source_node_id": "Switch_Operacao",
+      "target_node_id": "Bridge_Compor_Prompt",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_COPILOTO_IA"
+    },
+    {
+      "edge_id": "edge_17_Bridge_Compor_Prompt_to_Bridge_Invocar_Agente",
+      "source_node_id": "Bridge_Compor_Prompt",
+      "target_node_id": "Bridge_Invocar_Agente",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_COPILOTO_IA"
+    },
+    {
+      "edge_id": "edge_18_Bridge_Invocar_Agente_to_Atualizar_Req_Copiloto_OK",
+      "source_node_id": "Bridge_Invocar_Agente",
+      "target_node_id": "Atualizar_Req_Copiloto_OK",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_COPILOTO_IA"
+    },
+    {
+      "edge_id": "edge_19_Switch_Operacao_to_Bridge_Cond_Trava_Relatorio",
+      "source_node_id": "Switch_Operacao",
+      "target_node_id": "Bridge_Cond_Trava_Relatorio",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_PUBLICAR_PLANOS_SP"
+    },
+    {
+      "edge_id": "edge_20_Bridge_Cond_Trava_Relatorio_to_Bridge_ForEach_Planos",
+      "source_node_id": "Bridge_Cond_Trava_Relatorio",
+      "target_node_id": "Bridge_ForEach_Planos",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_21_Bridge_ForEach_Planos_to_Bridge_Cond_Resp",
+      "source_node_id": "Bridge_ForEach_Planos",
+      "target_node_id": "Bridge_Cond_Resp",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_22_Bridge_Cond_Resp_to_Bridge_Ensure_Resp",
+      "source_node_id": "Bridge_Cond_Resp",
+      "target_node_id": "Bridge_Ensure_Resp",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Bridge_Cond_Resp_to_Bridge_Cond_Corresp",
+      "source_node_id": "Bridge_Cond_Resp",
+      "target_node_id": "Bridge_Cond_Corresp",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_24_Bridge_Cond_Corresp_to_Bridge_Ensure_Corresp",
+      "source_node_id": "Bridge_Cond_Corresp",
+      "target_node_id": "Bridge_Ensure_Corresp",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_25_Bridge_Cond_Corresp_to_Bridge_Compor_Base",
+      "source_node_id": "Bridge_Cond_Corresp",
+      "target_node_id": "Bridge_Compor_Base",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_26_Bridge_Compor_Base_to_Bridge_Compor_Unidade",
+      "source_node_id": "Bridge_Compor_Base",
+      "target_node_id": "Bridge_Compor_Unidade",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_27_Bridge_Compor_Unidade_to_Bridge_Compor_Data",
+      "source_node_id": "Bridge_Compor_Unidade",
+      "target_node_id": "Bridge_Compor_Data",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_28_Bridge_Compor_Data_to_Bridge_Compor_Resp",
+      "source_node_id": "Bridge_Compor_Data",
+      "target_node_id": "Bridge_Compor_Resp",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_29_Bridge_Compor_Resp_to_Bridge_Compor_Final",
+      "source_node_id": "Bridge_Compor_Resp",
+      "target_node_id": "Bridge_Compor_Final",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_30_Bridge_Compor_Final_to_Bridge_Criar_Plano_SP",
+      "source_node_id": "Bridge_Compor_Final",
+      "target_node_id": "Bridge_Criar_Plano_SP",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_31_Bridge_Criar_Plano_SP_to_Bridge_Append_Item",
+      "source_node_id": "Bridge_Criar_Plano_SP",
+      "target_node_id": "Bridge_Append_Item",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_32_Bridge_ForEach_Planos_to_Bridge_Cond_Atualizar_Acidente_SP",
+      "source_node_id": "Bridge_ForEach_Planos",
+      "target_node_id": "Bridge_Cond_Atualizar_Acidente_SP",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_33_Bridge_Cond_Atualizar_Acidente_SP_to_Bridge_Atualizar_Acidente_SP",
+      "source_node_id": "Bridge_Cond_Atualizar_Acidente_SP",
+      "target_node_id": "Bridge_Atualizar_Acidente_SP",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_34_Bridge_Cond_Atualizar_Acidente_SP_to_Atualizar_Req_Planos_OK",
+      "source_node_id": "Bridge_Cond_Atualizar_Acidente_SP",
+      "target_node_id": "Atualizar_Req_Planos_OK",
+      "run_after_status": "Succeeded,Skipped",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_35_Bridge_Cond_Trava_Relatorio_to_Atualizar_Req_Planos_Bloqueado",
+      "source_node_id": "Bridge_Cond_Trava_Relatorio",
+      "target_node_id": "Atualizar_Req_Planos_Bloqueado",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_36_Switch_Operacao_to_Bridge_ForEach_Cobranca",
+      "source_node_id": "Switch_Operacao",
+      "target_node_id": "Bridge_ForEach_Cobranca",
+      "run_after_status": "Succeeded",
+      "branch_label": "case:Case_COBRAR_EMAILS"
+    },
+    {
+      "edge_id": "edge_37_Bridge_ForEach_Cobranca_to_Bridge_Cond_Resp_Email",
+      "source_node_id": "Bridge_ForEach_Cobranca",
+      "target_node_id": "Bridge_Cond_Resp_Email",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_38_Bridge_Cond_Resp_Email_to_Bridge_Enviar_Email_Cobranca",
+      "source_node_id": "Bridge_Cond_Resp_Email",
+      "target_node_id": "Bridge_Enviar_Email_Cobranca",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_39_Bridge_Enviar_Email_Cobranca_to_Bridge_Append_Cobranca",
+      "source_node_id": "Bridge_Enviar_Email_Cobranca",
+      "target_node_id": "Bridge_Append_Cobranca",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_40_Bridge_ForEach_Cobranca_to_Atualizar_Req_Cobranca_OK",
+      "source_node_id": "Bridge_ForEach_Cobranca",
+      "target_node_id": "Atualizar_Req_Cobranca_OK",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "case:Case_COBRAR_EMAILS"
+    },
+    {
+      "edge_id": "edge_41_Switch_Operacao_to_Atualizar_Req_Op_Desconhecida",
+      "source_node_id": "Switch_Operacao",
+      "target_node_id": "Atualizar_Req_Op_Desconhecida",
+      "run_after_status": "Succeeded",
+      "branch_label": "default"
+    },
+    {
+      "edge_id": "edge_42_Switch_Operacao_to_Marcar_Erro_Falha_Bridge",
+      "source_node_id": "Switch_Operacao",
+      "target_node_id": "Marcar_Erro_Falha_Bridge",
+      "run_after_status": "Failed,TimedOut",
+      "branch_label": "loop_body"
+    }
+  ]
+}

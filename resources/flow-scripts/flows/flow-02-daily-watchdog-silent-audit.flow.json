@@ -1,0 +1,168 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000002",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-02-daily-watchdog-silent-audit",
+  "display_name": "Watchdog e Auditoria Diária Silenciosa",
+  "state": "Started",
+  "category": "avisos",
+  "complexity_tier": "large",
+  "node_count": 9,
+  "edge_count": 8,
+  "required_connections": [
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-28T15:03:22Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-02-daily-watchdog-silent-audit.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Compor_Catalogo_Fluxos_corp_unidade_op[\"Compor Catalogo Fluxos Compliance operacional (action)\"]\n  N_Compor_Relatorio_Saude_Diaria_Silenciosa[[\"Compor Relatorio Saude Diaria Silenciosa (agent_node)\"]]\n  N_Testar_Biblioteca_Entrada_PDFs_SST[\"Testar Biblioteca Entrada PDFs Compliance (action)\"]\n  N_Testar_Leitura_Auditoria_PT[[\"Testar Leitura Auditoria PT (agent_node)\"]]\n  N_Testar_Leitura_Checklist_equipamento[\"Testar Leitura Checklist operacional (action)\"]\n  N_Testar_Leitura_Desvios_PT[\"Testar Leitura Desvios PT (action)\"]\n  N_Testar_Leitura_corp_Desvios[\"Testar Leitura CORP Desvios (action)\"]\n  N_Testar_Leitura_corp_Equipe[\"Testar Leitura CORP Equipe (action)\"]\n  N_Recurrence --> N_Compor_Catalogo_Fluxos_corp_unidade_op\n  N_Testar_Leitura_corp_Equipe --> N_Compor_Relatorio_Saude_Diaria_Silenciosa\n  N_Testar_Leitura_Checklist_equipamento --> N_Testar_Biblioteca_Entrada_PDFs_SST\n  N_Compor_Catalogo_Fluxos_corp_unidade_op --> N_Testar_Leitura_Auditoria_PT\n  N_Testar_Leitura_Desvios_PT --> N_Testar_Leitura_Checklist_equipamento\n  N_Testar_Leitura_Auditoria_PT --> N_Testar_Leitura_Desvios_PT\n  N_Testar_Biblioteca_Entrada_PDFs_SST --> N_Testar_Leitura_corp_Desvios\n  N_Testar_Leitura_corp_Desvios --> N_Testar_Leitura_corp_Equipe",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"schedule\":{\"hours\":[\"7\"],\"minutes\":[0]},\"timeZone\":\"E. South America Standard Time\"},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Catalogo_Fluxos_corp_unidade_op",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Catalogo Fluxos Compliance operacional",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Catalogo Fluxos Compliance operacional (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"Ambiente\":\"autoBR@x - Desenvolvimento (00000000-0000-0000-0000-000000000001)\",\"DataHoraExecucao\":\"@formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd HH:mm:ss')\",\"FluxosMonitorados\":[{\"Frente\":\"Auditoria PT\",\"Id\":\"82ea52af-2604-dc33-d981-cf35ecbe21fd\",\"Nome\":\"Compliance - Auditoria PT - Leitura Automática de PDF (Template Padrão) - operacional\"},{\"Frente\":\"Auditoria PT\",\"Id\":\"67432183-e924-e101-0af8-39f7c3a96dca\",\"Nome\":\"Compliance - Auditoria PT - Consulta Meta, Cobrança Diária e Card Semanal - operacional\"},{\"Frente\":\"Auditoria PT\",\"Id\":\"59ed976b-0516-9a49-1a8b-a5d4ad267997\",\"Nome\":\"Compliance - Auditoria PT - Relatório de Análise Semanal - Base operacional\"},{\"Frente\":\"Auditoria PT\",\"Id\":\"666e6a72-1f9c-5df7-be74-fdbe9bd418cd\",\"Nome\":\"Compliance - Auditoria PT - Relatório de Análise Mensal - Base operacional\"},{\"Frente\":\"operacional\",\"Id\":\"22aa7206-d4e7-a002-171b-f732dfb00e6c\",\"Nome\":\"Compliance - operacional - Leitura Automática de PDF (Template Padrão) via Agentes IA - operacional\"},{\"Frente\":\"operacional\",\"Id\":\"44210afa-02a9-b686-8493-127a5874d01f\",\"Nome\":\"Compliance - operacional - Processamento do Microsoft Forms via Agentes e Tratativa no Teams - operacional\"},{\"Frente\":\"operacional\",\"Id\":\"b8529e29-9afc-33ea-3412-8b3c98fc575a\",\"Nome\":\"Compliance - operacional - Aviso Diário no Teams (Link Forms vs Botão Ignorar com Desvio) - operacional\"},{\"Frente\":\"operacional\",\"Id\":\"54632ab4-ba27-551a-6d7b-d5de14b110f3\",\"Nome\":\"Compliance - operacional - 04 - Relatório Semanal Executivo de Checklists e Itens Críticos - operacional\"},{\"Frente\":\"CORP\",\"Id\":\"613981c6-a1ce-3e32-f802-55d8e439fffd\",\"Nome\":\"Compliance - CORP - Relatório de Análise Trimestral - Base operacional\"},{\"Frente\":\"CORP\",\"Id\":\"1c14240d-f8bd-dbbf-ec57-e987c78e41a7\",\"Nome\":\"Compliance - CORP - Cobrança e Painel Semanal - Base operacional\"}],\"ModoSilencioso\":true}}"
+    },
+    {
+      "node_id": "Compor_Relatorio_Saude_Diaria_Silenciosa",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Compor Relatorio Saude Diaria Silenciosa",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Relatorio Saude Diaria Silenciosa (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Testar_Leitura_corp_Equipe\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"DataVerificacao\":\"@outputs('Compor_Catalogo_Fluxos_corp_unidade_op')?['DataHoraExecucao']\",\"DisparosParaUsuarios\":false,\"QtdFluxosMonitorados\":10,\"StatusBibliotecaPDFs\":\"@if(greaterOrEquals(length(coalesce(body('Testar_Biblioteca_Entrada_PDFs_SST')?['value'], createArray())), 0), 'OK', 'ERRO')\",\"StatusListaAuditoriaPT\":\"@if(greaterOrEquals(length(coalesce(body('Testar_Leitura_Auditoria_PT')?['value'], createArray())), 0), 'OK', 'ERRO')\",\"StatusListaDesviosPT\":\"@if(greaterOrEquals(length(coalesce(body('Testar_Leitura_Desvios_PT')?['value'], createArray())), 0), 'OK', 'ERRO')\",\"StatusListaequipamento\":\"@if(greaterOrEquals(length(coalesce(body('Testar_Leitura_Checklist_equipamento')?['value'], createArray())), 0), 'OK', 'ERRO')\",\"StatusListacorpDesvios\":\"@if(greaterOrEquals(length(coalesce(body('Testar_Leitura_corp_Desvios')?['value'], createArray())), 0), 'OK', 'ERRO')\",\"StatusListacorpEquipe\":\"@if(greaterOrEquals(length(coalesce(body('Testar_Leitura_corp_Equipe')?['value'], createArray())), 0), 'OK', 'ERRO')\",\"UltimoIdAuditoriaPT\":\"@first(coalesce(body('Testar_Leitura_Auditoria_PT')?['value'], createArray()))?['ID']\",\"UltimoIdequipamento\":\"@first(coalesce(body('Testar_Leitura_Checklist_equipamento')?['value'], createArray()))?['ID']\",\"UltimoIdcorp\":\"@first(coalesce(body('Testar_Leitura_corp_Desvios')?['value'], createArray()))?['ID']\"}}"
+    },
+    {
+      "node_id": "Testar_Biblioteca_Entrada_PDFs_SST",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Testar Biblioteca Entrada PDFs Compliance",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Testar Biblioteca Entrada PDFs Compliance (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Testar_Leitura_Checklist_equipamento\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"},\"parameters/method\":\"GET\",\"parameters/uri\":\"_api/web/lists(guid'f01d1795-93bc-491c-b352-3e69283fc89e')/items?$top=1&$select=Id,Created&$orderby=Id desc\"}}}"
+    },
+    {
+      "node_id": "Testar_Leitura_Auditoria_PT",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Testar Leitura Auditoria PT",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[AGENT_NODE] Testar Leitura Auditoria PT (shared_sharepointonline::GetItems) | Table/List: c80e94c7-b7d8-4130-95f0-e665abe13499",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Catalogo_Fluxos_corp_unidade_op\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$orderby\":\"ID desc\",\"$top\":1,\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"c80e94c7-b7d8-4130-95f0-e665abe13499\"}}}"
+    },
+    {
+      "node_id": "Testar_Leitura_Checklist_equipamento",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Testar Leitura Checklist operacional",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Testar Leitura Checklist operacional (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Testar_Leitura_Desvios_PT\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"},\"parameters/method\":\"GET\",\"parameters/uri\":\"_api/web/lists(guid'32e2e372-46e5-4251-ad93-6fdf7622c5ac')/items?$top=1&$select=ID,Title,Created&$orderby=ID desc\"}}}"
+    },
+    {
+      "node_id": "Testar_Leitura_Desvios_PT",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Testar Leitura Desvios PT",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Testar Leitura Desvios PT (shared_sharepointonline::GetItems) | Table/List: 6ad99008-6777-4ba4-9aa2-2c2ef898f91a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Testar_Leitura_Auditoria_PT\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$orderby\":\"ID desc\",\"$top\":1,\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"6ad99008-6777-4ba4-9aa2-2c2ef898f91a\"}}}"
+    },
+    {
+      "node_id": "Testar_Leitura_corp_Desvios",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Testar Leitura CORP Desvios",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Testar Leitura CORP Desvios (shared_sharepointonline::GetItems) | Table/List: 235a459d-d142-4513-9f02-5bc8ed6283b5 | OData Filter: UnidadeId eq 419",
+      "wdl_fragment_json": "{\"runAfter\":{\"Testar_Biblioteca_Entrada_PDFs_SST\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$filter\":\"UnidadeId eq 419\",\"$orderby\":\"ID desc\",\"$top\":1,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"235a459d-d142-4513-9f02-5bc8ed6283b5\"}}}"
+    },
+    {
+      "node_id": "Testar_Leitura_corp_Equipe",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Testar Leitura CORP Equipe",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Testar Leitura CORP Equipe (shared_sharepointonline::GetItems) | Table/List: dfb03254-a47e-4c9c-b2c5-508a228c087a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Testar_Leitura_corp_Desvios\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$orderby\":\"ID desc\",\"$top\":1,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"dfb03254-a47e-4c9c-b2c5-508a228c087a\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_to_Compor_Catalogo_Fluxos_corp_unidade_op",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Catalogo_Fluxos_corp_unidade_op",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Testar_Leitura_corp_Equipe_to_Compor_Relatorio_Saude_Diaria_Silenciosa",
+      "source_node_id": "Testar_Leitura_corp_Equipe",
+      "target_node_id": "Compor_Relatorio_Saude_Diaria_Silenciosa",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Testar_Leitura_Checklist_equipamento_to_Testar_Biblioteca_Entrada_PDFs_SST",
+      "source_node_id": "Testar_Leitura_Checklist_equipamento",
+      "target_node_id": "Testar_Biblioteca_Entrada_PDFs_SST",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Compor_Catalogo_Fluxos_corp_unidade_op_to_Testar_Leitura_Auditoria_PT",
+      "source_node_id": "Compor_Catalogo_Fluxos_corp_unidade_op",
+      "target_node_id": "Testar_Leitura_Auditoria_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Testar_Leitura_Desvios_PT_to_Testar_Leitura_Checklist_equipamento",
+      "source_node_id": "Testar_Leitura_Desvios_PT",
+      "target_node_id": "Testar_Leitura_Checklist_equipamento",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Testar_Leitura_Auditoria_PT_to_Testar_Leitura_Desvios_PT",
+      "source_node_id": "Testar_Leitura_Auditoria_PT",
+      "target_node_id": "Testar_Leitura_Desvios_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Testar_Biblioteca_Entrada_PDFs_corp_to_Testar_Leitura_corp_Desvios",
+      "source_node_id": "Testar_Biblioteca_Entrada_PDFs_SST",
+      "target_node_id": "Testar_Leitura_corp_Desvios",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Testar_Leitura_corp_Desvios_to_Testar_Leitura_corp_Equipe",
+      "source_node_id": "Testar_Leitura_corp_Desvios",
+      "target_node_id": "Testar_Leitura_corp_Equipe",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

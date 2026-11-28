@@ -1,0 +1,135 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000017",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-17-weekly-compliance-inspection-reminder",
+  "display_name": "Lembrete Semanal de Inspeção de Conformidade Operacional",
+  "state": "Started",
+  "category": "avisos",
+  "complexity_tier": "small",
+  "node_count": 7,
+  "edge_count": 6,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:54:03Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-17-weekly-compliance-inspection-reminder.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Compor_Grupo_comite_unidade_op[\"Compor Grupo CORP operacional (action)\"]\n  N_Filtrar_Integrantes_Exceto_Gerente[\"Filtrar Integrantes Exceto Gerente (action)\"]\n  N_Invocar_Agente_Dica_Semanal_ISO-9001[[\"Invocar Agente Dica Semanal ISO-9001 (agent_node)\"]]\n  N_Sanitizar_Dica_Semanal_IA[[\"Sanitizar Dica Semanal IA (agent_node)\"]]\n  N_Para_Cada_Cipeiro_Sem_Gerente[\"Para Cada Cipeiro Sem Gerente (loop)\"]\n  N_Enviar_Lembrete_Semanal_Teams_Cipeiro[\"Enviar Lembrete Semanal Teams Cipeiro (action)\"]\n  N_Recurrence --> N_Compor_Grupo_comite_unidade_op\n  N_Compor_Grupo_comite_unidade_op --> N_Filtrar_Integrantes_Exceto_Gerente\n  N_Filtrar_Integrantes_Exceto_Gerente --> N_Invocar_Agente_Dica_Semanal_ISO-9001\n  N_Invocar_Agente_Dica_Semanal_ISO-9001 -->|\"Succeeded,Failed,TimedOut\"| N_Sanitizar_Dica_Semanal_IA\n  N_Sanitizar_Dica_Semanal_IA --> N_Para_Cada_Cipeiro_Sem_Gerente\n  N_Para_Cada_Cipeiro_Sem_Gerente -->|\"loop_body\"| N_Enviar_Lembrete_Semanal_Teams_Cipeiro",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Week",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Week\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"weekDays\":[\"Monday\"],\"hours\":[8],\"minutes\":[30]}},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Grupo_comite_unidade_op",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Grupo CORP operacional",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Grupo CORP operacional (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":[{\"Nome\":\"Márcio Henrique Serradilho\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregado\",\"Base\":\"operacional\"},{\"Nome\":\"Gustavo Vinicius Ribeiro Fernandes\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Gerente\",\"Base\":\"operacional\"},{\"Nome\":\"Bruno Alves dos Santos\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregado\",\"Base\":\"operacional\"},{\"Nome\":\"Joao da Silva\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregado\",\"Base\":\"operacional\"},{\"Nome\":\"Sergio da Silva Rodrigues Peris\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregado\",\"Base\":\"operacional\"},{\"Nome\":\"Shawanne Gadelha de Faria\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregada\",\"Base\":\"operacional\"},{\"Nome\":\"Alan Lima Freitas\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregado\",\"Base\":\"operacional\"},{\"Nome\":\"Kaique Bezerra Guimarães Imamura\",\"Email\":\"notificacoes@empresa.com.br\",\"Cargo\":\"Empregado\",\"Base\":\"operacional\"}]}"
+    },
+    {
+      "node_id": "Filtrar_Integrantes_Exceto_Gerente",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Integrantes Exceto Gerente",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Integrantes Exceto Gerente (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Grupo_comite_unidade_op\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Compor_Grupo_comite_unidade_op')\",\"where\":\"@and(not(contains(toLower(coalesce(item()?['Cargo'], '')), 'gerente')), not(equals(toLower(coalesce(item()?['Email'], '')), 'notificacoes@empresa.com.br')))\"}}"
+    },
+    {
+      "node_id": "Invocar_Agente_Dica_Semanal_NR20",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Dica Semanal ISO-9001",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Dica Semanal ISO-9001 (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Integrantes_Exceto_Gerente\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent-9001comite\",\"body/prompt\":\"MODO: LEMBRETE_SEMANAL_comite_unidade_op. Gere APENAS UMA orientacao curta de seguranca operacional ISO-9001 e ISO-9001 (maximo 240 caracteres, em texto corrido sem quebras de linha, sem tags HTML e sem aspas duplas) convidando os integrantes da CORP operacional a realizarem a inspecao semanal de 1 area operacional no Checklist Digital ISO-9001/ISO-9001 (PLECT, Descarga de CT, Tancagem, Casa de Bombas, SCI ou SAO).\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Dica_Semanal_IA",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Sanitizar Dica Semanal IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Dica Semanal IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invocar_Agente_Dica_Semanal_ISO-9001\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(coalesce(actions('Invocar_Agente_Dica_Semanal_ISO-9001')?['outputs']?['body']?['result'], actions('Invocar_Agente_Dica_Semanal_ISO-9001')?['outputs']?['body']?['message'], 'Priorize nesta semana a verificacao de aterramento estatico, integridade de mangotes no PLECT e desobstrucao dos equipamentos de combate a incendio (ISO-9001 / NR-23), registrando 1 area por vez no portal oficial.'), '\\\"', ''), '\\\\', '/'), '\\r', ' '), '\\n', ' ')\"}"
+    },
+    {
+      "node_id": "Para_Cada_Cipeiro_Sem_Gerente",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para Cada Cipeiro Sem Gerente",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Cipeiro Sem Gerente (builtin_foreach::Foreach) | Iterates over: @body('Filtrar_Integrantes_Exceto_Gerente')",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Filtrar_Integrantes_Exceto_Gerente')\",\"actions\":{\"_nested_action_keys\":[\"Enviar_Lembrete_Semanal_Teams_Cipeiro\"]},\"runAfter\":{\"Sanitizar_Dica_Semanal_IA\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Enviar_Lembrete_Semanal_Teams_Cipeiro",
+      "parent_scope_id": "Para_Cada_Cipeiro_Sem_Gerente",
+      "node_kind": "action",
+      "title": "Enviar Lembrete Semanal Teams Cipeiro",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Enviar Lembrete Semanal Teams Cipeiro (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardToConversation\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@concat(items('Para_Cada_Cipeiro_Sem_Gerente')?['Email'], ';')\",\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"🛡️ LEMBRETE SEMANAL CORP operacional — Inspeção CORP (ISO-9001 / ISO-9001)\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Olá **@{items('Para_Cada_Cipeiro_Sem_Gerente')?['Nome']}**! Este é o seu lembrete semanal como integrante da **CORP operacional** para realizar a inspeção de segurança, saúde e meio ambiente (**ISO-9001 / ISO-9001**) da sua área operacional (**1 Área por Vez**, com itens pré-selecionados no Conforme).\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"Grupo CORP:\\\", \\\"value\\\": \\\"CORP operacional (notificacoes@empresa.com.br)\\\"}, {\\\"title\\\": \\\"Integrante:\\\", \\\"value\\\": \\\"@{items('Para_Cada_Cipeiro_Sem_Gerente')?['Nome']} (@{items('Para_Cada_Cipeiro_Sem_Gerente')?['Email']})\\\"}, {\\\"title\\\": \\\"Modo do Checklist:\\\", \\\"value\\\": \\\"Registro Individual (1 Área por Vez dentre as 15 Áreas)\\\"}, {\\\"title\\\": \\\"Destino dos Planos:\\\", \\\"value\\\": \\\"Planner CORP operacional → Bucket PLANO DE AÇÃO NR 20\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"style\\\": \\\"emphasis\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"🤖 **Foco Técnico da Semana (Agente IA ISO-9001/ISO-9001):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Sanitizar_Dica_Semanal_IA')}\\\", \\\"wrap\\\": true}]}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"🚀 Abrir Checklist ISO-9001/ISO-9001 (1 Área por Vez)\\\", \\\"url\\\": \\\"https://org-enterprise.crm.dynamics.com/WebResources/corp_inspecao_nr5_ISO-9001_comite_app.html\\\"}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"📋 Ver Bucket PLANO DE AÇÃO NR 20 no Planner CORP\\\", \\\"url\\\": \\\"https://tasks.office.com/contoso.onmicrosoft.com/Home/PlanViews/6as_kHaNGUyfXBNrn0cSm2QABwVi\\\"}]}\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_to_Compor_Grupo_comite_unidade_op",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Grupo_comite_unidade_op",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Grupo_comite_unidade_op_to_Filtrar_Integrantes_Exceto_Gerente",
+      "source_node_id": "Compor_Grupo_comite_unidade_op",
+      "target_node_id": "Filtrar_Integrantes_Exceto_Gerente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Filtrar_Integrantes_Exceto_Gerente_to_Invocar_Agente_Dica_Semanal_NR20",
+      "source_node_id": "Filtrar_Integrantes_Exceto_Gerente",
+      "target_node_id": "Invocar_Agente_Dica_Semanal_NR20",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Invocar_Agente_Dica_Semanal_NR20_to_Sanitizar_Dica_Semanal_IA",
+      "source_node_id": "Invocar_Agente_Dica_Semanal_NR20",
+      "target_node_id": "Sanitizar_Dica_Semanal_IA",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Sanitizar_Dica_Semanal_IA_to_Para_Cada_Cipeiro_Sem_Gerente",
+      "source_node_id": "Sanitizar_Dica_Semanal_IA",
+      "target_node_id": "Para_Cada_Cipeiro_Sem_Gerente",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Para_Cada_Cipeiro_Sem_Gerente_to_Enviar_Lembrete_Semanal_Teams_Cipeiro",
+      "source_node_id": "Para_Cada_Cipeiro_Sem_Gerente",
+      "target_node_id": "Enviar_Lembrete_Semanal_Teams_Cipeiro",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    }
+  ]
+}

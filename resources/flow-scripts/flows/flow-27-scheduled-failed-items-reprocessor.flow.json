@@ -1,0 +1,271 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000027",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-27-scheduled-failed-items-reprocessor",
+  "display_name": "Reprocessador Agendado de Registros Pendentes",
+  "state": "Started",
+  "category": "compliance",
+  "complexity_tier": "large",
+  "node_count": 15,
+  "edge_count": 14,
+  "required_connections": [
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:42:11Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-27-scheduled-failed-items-reprocessor.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recorrencia_Agendada_2h([\"Recorrencia Agendada 2h (trigger)\"])\n  N_Obter_Arquivos_corp_Entrada[\"Obter Arquivos Compliance Entrada (action)\"]\n  N_Para_Cada_Arquivo_Entrada[\"Para Cada Arquivo Entrada (loop)\"]\n  N_Cond_Eh_PDF_Valido{\"Cond Eh PDF Valido (condition)\"}\n  N_Cond_Deve_Reprocessar{\"Cond Deve Reprocessar (condition)\"}\n  N_Cond_Atingiu_Limite_3_Tentativas{\"Cond Atingiu Limite 3 Tentativas (condition)\"}\n  N_Definir_Motivo_Falha[\"Definir Motivo Falha (action)\"]\n  N_Notificar_Falha_Teams[\"Notificar Falha Teams (action)\"]\n  N_Obter_Conteudo_Origem_Falha[\"Obter Conteudo Origem Falha (action)\"]\n  N_Criar_Arquivo_Falha_Permanente[\"Criar Arquivo Falha Permanente (action)\"]\n  N_Excluir_Arquivo_Origem_Falha[\"Excluir Arquivo Origem Falha (action)\"]\n  N_Calcular_Novo_Nome_Retry[\"Calcular Novo Nome Retry (action)\"]\n  N_Obter_Conteudo_Arquivo_Origem[\"Obter Conteudo Arquivo Origem (action)\"]\n  N_Criar_Arquivo_Recebidos_Retry[\"Criar Arquivo Recebidos Retry (action)\"]\n  N_Excluir_Arquivo_Origem[\"Excluir Arquivo Origem (action)\"]\n  N_Recorrencia_Agendada_2h --> N_Obter_Arquivos_corp_Entrada\n  N_Obter_Arquivos_corp_Entrada --> N_Para_Cada_Arquivo_Entrada\n  N_Para_Cada_Arquivo_Entrada -->|\"loop_body\"| N_Cond_Eh_PDF_Valido\n  N_Cond_Eh_PDF_Valido -->|\"true\"| N_Cond_Deve_Reprocessar\n  N_Cond_Deve_Reprocessar -->|\"true\"| N_Cond_Atingiu_Limite_3_Tentativas\n  N_Cond_Atingiu_Limite_3_Tentativas -->|\"true\"| N_Definir_Motivo_Falha\n  N_Definir_Motivo_Falha -->|\"true\"| N_Notificar_Falha_Teams\n  N_Notificar_Falha_Teams -->|\"true\"| N_Obter_Conteudo_Origem_Falha\n  N_Obter_Conteudo_Origem_Falha -->|\"true\"| N_Criar_Arquivo_Falha_Permanente\n  N_Criar_Arquivo_Falha_Permanente -->|\"true\"| N_Excluir_Arquivo_Origem_Falha\n  N_Cond_Atingiu_Limite_3_Tentativas -->|\"false\"| N_Calcular_Novo_Nome_Retry\n  N_Calcular_Novo_Nome_Retry -->|\"false\"| N_Obter_Conteudo_Arquivo_Origem\n  N_Obter_Conteudo_Arquivo_Origem -->|\"false\"| N_Criar_Arquivo_Recebidos_Retry\n  N_Criar_Arquivo_Recebidos_Retry -->|\"false\"| N_Excluir_Arquivo_Origem",
+  "nodes": [
+    {
+      "node_id": "Recorrencia_Agendada_2h",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recorrencia Agendada 2h",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recorrencia Agendada 2h (builtin_recurrence::Recurrence) | Schedule: every 2 Hour",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Hour\",\"interval\":2},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Obter_Arquivos_corp_Entrada",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Arquivos Compliance Entrada",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileItems",
+      "summary": "[ACTION] Obter Arquivos Compliance Entrada (shared_sharepointonline::GetFileItems) | Table/List: f01d1795-93bc-491c-b352-3e69283fc89e",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetFileItems\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"f01d1795-93bc-491c-b352-3e69283fc89e\"}}}"
+    },
+    {
+      "node_id": "Para_Cada_Arquivo_Entrada",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Para Cada Arquivo Entrada",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Arquivo Entrada (builtin_foreach::Foreach) | Iterates over: @outputs('Obter_Arquivos_corp_Entrada')?['body/value']",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('Obter_Arquivos_corp_Entrada')?['body/value']\",\"actions\":{\"_nested_action_keys\":[\"Cond_Eh_PDF_Valido\"]},\"runAfter\":{\"Obter_Arquivos_corp_Entrada\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Cond_Eh_PDF_Valido",
+      "parent_scope_id": "Para_Cada_Arquivo_Entrada",
+      "node_kind": "condition",
+      "title": "Cond Eh PDF Valido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Eh PDF Valido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@endsWith(toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '')), '.p",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Cond_Deve_Reprocessar\"]},\"expression\":{\"and\":[{\"equals\":[\"@endsWith(toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '')), '.pdf')\",true]},{\"not\":{\"contains\":[\"@coalesce(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '')\",\"__falha_permanente\"]}},{\"not\":{\"contains\":[\"@toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], ''))\",\"auditoria_pt\"]}},{\"not\":{\"contains\":[\"@toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], ''))\",\"checklist_equipamento\"]}},{\"not\":{\"contains\":[\"@toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], ''))\",\"modelos\"]}},{\"not\":{\"contains\":[\"@toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], ''))\",\"anexo_u\"]}},{\"not\":{\"contains\":[\"@toLower(coalesce(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], ''))\",\"auditoria_de_pt\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Cond_Deve_Reprocessar",
+      "parent_scope_id": "Cond_Eh_PDF_Valido",
+      "node_kind": "condition",
+      "title": "Cond Deve Reprocessar",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Deve Reprocessar (builtin_if::If) | Condition: {\"or\":[{\"contains\":[\"@coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{Full",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Cond_Atingiu_Limite_3_Tentativas\"]},\"expression\":{\"or\":[{\"contains\":[\"@coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], '')\",\"ErrosClassificacao\"]},{\"contains\":[\"@coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], '')\",\"Erro_Processamento\"]},{\"and\":[{\"contains\":[\"@coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], '')\",\"Recebidos\"]},{\"less\":[\"@items('Para_Cada_Arquivo_Entrada')?['Created']\",\"@addHours(utcNow(), -1)\"]}]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "parent_scope_id": "Cond_Deve_Reprocessar",
+      "node_kind": "condition",
+      "title": "Cond Atingiu Limite 3 Tentativas",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Atingiu Limite 3 Tentativas (builtin_if::If) | Condition: {\"and\":[{\"contains\":[\"@items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}']\",\"__retry3\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Definir_Motivo_Falha\",\"Notificar_Falha_Teams\",\"Obter_Conteudo_Origem_Falha\",\"Criar_Arquivo_Falha_Permanente\",\"Excluir_Arquivo_Origem_Falha\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Calcular_Novo_Nome_Retry\",\"Obter_Conteudo_Arquivo_Origem\",\"Criar_Arquivo_Recebidos_Retry\",\"Excluir_Arquivo_Origem\"]}},\"expression\":{\"and\":[{\"contains\":[\"@items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}']\",\"__retry3\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Definir_Motivo_Falha",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Definir Motivo Falha",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Definir Motivo Falha (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@if(contains(coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], ''), 'ErrosClassificacao'), 'Classificação Inválida pela IA: O modelo de Inteligência Artificial analisou o documento e não reconheceu nenhum tipo documental válido de Compliance (CORP, Treinamento NR ou Ficha de EPI). Código retornado pelo Agente: CLASSIFICACAO_corp_INESPERADA.', if(contains(coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], ''), 'Erro_Processamento'), 'Falha Técnica na Execução: O processamento foi interrompido antes da conclusão devido a falha técnica ou timeout no fluxo princomitel.', 'Interrupção na Execução: O arquivo permaneceu retido na pasta de Recebidos sem conclusão do ciclo de auditoria após múltiplas tentativas.'))\"}"
+    },
+    {
+      "node_id": "Notificar_Falha_Teams",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Notificar Falha Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[ACTION] Notificar Falha Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Definir_Motivo_Falha\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardToConversation\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"notificacoes@empresa.com.br\",\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"Container\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"🔴 Auto Compliance — Falha no Reprocessamento\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Attention\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"O documento passou pelo ciclo de reprocessamento automático e atingiu o limite de 3 tentativas sem sucesso.\\\", \\\"wrap\\\": true}]}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"Arquivo:\\\", \\\"value\\\": \\\"@{items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}']}\\\"}, {\\\"title\\\": \\\"Pasta Origem:\\\", \\\"value\\\": \\\"@{coalesce(items('Para_Cada_Arquivo_Entrada')?['{Path}'], items('Para_Cada_Arquivo_Entrada')?['{FullPath}'], 'Entrada')}\\\"}, {\\\"title\\\": \\\"Tentativas:\\\", \\\"value\\\": \\\"3 de 3 (Esgotadas sem sucesso)\\\"}, {\\\"title\\\": \\\"Status:\\\", \\\"value\\\": \\\"Arquivado como Falha Permanente\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"🔍 **O PORQUÊ DA FALHA (Diagnóstico do Erro):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Definir_Motivo_Falha')}\\\", \\\"wrap\\\": true}]}, {\\\"type\\\": \\\"Container\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"ℹ️ Este arquivo não será reprocessado automaticamente para evitar loops. Se necessário, corrija o PDF e submeta novamente em Recebidos.\\\", \\\"isSubtle\\\": true, \\\"wrap\\\": true}]}]}\"}}}"
+    },
+    {
+      "node_id": "Obter_Conteudo_Origem_Falha",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Obter Conteudo Origem Falha",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter Conteudo Origem Falha (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Notificar_Falha_Teams\":[\"Succeeded\",\"Failed\",\"TimedOut\",\"Skipped\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetFileContent\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@items('Para_Cada_Arquivo_Entrada')?['{Identifier}']\",\"inferContentType\":true}}}"
+    },
+    {
+      "node_id": "Criar_Arquivo_Falha_Permanente",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Criar Arquivo Falha Permanente",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CreateFile",
+      "summary": "[ACTION] Criar Arquivo Falha Permanente (shared_sharepointonline::CreateFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Conteudo_Origem_Falha\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"CreateFile\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"folderPath\":\"/corp_Entrada_Documentos/Erro_Processamento\",\"name\":\"@concat(replace(replace(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '__retry3.pdf', ''), '.pdf', ''), '__falha_permanente.pdf')\",\"body\":\"@body('Obter_Conteudo_Origem_Falha')\"}}}"
+    },
+    {
+      "node_id": "Excluir_Arquivo_Origem_Falha",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Excluir Arquivo Origem Falha",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "DeleteFile",
+      "summary": "[ACTION] Excluir Arquivo Origem Falha (shared_sharepointonline::DeleteFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Arquivo_Falha_Permanente\":[\"Succeeded\",\"Failed\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"DeleteFile\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@items('Para_Cada_Arquivo_Entrada')?['{Identifier}']\"}}}"
+    },
+    {
+      "node_id": "Calcular_Novo_Nome_Retry",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Calcular Novo Nome Retry",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Calcular Novo Nome Retry (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@if(contains(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '__retry2'), replace(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '__retry2', '__retry3'), if(contains(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '__retry1'), replace(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], '__retry1', '__retry2'), concat(substring(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}'], 0, sub(length(items('Para_Cada_Arquivo_Entrada')?['{FilenameWithExtension}']), 4)), '__retry1.pdf')))\"}"
+    },
+    {
+      "node_id": "Obter_Conteudo_Arquivo_Origem",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Obter Conteudo Arquivo Origem",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter Conteudo Arquivo Origem (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Calcular_Novo_Nome_Retry\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetFileContent\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@items('Para_Cada_Arquivo_Entrada')?['{Identifier}']\",\"inferContentType\":true}}}"
+    },
+    {
+      "node_id": "Criar_Arquivo_Recebidos_Retry",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Criar Arquivo Recebidos Retry",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CreateFile",
+      "summary": "[ACTION] Criar Arquivo Recebidos Retry (shared_sharepointonline::CreateFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Conteudo_Arquivo_Origem\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"CreateFile\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"folderPath\":\"/corp_Entrada_Documentos/Recebidos\",\"name\":\"@outputs('Calcular_Novo_Nome_Retry')\",\"body\":\"@body('Obter_Conteudo_Arquivo_Origem')\"}}}"
+    },
+    {
+      "node_id": "Excluir_Arquivo_Origem",
+      "parent_scope_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "node_kind": "action",
+      "title": "Excluir Arquivo Origem",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "DeleteFile",
+      "summary": "[ACTION] Excluir Arquivo Origem (shared_sharepointonline::DeleteFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Arquivo_Recebidos_Retry\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"DeleteFile\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@items('Para_Cada_Arquivo_Entrada')?['{Identifier}']\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recorrencia_Agendada_2h_to_Obter_Arquivos_corp_Entrada",
+      "source_node_id": "Recorrencia_Agendada_2h",
+      "target_node_id": "Obter_Arquivos_corp_Entrada",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Obter_Arquivos_corp_Entrada_to_Para_Cada_Arquivo_Entrada",
+      "source_node_id": "Obter_Arquivos_corp_Entrada",
+      "target_node_id": "Para_Cada_Arquivo_Entrada",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Para_Cada_Arquivo_Entrada_to_Cond_Eh_PDF_Valido",
+      "source_node_id": "Para_Cada_Arquivo_Entrada",
+      "target_node_id": "Cond_Eh_PDF_Valido",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_4_Cond_Eh_PDF_Valido_to_Cond_Deve_Reprocessar",
+      "source_node_id": "Cond_Eh_PDF_Valido",
+      "target_node_id": "Cond_Deve_Reprocessar",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Cond_Deve_Reprocessar_to_Cond_Atingiu_Limite_3_Tentativas",
+      "source_node_id": "Cond_Deve_Reprocessar",
+      "target_node_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Cond_Atingiu_Limite_3_Tentativas_to_Definir_Motivo_Falha",
+      "source_node_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "target_node_id": "Definir_Motivo_Falha",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Definir_Motivo_Falha_to_Notificar_Falha_Teams",
+      "source_node_id": "Definir_Motivo_Falha",
+      "target_node_id": "Notificar_Falha_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Notificar_Falha_Teams_to_Obter_Conteudo_Origem_Falha",
+      "source_node_id": "Notificar_Falha_Teams",
+      "target_node_id": "Obter_Conteudo_Origem_Falha",
+      "run_after_status": "Succeeded,Failed,TimedOut,Skipped",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Obter_Conteudo_Origem_Falha_to_Criar_Arquivo_Falha_Permanente",
+      "source_node_id": "Obter_Conteudo_Origem_Falha",
+      "target_node_id": "Criar_Arquivo_Falha_Permanente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Criar_Arquivo_Falha_Permanente_to_Excluir_Arquivo_Origem_Falha",
+      "source_node_id": "Criar_Arquivo_Falha_Permanente",
+      "target_node_id": "Excluir_Arquivo_Origem_Falha",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Cond_Atingiu_Limite_3_Tentativas_to_Calcular_Novo_Nome_Retry",
+      "source_node_id": "Cond_Atingiu_Limite_3_Tentativas",
+      "target_node_id": "Calcular_Novo_Nome_Retry",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_12_Calcular_Novo_Nome_Retry_to_Obter_Conteudo_Arquivo_Origem",
+      "source_node_id": "Calcular_Novo_Nome_Retry",
+      "target_node_id": "Obter_Conteudo_Arquivo_Origem",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_13_Obter_Conteudo_Arquivo_Origem_to_Criar_Arquivo_Recebidos_Retry",
+      "source_node_id": "Obter_Conteudo_Arquivo_Origem",
+      "target_node_id": "Criar_Arquivo_Recebidos_Retry",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_14_Criar_Arquivo_Recebidos_Retry_to_Excluir_Arquivo_Origem",
+      "source_node_id": "Criar_Arquivo_Recebidos_Retry",
+      "target_node_id": "Excluir_Arquivo_Origem",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    }
+  ]
+}

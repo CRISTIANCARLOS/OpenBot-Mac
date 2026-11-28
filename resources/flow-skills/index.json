@@ -1,0 +1,336 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-11-28T17:05:30.713Z",
+  "total_skills": 18,
+  "skills": [
+    {
+      "skill_id": "create-flow",
+      "name": "create-flow",
+      "title": "Guided Flow Creation Wizard",
+      "category": "authoring",
+      "description": "Guided flow creation wizard. Use when the user wants to create a new flow interactively.",
+      "triggers": [
+        "criar fluxo",
+        "novo fluxo",
+        "scaffold_flow",
+        "create_flow",
+        "template"
+      ],
+      "relative_path": "create-flow.md",
+      "skill_dir_path": "create-flow/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/create-flow/SKILL.md",
+      "size_bytes": 4518
+    },
+    {
+      "skill_id": "build-flow",
+      "name": "build-flow",
+      "title": "Flow Builder Agent",
+      "category": "authoring",
+      "description": "Autonomously build a complete Power Automate flow from a description. Use when you need to generate a full flow definition and create it.",
+      "triggers": [
+        "editar fluxo",
+        "adicionar acao",
+        "update_flow",
+        "condicao",
+        "loop",
+        "runAfter"
+      ],
+      "relative_path": "build-flow.md",
+      "skill_dir_path": "build-flow/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/build-flow/SKILL.md",
+      "size_bytes": 10023
+    },
+    {
+      "skill_id": "debug-flow",
+      "name": "debug-flow",
+      "title": "Debug a Failed Flow Run",
+      "category": "debugging",
+      "description": "Debug a failed Power Automate flow run. Use when a flow failed, has errors, or the user wants to troubleshoot a run.",
+      "triggers": [
+        "debug",
+        "testar fluxo",
+        "run_flow",
+        "preflight_flow",
+        "smoke_test"
+      ],
+      "relative_path": "debug-flow.md",
+      "skill_dir_path": "debug-flow/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/debug-flow/SKILL.md",
+      "size_bytes": 7015
+    },
+    {
+      "skill_id": "diagnose-flow",
+      "name": "diagnose-flow",
+      "title": "Deep Flow Diagnostic Agent",
+      "category": "diagnostics",
+      "description": "Deep autonomous diagnosis of a failed flow run. Provide environment, flow, and run IDs. Use when the user asks to diagnose or deeply investigate a specific failed flow run.",
+      "triggers": [
+        "diagnosticar",
+        "falha na execucao",
+        "diagnose_run",
+        "get_run_details",
+        "erro"
+      ],
+      "relative_path": "diagnose-flow.md",
+      "skill_dir_path": "diagnose-flow/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/diagnose-flow/SKILL.md",
+      "size_bytes": 4964
+    },
+    {
+      "skill_id": "browse-flows",
+      "name": "browse-flows",
+      "title": "Browse Environments and Flows",
+      "category": "discovery",
+      "description": "Browse Power Automate environments and flows interactively. Use when the user wants to browse, list, or explore their flows and environments.",
+      "triggers": [
+        "listar fluxos",
+        "inspecionar fluxo",
+        "list_flows",
+        "get_flow",
+        "historico"
+      ],
+      "relative_path": "browse-flows.md",
+      "skill_dir_path": "browse-flows/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/browse-flows/SKILL.md",
+      "size_bytes": 2063
+    },
+    {
+      "skill_id": "manage-flows",
+      "name": "manage-flows",
+      "title": "Flow Lifecycle Manager",
+      "category": "lifecycle",
+      "description": "Manage flow lifecycle - publish, test, batch operations, inventory reports. Use when the user asks to publish, test, batch manage, or get an inventory of flows.",
+      "triggers": [
+        "publicar",
+        "ativar",
+        "desativar",
+        "copiar",
+        "excluir",
+        "backup",
+        "restore"
+      ],
+      "relative_path": "manage-flows.md",
+      "skill_dir_path": "manage-flows/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/manage-flows/SKILL.md",
+      "size_bytes": 4146
+    },
+    {
+      "skill_id": "manage-desktop-flows",
+      "name": "manage-desktop-flows",
+      "title": "Desktop Flow Manager",
+      "category": "desktop",
+      "description": "Manage and run Power Automate Desktop (RPA) flows and machine groups. Use when the user asks about desktop flows, RPA, or machine groups.",
+      "triggers": [
+        "desktop flow",
+        "rpa",
+        "pad",
+        "machine group",
+        "list_desktop_flows"
+      ],
+      "relative_path": "manage-desktop-flows.md",
+      "skill_dir_path": "manage-desktop-flows/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/manage-desktop-flows/SKILL.md",
+      "size_bytes": 3314
+    },
+    {
+      "skill_id": "route-environments",
+      "name": "route-environments",
+      "title": "Environment Routing Manager",
+      "category": "governance",
+      "description": "Check Power Platform environment routing status and understand default environment resolution. Use when the user asks about environment routing, developer environments, or new maker landing. Routing is configured in the admin center, not here. NOT for listing flows or managing connections.",
+      "triggers": [
+        "ambiente",
+        "environment",
+        "list_environments",
+        "set_current_env",
+        "autobr@x"
+      ],
+      "relative_path": "route-environments.md",
+      "skill_dir_path": "route-environments/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/route-environments/SKILL.md",
+      "size_bytes": 3064
+    },
+    {
+      "skill_id": "setup",
+      "name": "setup",
+      "title": "First-Time Setup Guide",
+      "category": "authentication",
+      "description": "Set up Power Automate CLI prerequisites. Use when the user is new, something isn't working, or they need help getting started.",
+      "triggers": [
+        "login",
+        "autenticacao",
+        "whoami",
+        "doctor",
+        "reconnect",
+        "msal"
+      ],
+      "relative_path": "setup.md",
+      "skill_dir_path": "setup/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/setup/SKILL.md",
+      "size_bytes": 14039
+    },
+    {
+      "skill_id": "telemetry",
+      "name": "telemetry",
+      "title": "Power Automate Telemetry Control",
+      "category": "observability",
+      "description": ">",
+      "triggers": [
+        "telemetria",
+        "metricas",
+        "auditoria",
+        "logs"
+      ],
+      "relative_path": "telemetry.md",
+      "skill_dir_path": "telemetry/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/telemetry/SKILL.md",
+      "size_bytes": 2546
+    },
+    {
+      "skill_id": "report-issue",
+      "name": "report-issue",
+      "title": "report-issue",
+      "category": "support",
+      "description": ">",
+      "triggers": [
+        "reportar bug",
+        "issue",
+        "feedback"
+      ],
+      "relative_path": "report-issue.md",
+      "skill_dir_path": "report-issue/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/skills/report-issue/SKILL.md",
+      "size_bytes": 584
+    },
+    {
+      "skill_id": "definition-reference",
+      "name": "definition-reference",
+      "title": "Flow Definition Reference",
+      "category": "wdl-reference",
+      "description": "\"$schema\": \"https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#\",",
+      "triggers": [
+        "wdl",
+        "schema",
+        "workflow definition language",
+        "triggers",
+        "actions",
+        "runAfter"
+      ],
+      "relative_path": "definition-reference.md",
+      "skill_dir_path": "definition-reference/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/references/definition-reference.md",
+      "size_bytes": 7369
+    },
+    {
+      "skill_id": "connection-patterns",
+      "name": "connection-patterns",
+      "title": "Connection Resolution Patterns",
+      "category": "connectors",
+      "description": "node dist/cli.js list-connections --env=$ENV --connector=shared_teams",
+      "triggers": [
+        "connectionReferences",
+        "shared_office365",
+        "shared_teams",
+        "shared_sharepointonline",
+        "conector"
+      ],
+      "relative_path": "connection-patterns.md",
+      "skill_dir_path": "connection-patterns/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/references/connection-patterns.md",
+      "size_bytes": 2727
+    },
+    {
+      "skill_id": "error-troubleshooting",
+      "name": "error-troubleshooting",
+      "title": "Common API Errors & Fixes",
+      "category": "troubleshooting",
+      "description": "| Error | Cause | Fix |",
+      "triggers": [
+        "erro 400",
+        "erro 403",
+        "odata",
+        "cotacao",
+        "templatevalidationerror",
+        "corrida"
+      ],
+      "relative_path": "error-troubleshooting.md",
+      "skill_dir_path": "error-troubleshooting/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/references/error-troubleshooting.md",
+      "size_bytes": 12896
+    },
+    {
+      "skill_id": "power-automate-engineering-blueprint",
+      "name": "power-automate",
+      "title": "Power Automate Defensive Engineering Blueprint",
+      "category": "architecture",
+      "description": "Guia de engenharia defensiva para Cloud Flows, prevenção de Case Sensitivity em consultas OData, upserts idempotentes e orquestração de aprovações.",
+      "triggers": [
+        "odata",
+        "toupper",
+        "escape aspas",
+        "sharepoint",
+        "dataverse",
+        "upsert",
+        "defensivo"
+      ],
+      "relative_path": "power-automate-engineering-blueprint.md",
+      "skill_dir_path": "power-automate-engineering-blueprint/SKILL.md",
+      "source_path": "/workspace/.agents/skills-library/power-automate/SKILL.md",
+      "size_bytes": 14486
+    },
+    {
+      "skill_id": "copilot-studio-agent-blueprint",
+      "name": "copilot-studio-agent-blueprint",
+      "title": "Copilot Studio & Power Automate AI Agent Blueprint",
+      "category": "agents-compliance",
+      "description": "Blueprint arquitetural completo para criação e orquestração de Agentes IA no Copilot Studio, fluxos com OCR e aprovações no Microsoft Teams.",
+      "triggers": [
+        "compliance",
+        "agente ia",
+        "operacional",
+        "Template Padrão",
+        "Template Padrão",
+        "operacional",
+        "copilot studio",
+        "ocr"
+      ],
+      "relative_path": "copilot-studio-agent-blueprint.md",
+      "skill_dir_path": "copilot-studio-agent-blueprint/SKILL.md",
+      "source_path": "/workspace/.agents/skills-library/copilot-studio-agent-blueprint/SKILL.md",
+      "size_bytes": 30587
+    },
+    {
+      "skill_id": "cli-reference",
+      "name": "cli-reference",
+      "title": "Power Automate CLI Reference",
+      "category": "cli",
+      "description": "All commands use `node dist/cli.js <command> [options]` from the project root.",
+      "triggers": [
+        "cli",
+        "flowagent",
+        "pac",
+        "linha de comando"
+      ],
+      "relative_path": "cli-reference.md",
+      "skill_dir_path": "cli-reference/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/references/cli-reference.md",
+      "size_bytes": 4471
+    },
+    {
+      "skill_id": "telemetry-reference",
+      "name": "telemetry-reference",
+      "title": "Power Automate telemetry",
+      "category": "observability",
+      "description": "The plugin records usage metadata through two separate paths: skill hooks and",
+      "triggers": [
+        "telemetry reference",
+        "eventos",
+        "rastreamento"
+      ],
+      "relative_path": "telemetry-reference.md",
+      "skill_dir_path": "telemetry-reference/SKILL.md",
+      "source_path": "/workspace/.gemini/mcp-servers/power-platform-skills/plugins/power-automate/references/telemetry.md",
+      "size_bytes": 3715
+    }
+  ]
+}
