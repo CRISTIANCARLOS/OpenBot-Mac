@@ -1,0 +1,203 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000003",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-03-daily-registry-dataverse-sync",
+  "display_name": "Sincronização Diária de Cadastro no Dataverse",
+  "state": "Started",
+  "category": "dataverse",
+  "complexity_tier": "large",
+  "node_count": 11,
+  "edge_count": 10,
+  "required_connections": [
+    "shared_commondataserviceforapps",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-27T19:13:44Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-03-daily-registry-dataverse-sync.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence_Diario_06h([\"Recurrence Diario 06h (trigger)\"])\n  N_Obter_Itens_Pendentes_Lista_SharePoint[\"Obter Itens Pendentes Lista SharePoint (action)\"]\n  N_Verificar_Se_Ha_Itens_Pendentes_Lista{\"Verificar Se Ha Itens Pendentes Lista (condition)\"}\n  N_Para_Cada_Item_Lista[\"Para Cada Item Lista (loop)\"]\n  N_Normalizar_Placa_Cavalo[\"Normalizar Placa Cavalo (action)\"]\n  N_Buscar_Referencia_MDriver_Dataverse[[\"Buscar Referencia MDriver Dataverse (agent_node)\"]]\n  N_Verificar_Se_Encontrou_Referencia_MDriver{\"Verificar Se Encontrou Referencia MDriver (condition)\"}\n  N_Resolver_Regra_CIF_FOB_MDriver[\"Resolver Regra CIF FOB MDriver (action)\"]\n  N_Atualizar_Item_Controle_Autuacoes_SharePoint[\"Atualizar Item Controle Autuacoes SharePoint (action)\"]\n  N_Verificar_Se_Agente_Causador_Eh_Enterprise{\"Verificar Se Agente Causador Eh Enterprise (condition)\"}\n  N_Limpar_Agente_Causador_Enterprise_SharePoint[[\"Limpar Agente Causador Enterprise SharePoint (agent_node)\"]]\n  N_Recurrence_Diario_06h --> N_Obter_Itens_Pendentes_Lista_SharePoint\n  N_Obter_Itens_Pendentes_Lista_SharePoint --> N_Verificar_Se_Ha_Itens_Pendentes_Lista\n  N_Verificar_Se_Ha_Itens_Pendentes_Lista -->|\"true\"| N_Para_Cada_Item_Lista\n  N_Para_Cada_Item_Lista -->|\"loop_body\"| N_Normalizar_Placa_Cavalo\n  N_Normalizar_Placa_Cavalo -->|\"loop_body\"| N_Buscar_Referencia_MDriver_Dataverse\n  N_Buscar_Referencia_MDriver_Dataverse -->|\"loop_body\"| N_Verificar_Se_Encontrou_Referencia_MDriver\n  N_Verificar_Se_Encontrou_Referencia_MDriver -->|\"true\"| N_Resolver_Regra_CIF_FOB_MDriver\n  N_Resolver_Regra_CIF_FOB_MDriver -->|\"true\"| N_Atualizar_Item_Controle_Autuacoes_SharePoint\n  N_Verificar_Se_Encontrou_Referencia_MDriver -->|\"false\"| N_Verificar_Se_Agente_Causador_Eh_Enterprise\n  N_Verificar_Se_Agente_Causador_Eh_Enterprise -->|\"true\"| N_Limpar_Agente_Causador_Enterprise_SharePoint",
+  "nodes": [
+    {
+      "node_id": "Recurrence_Diario_06h",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence Diario 06h",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence Diario 06h (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"schedule\":{\"hours\":[9],\"minutes\":[0]},\"timeZone\":\"UTC\"},\"metadata\":{\"description\":\"Dispara 1x ao dia às 06:00 BRT (09:00 UTC) para enriquecer exclusivamente a Lista do SharePoint 'Controle de Autuações' com dados de Placa, CIF/FOB, Cliente SAP / CNPJ Matriz e Número de Transporte do MDriver.\"},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Obter_Itens_Pendentes_Lista_SharePoint",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Itens Pendentes Lista SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Itens Pendentes Lista SharePoint (shared_sharepointonline::GetItems) | Table/List: 0157aad2-5699-4cc4-9088-8afe7ffc0ffe | OData Filter: PlacaCavalo ne null and (AgenteCausador eq null or AgenteCausador eq 'Empresa Corporativa S.A.' or AgenteCausador eq 'Enterprise EN",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Obtém itens da lista 'Controle de Autuações' (0157aad2-5699-4cc4-9088-8afe7ffc0ffe) com PlacaCavalo preenchida que estejam pendentes de AgenteCausador (ou com Empresa Corporativa S.A.), NumeroTransporte ou CodigoClienteTransportadorSAP.\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"GetItems\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/document-ingestion\",\"table\":\"0157aad2-5699-4cc4-9088-8afe7ffc0ffe\",\"$filter\":\"PlacaCavalo ne null and (AgenteCausador eq null or AgenteCausador eq 'Empresa Corporativa S.A.' or AgenteCausador eq 'Empresa Corporativa S.A.' or NumeroTransporte eq null or CodigoClienteTransportadorSAP eq null)\",\"$top\":500},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Verificar_Se_Ha_Itens_Pendentes_Lista",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Verificar Se Ha Itens Pendentes Lista",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Verificar Se Ha Itens Pendentes Lista (builtin_if::If) | Condition: {\"greater\":[\"@length(body('Obter_Itens_Pendentes_Lista_SharePoint')?['value'])\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Para_Cada_Item_Lista\"]},\"runAfter\":{\"Obter_Itens_Pendentes_Lista_SharePoint\":[\"Succeeded\"]},\"expression\":{\"greater\":[\"@length(body('Obter_Itens_Pendentes_Lista_SharePoint')?['value'])\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Para_Cada_Item_Lista",
+      "parent_scope_id": "Verificar_Se_Ha_Itens_Pendentes_Lista",
+      "node_kind": "loop",
+      "title": "Para Cada Item Lista",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Para Cada Item Lista (builtin_foreach::Foreach) | Iterates over: @body('Obter_Itens_Pendentes_Lista_SharePoint')?['value']",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Obter_Itens_Pendentes_Lista_SharePoint')?['value']\",\"actions\":{\"_nested_action_keys\":[\"Normalizar_Placa_Cavalo\",\"Buscar_Referencia_MDriver_Dataverse\",\"Verificar_Se_Encontrou_Referencia_MDriver\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Normalizar_Placa_Cavalo",
+      "parent_scope_id": "Para_Cada_Item_Lista",
+      "node_kind": "action",
+      "title": "Normalizar Placa Cavalo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Normalizar Placa Cavalo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@slice(toUpper(replace(replace(replace(trim(coalesce(items('Para_Cada_Item_Lista')?['PlacaCavalo'], '')), '-', ''), ' ', ''), '/', '')), 0, 7)\"}"
+    },
+    {
+      "node_id": "Buscar_Referencia_MDriver_Dataverse",
+      "parent_scope_id": "Para_Cada_Item_Lista",
+      "node_kind": "agent_node",
+      "title": "Buscar Referencia MDriver Dataverse",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[AGENT_NODE] Buscar Referencia MDriver Dataverse (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_records | OData Filter: @concat('statecode eq 0 and corp_agentecausador ne null and corp_agentecausador ne ''NÃO IDENTIFICADO'' and corp_agentecaus",
+      "wdl_fragment_json": "{\"runAfter\":{\"Normalizar_Placa_Cavalo\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Consulta a referência enriquecida do catálogo MDriver no Dataverse pela placa normalizada (7 caracteres).\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_records\",\"$filter\":\"@concat('statecode eq 0 and corp_agentecausador ne null and corp_agentecausador ne ''NÃO IDENTIFICADO'' and corp_agentecausador ne ''Empresa Corporativa S.A.'' and corp_placacavalo eq ''', outputs('Normalizar_Placa_Cavalo'), '''')\",\"$select\":\"corp_agentecausador,corp_cnpjtransportador,corp_modalidadefrete,corp_tagbase,corp_tipocausador,corp_placacavalo\",\"$top\":1},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "parent_scope_id": "Para_Cada_Item_Lista",
+      "node_kind": "condition",
+      "title": "Verificar Se Encontrou Referencia MDriver",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Verificar Se Encontrou Referencia MDriver (builtin_if::If) | Condition: {\"greater\":[\"@length(body('Buscar_Referencia_MDriver_Dataverse')?['value'])\",0]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Resolver_Regra_CIF_FOB_MDriver\",\"Atualizar_Item_Controle_Autuacoes_SharePoint\"]},\"runAfter\":{\"Buscar_Referencia_MDriver_Dataverse\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Verificar_Se_Agente_Causador_Eh_Enterprise\"]}},\"expression\":{\"greater\":[\"@length(body('Buscar_Referencia_MDriver_Dataverse')?['value'])\",0]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Resolver_Regra_CIF_FOB_MDriver",
+      "parent_scope_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "node_kind": "action",
+      "title": "Resolver Regra CIF FOB MDriver",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Resolver Regra CIF FOB MDriver (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Aplica a Regra de Negócio Item 5 (CIF vs. FOB): no CIF vincula Razão Social da Transportadora + CNPJ da Matriz (0001); no FOB vincula Cliente da NF + Código SAP do Cliente, preservando com coalesce campos já preenchidos na Lista.\"},\"type\":\"Compose\",\"inputs\":{\"ModalidadeFrete\":\"@coalesce(first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_modalidadefrete'], items('Para_Cada_Item_Lista')?['ModalidadeFrete']?['Value'], 'FOB')\",\"AgenteCausador\":\"@if(or(empty(items('Para_Cada_Item_Lista')?['AgenteCausador']), contains(toUpper(coalesce(items('Para_Cada_Item_Lista')?['AgenteCausador'], '')), 'Enterprise'), contains(toUpper(coalesce(items('Para_Cada_Item_Lista')?['AgenteCausador'], '')), 'IDENTIFICADO')), first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_agentecausador'], items('Para_Cada_Item_Lista')?['AgenteCausador'])\",\"CodigoClienteTransportadorSAP\":\"@coalesce(items('Para_Cada_Item_Lista')?['CodigoClienteTransportadorSAP'], if(equals(coalesce(first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_modalidadefrete'], 'FOB'), 'CIF'), concat(slice(coalesce(first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_cnpjtransportador'], ''), 0, 8), '0001', slice(coalesce(first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_cnpjtransportador'], ''), 12, 14)), first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_cnpjtransportador']))\",\"NumeroTransporte\":\"@coalesce(items('Para_Cada_Item_Lista')?['NumeroTransporte'], '')\",\"Base\":\"@coalesce(items('Para_Cada_Item_Lista')?['Base'], first(body('Buscar_Referencia_MDriver_Dataverse')?['value'])?['corp_tagbase'])\"}}"
+    },
+    {
+      "node_id": "Atualizar_Item_Controle_Autuacoes_SharePoint",
+      "parent_scope_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "node_kind": "action",
+      "title": "Atualizar Item Controle Autuacoes SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PatchItem",
+      "summary": "[ACTION] Atualizar Item Controle Autuacoes SharePoint (shared_sharepointonline::PatchItem) | Table/List: 0157aad2-5699-4cc4-9088-8afe7ffc0ffe",
+      "wdl_fragment_json": "{\"runAfter\":{\"Resolver_Regra_CIF_FOB_MDriver\":[\"Succeeded\"]},\"metadata\":{\"description\":\"Atualiza exclusivamente o item na Lista do SharePoint 'Controle de Autuações', preservando com coalesce qualquer campo já preenchido manualmente pelo analista.\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"PatchItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/document-ingestion\",\"table\":\"0157aad2-5699-4cc4-9088-8afe7ffc0ffe\",\"id\":\"@items('Para_Cada_Item_Lista')?['ID']\",\"item\":{\"ModalidadeFrete\":{\"Value\":\"@outputs('Resolver_Regra_CIF_FOB_MDriver')?['ModalidadeFrete']\"},\"StatusRegistro\":{\"Value\":\"@coalesce(items('Para_Cada_Item_Lista')?['StatusRegistro']?['Value'], 'Completo')\"},\"TipoDocumento\":{\"Value\":\"@coalesce(items('Para_Cada_Item_Lista')?['TipoDocumento']?['Value'], 'Autuação')\"}},\"item/Title\":\"@coalesce(items('Para_Cada_Item_Lista')?['Title'], items('Para_Cada_Item_Lista')?['NumeroAutoInfracao'], 'AUTUACAO')\",\"item/OrgaoAutuador\":\"@coalesce(items('Para_Cada_Item_Lista')?['OrgaoAutuador'], 'OUTROS')\",\"item/NumeroAutoInfracao\":\"@coalesce(items('Para_Cada_Item_Lista')?['NumeroAutoInfracao'], items('Para_Cada_Item_Lista')?['Title'], 'SEM_NUMERO')\",\"item/ChaveRegistro\":\"@coalesce(items('Para_Cada_Item_Lista')?['ChaveRegistro'], items('Para_Cada_Item_Lista')?['Title'], 'AUTUACAO')\",\"item/AgenteCausador\":\"@outputs('Resolver_Regra_CIF_FOB_MDriver')?['AgenteCausador']\",\"item/NumeroTransporte\":\"@outputs('Resolver_Regra_CIF_FOB_MDriver')?['NumeroTransporte']\",\"item/CodigoClienteTransportadorSAP\":\"@outputs('Resolver_Regra_CIF_FOB_MDriver')?['CodigoClienteTransportadorSAP']\",\"item/Base\":\"@outputs('Resolver_Regra_CIF_FOB_MDriver')?['Base']\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Verificar_Se_Agente_Causador_Eh_Enterprise",
+      "parent_scope_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "node_kind": "condition",
+      "title": "Verificar Se Agente Causador Eh Enterprise",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Verificar Se Agente Causador Eh Enterprise (builtin_if::If) | Condition: {\"or\":[{\"contains\":[\"@toUpper(coalesce(items('Para_Cada_Item_Lista')?['AgenteCausador'], ''))\",\"Enterprise\"]},{\"contains\":[\"@",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Limpar_Agente_Causador_Enterprise_SharePoint\"]},\"runAfter\":{},\"expression\":{\"or\":[{\"contains\":[\"@toUpper(coalesce(items('Para_Cada_Item_Lista')?['AgenteCausador'], ''))\",\"Enterprise\"]},{\"contains\":[\"@toUpper(coalesce(items('Para_Cada_Item_Lista')?['AgenteCausador'], ''))\",\"IDENTIFICADO\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Limpar_Agente_Causador_Enterprise_SharePoint",
+      "parent_scope_id": "Verificar_Se_Agente_Causador_Eh_Enterprise",
+      "node_kind": "agent_node",
+      "title": "Limpar Agente Causador Enterprise SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PatchItem",
+      "summary": "[AGENT_NODE] Limpar Agente Causador Enterprise SharePoint (shared_sharepointonline::PatchItem) | Table/List: 0157aad2-5699-4cc4-9088-8afe7ffc0ffe",
+      "wdl_fragment_json": "{\"runAfter\":{},\"metadata\":{\"description\":\"Remove 'Empresa Corporativa S.A.' ou 'NÃO IDENTIFICADO' da coluna AgenteCausador quando a placa ainda não consta no MDriver.\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline-1\",\"operationId\":\"PatchItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/document-ingestion\",\"table\":\"0157aad2-5699-4cc4-9088-8afe7ffc0ffe\",\"id\":\"@items('Para_Cada_Item_Lista')?['ID']\",\"item\":{\"StatusRegistro\":{\"Value\":\"@coalesce(items('Para_Cada_Item_Lista')?['StatusRegistro']?['Value'], 'Incompleto')\"},\"TipoDocumento\":{\"Value\":\"@coalesce(items('Para_Cada_Item_Lista')?['TipoDocumento']?['Value'], 'Autuação')\"}},\"item/Title\":\"@coalesce(items('Para_Cada_Item_Lista')?['Title'], items('Para_Cada_Item_Lista')?['NumeroAutoInfracao'], 'AUTUACAO')\",\"item/OrgaoAutuador\":\"@coalesce(items('Para_Cada_Item_Lista')?['OrgaoAutuador'], 'OUTROS')\",\"item/NumeroAutoInfracao\":\"@coalesce(items('Para_Cada_Item_Lista')?['NumeroAutoInfracao'], items('Para_Cada_Item_Lista')?['Title'], 'SEM_NUMERO')\",\"item/ChaveRegistro\":\"@coalesce(items('Para_Cada_Item_Lista')?['ChaveRegistro'], items('Para_Cada_Item_Lista')?['Title'], 'AUTUACAO')\",\"item/AgenteCausador\":\"\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_Diario_06h_to_Obter_Itens_Pendentes_Lista_SharePoint",
+      "source_node_id": "Recurrence_Diario_06h",
+      "target_node_id": "Obter_Itens_Pendentes_Lista_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Obter_Itens_Pendentes_Lista_SharePoint_to_Verificar_Se_Ha_Itens_Pendentes_Lista",
+      "source_node_id": "Obter_Itens_Pendentes_Lista_SharePoint",
+      "target_node_id": "Verificar_Se_Ha_Itens_Pendentes_Lista",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Verificar_Se_Ha_Itens_Pendentes_Lista_to_Para_Cada_Item_Lista",
+      "source_node_id": "Verificar_Se_Ha_Itens_Pendentes_Lista",
+      "target_node_id": "Para_Cada_Item_Lista",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Para_Cada_Item_Lista_to_Normalizar_Placa_Cavalo",
+      "source_node_id": "Para_Cada_Item_Lista",
+      "target_node_id": "Normalizar_Placa_Cavalo",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_5_Normalizar_Placa_Cavalo_to_Buscar_Referencia_MDriver_Dataverse",
+      "source_node_id": "Normalizar_Placa_Cavalo",
+      "target_node_id": "Buscar_Referencia_MDriver_Dataverse",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_6_Buscar_Referencia_MDriver_Dataverse_to_Verificar_Se_Encontrou_Referencia_MDriver",
+      "source_node_id": "Buscar_Referencia_MDriver_Dataverse",
+      "target_node_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_7_Verificar_Se_Encontrou_Referencia_MDriver_to_Resolver_Regra_CIF_FOB_MDriver",
+      "source_node_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "target_node_id": "Resolver_Regra_CIF_FOB_MDriver",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Resolver_Regra_CIF_FOB_MDriver_to_Atualizar_Item_Controle_Autuacoes_SharePoint",
+      "source_node_id": "Resolver_Regra_CIF_FOB_MDriver",
+      "target_node_id": "Atualizar_Item_Controle_Autuacoes_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Verificar_Se_Encontrou_Referencia_MDriver_to_Verificar_Se_Agente_Causador_Eh_Enterprise",
+      "source_node_id": "Verificar_Se_Encontrou_Referencia_MDriver",
+      "target_node_id": "Verificar_Se_Agente_Causador_Eh_Enterprise",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_10_Verificar_Se_Agente_Causador_Eh_Enterprise_to_Limpar_Agente_Causador_Enterprise_SharePoint",
+      "source_node_id": "Verificar_Se_Agente_Causador_Eh_Enterprise",
+      "target_node_id": "Limpar_Agente_Causador_Enterprise_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}
