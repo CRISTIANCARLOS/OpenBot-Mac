@@ -1,0 +1,680 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000032",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-32-weekly-operational-analysis-report",
+  "display_name": "Relatório Automatizado de Análise Operacional Semanal",
+  "state": "Started",
+  "category": "compliance",
+  "complexity_tier": "large",
+  "node_count": 39,
+  "edge_count": 38,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_office365",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:41:08Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-32-weekly-operational-analysis-report.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Compor_Config_Semanal[\"Compor Config Semanal (action)\"]\n  N_Obter_Processed_Audits[\"Obter Auditorias PT Semana (action)\"]\n  N_Obter_Desvios_PT_Semana[\"Obter Desvios PT Semana (action)\"]\n  N_Obter_Planos_Acao_corp_Semana[\"Obter Planos Acao Compliance Semana (action)\"]\n  N_Filtrar_Auditorias_Semana[\"Filtrar Auditorias Semana (action)\"]\n  N_Filtrar_Desvios_Semana[\"Filtrar Desvios Semana (action)\"]\n  N_Filtrar_Planos_Acao_Semana[\"Filtrar Planos Acao Semana (action)\"]\n  N_Compor_Veredito_Meta_Semanal[\"Compor Veredito Meta Semanal (action)\"]\n  N_Selecionar_Resumo_Auditorias[\"Selecionar Resumo Auditorias (action)\"]\n  N_Selecionar_Resumo_Desvios[\"Selecionar Resumo Desvios (action)\"]\n  N_Selecionar_Resumo_Planos_Acao[\"Selecionar Resumo Planos Acao (action)\"]\n  N_Criar_Tabela_HTML_Auditorias[\"Criar Tabela HTML Auditorias (action)\"]\n  N_Criar_Tabela_HTML_Planos_Acao[\"Criar Tabela HTML Planos Acao (action)\"]\n  N_Chamar_Agente_Relatorio_Semanal_PT[[\"Chamar Agente Relatorio Semanal PT (agent_node)\"]]\n  N_Extrair_HTML_Agente[[\"Extrair HTML Agente (agent_node)\"]]\n  N_Estilizar_HTML_Agente_Outlook[[\"Estilizar HTML Agente Outlook (agent_node)\"]]\n  N_Compor_HTML_Executivo_Semanal[\"Compor HTML Executivo Semanal (action)\"]\n  N_Sanitizar_Relatorio_HTML[\"Sanitizar Relatorio HTML (action)\"]\n  N_Compor_Painel_HTML_Teams[\"Compor Painel HTML Teams (action)\"]\n  N_Enviar_Email_Relatorio_Semanal_PT[\"Enviar Email Relatorio Semanal PT (action)\"]\n  N_Obter_Desvios_Meta_Existentes_Semana[\"Obter Desvios Meta Existentes Semana (action)\"]\n  N_Aplicar_a_cada_Auditor_Registro_Desvio_Meta[\"Aplicar a cada Auditor Registro Desvio Meta (loop)\"]\n  N_Filtrar_Auditorias_Semana_Auditor[\"Filtrar Auditorias Semana Auditor (action)\"]\n  N_Filtrar_Desvio_Meta_Semana_Auditor_Existente[\"Filtrar Desvio Meta Semana Auditor Existente (action)\"]\n  N_Cond_Registrar_Falta_Batimento_Meta_Semanal{\"Cond Registrar Falta Batimento Meta Semanal (condition)\"}\n  N_Compor_Item_Desvio_Meta_Semanal[\"Compor Item Desvio Meta Semanal (action)\"]\n  N_Criar_Item_Desvio_Meta_Semanal[\"Criar Item Desvio Meta Semanal (action)\"]\n  N_Obter_Desvios_Meta_Semana_Consolidados[\"Obter Desvios Meta Semana Consolidados (action)\"]\n  N_Filtrar_Desvios_Meta_Semana_Consolidados[\"Filtrar Desvios Meta Semana Consolidados (action)\"]\n  N_Selecionar_Resumo_Desvios_Meta_Semana[\"Selecionar Resumo Desvios Meta Semana (action)\"]\n  N_Criar_Tabela_HTML_Desvios_Meta_Semana[\"Criar Tabela HTML Desvios Meta Semana (action)\"]\n  N_Selecionar_Grafico_Auditorias_Semana_Outlook[\"Selecionar Grafico Auditorias Semana Outlook (action)\"]\n  N_Selecionar_Lista_Auditorias_Semana_Teams[\"Selecionar Lista Auditorias Semana Teams (action)\"]\n  N_Selecionar_Barras_Desvios_Meta_Semana_Outlook[\"Selecionar Barras Desvios Meta Semana Outlook (action)\"]\n  N_Selecionar_Barras_Desvios_Meta_Semana_Teams[\"Selecionar Barras Desvios Meta Semana Teams (action)\"]\n  N_Selecionar_Cards_Planos_PT_Semana_Outlook[\"Selecionar Cards Planos PT Semana Outlook (action)\"]\n  N_Selecionar_Cards_Planos_PT_Semana_Teams[\"Selecionar Cards Planos PT Semana Teams (action)\"]\n  N_Filtrar_Planos_PT_Abertos_Semana[\"Filtrar Planos PT Abertos Semana (action)\"]\n  N_Recurrence --> N_Compor_Config_Semanal\n  N_Compor_Config_Semanal --> N_Obter_Processed_Audits\n  N_Obter_Processed_Audits --> N_Obter_Desvios_PT_Semana\n  N_Obter_Desvios_PT_Semana --> N_Obter_Planos_Acao_corp_Semana\n  N_Obter_Desvios_Meta_Existentes_Semana --> N_Filtrar_Auditorias_Semana\n  N_Filtrar_Auditorias_Semana --> N_Filtrar_Desvios_Semana\n  N_Filtrar_Desvios_Semana --> N_Filtrar_Planos_Acao_Semana\n  N_Filtrar_Planos_Acao_Semana --> N_Compor_Veredito_Meta_Semanal\n  N_Compor_Veredito_Meta_Semanal --> N_Selecionar_Resumo_Auditorias\n  N_Selecionar_Resumo_Auditorias --> N_Selecionar_Resumo_Desvios\n  N_Selecionar_Resumo_Desvios --> N_Selecionar_Resumo_Planos_Acao\n  N_Selecionar_Resumo_Planos_Acao --> N_Criar_Tabela_HTML_Auditorias\n  N_Criar_Tabela_HTML_Auditorias --> N_Criar_Tabela_HTML_Planos_Acao\n  N_Filtrar_Planos_PT_Abertos_Semana --> N_Chamar_Agente_Relatorio_Semanal_PT\n  N_Chamar_Agente_Relatorio_Semanal_PT -->|\"Succeeded,Failed,TimedOut\"| N_Extrair_HTML_Agente\n  N_Extrair_HTML_Agente --> N_Estilizar_HTML_Agente_Outlook\n  N_Estilizar_HTML_Agente_Outlook --> N_Compor_HTML_Executivo_Semanal\n  N_Compor_HTML_Executivo_Semanal --> N_Sanitizar_Relatorio_HTML\n  N_Sanitizar_Relatorio_HTML --> N_Compor_Painel_HTML_Teams\n  N_Compor_Painel_HTML_Teams --> N_Enviar_Email_Relatorio_Semanal_PT\n  N_Obter_Planos_Acao_corp_Semana --> N_Obter_Desvios_Meta_Existentes_Semana\n  N_Criar_Tabela_HTML_Planos_Acao --> N_Aplicar_a_cada_Auditor_Registro_Desvio_Meta\n  N_Aplicar_a_cada_Auditor_Registro_Desvio_Meta -->|\"loop_body\"| N_Filtrar_Auditorias_Semana_Auditor\n  N_Filtrar_Auditorias_Semana_Auditor -->|\"loop_body\"| N_Filtrar_Desvio_Meta_Semana_Auditor_Existente\n  N_Filtrar_Desvio_Meta_Semana_Auditor_Existente -->|\"loop_body\"| N_Cond_Registrar_Falta_Batimento_Meta_Semanal\n  N_Cond_Registrar_Falta_Batimento_Meta_Semanal -->|\"true\"| N_Compor_Item_Desvio_Meta_Semanal\n  N_Compor_Item_Desvio_Meta_Semanal -->|\"true\"| N_Criar_Item_Desvio_Meta_Semanal\n  N_Aplicar_a_cada_Auditor_Registro_Desvio_Meta --> N_Obter_Desvios_Meta_Semana_Consolidados\n  N_Obter_Desvios_Meta_Semana_Consolidados --> N_Filtrar_Desvios_Meta_Semana_Consolidados\n  N_Filtrar_Desvios_Meta_Semana_Consolidados --> N_Selecionar_Resumo_Desvios_Meta_Semana\n  N_Selecionar_Resumo_Desvios_Meta_Semana --> N_Criar_Tabela_HTML_Desvios_Meta_Semana\n  N_Criar_Tabela_HTML_Desvios_Meta_Semana --> N_Selecionar_Grafico_Auditorias_Semana_Outlook\n  N_Selecionar_Grafico_Auditorias_Semana_Outlook --> N_Selecionar_Lista_Auditorias_Semana_Teams\n  N_Selecionar_Lista_Auditorias_Semana_Teams --> N_Selecionar_Barras_Desvios_Meta_Semana_Outlook\n  N_Selecionar_Barras_Desvios_Meta_Semana_Outlook --> N_Selecionar_Barras_Desvios_Meta_Semana_Teams\n  N_Selecionar_Barras_Desvios_Meta_Semana_Teams --> N_Selecionar_Cards_Planos_PT_Semana_Outlook\n  N_Selecionar_Cards_Planos_PT_Semana_Outlook --> N_Selecionar_Cards_Planos_PT_Semana_Teams\n  N_Selecionar_Cards_Planos_PT_Semana_Teams --> N_Filtrar_Planos_PT_Abertos_Semana",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Week",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Week\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"weekDays\":[\"Friday\"],\"hours\":[\"16\"],\"minutes\":[0]}},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Config_Semanal",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Semanal",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Semanal (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"EmailDestinatario\":\"notificacoes@empresa.com.br\",\"DataEmissao\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy HH:mm')\",\"HojeData\":\"@formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd')\",\"InicioSemanaData\":\"@formatDateTime(addDays(convertFromUtc(utcNow(), 'E. South America Standard Time'), if(equals(dayOfWeek(convertFromUtc(utcNow(), 'E. South America Standard Time')), 0), -6, sub(1, dayOfWeek(convertFromUtc(utcNow(), 'E. South America Standard Time'))))), 'yyyy-MM-dd')\",\"SemanaReferencia\":\"@concat(formatDateTime(addDays(convertFromUtc(utcNow(), 'E. South America Standard Time'), if(equals(dayOfWeek(convertFromUtc(utcNow(), 'E. South America Standard Time')), 0), -6, sub(1, dayOfWeek(convertFromUtc(utcNow(), 'E. South America Standard Time'))))), 'dd/MM/yyyy'), ' a ', formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'dd/MM/yyyy'))\",\"AnoMesFiltro\":\"@formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM')\",\"ProcedimentoRef\":\"040.010.040.025.PR (Item 6.5.2 - Template Padrão)\",\"LinkSharePoint\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Processed_Audits\",\"LinkDesvios\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Operational_Deviations\",\"LinkPlanosAcao\":\"https://apps.powerapps.com/play/e/00000000-0000-0000-0000-000000000002/app/4b8caf32-1836-407b-a7f9-f5594067b8eb?tenantId=00000000-0000-0000-0000-000000000003\",\"UrlModeloDocuSign\":\"https://apps.docusign.com/send/templates/details/06815bc2-6a2c-4e74-a987-aef9815e3a22\",\"MetaSemanalBaseAuditorias\":13,\"TotalParticomitentesMatriz\":14,\"MatrizAuditoresPT\":[{\"Nome\":\"Jarbas\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Fiscalizacao de Obra / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Alan Freitas\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Fiscalizacao de Obra / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Leandro Santos\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Fiscalizacao de Obra / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Gustavo\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Gerente da Unidade operacional\",\"Periodicidade\":\"Mensal\",\"QtdAuditoriasPeriodo\":2},{\"Nome\":\"Joao da Silva\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Tecnico de Seguranca da Unidade\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"W. Jordao\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Erick Oliveira\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Marcones\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Sergio G. S.\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Sergio Peris\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Henrique Antonio\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Kaique Imamura\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Maria Oliveira\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"J. Benedito\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1}],\"LinkDesviosMeta\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Operational_Goals\"}}"
+    },
+    {
+      "node_id": "Obter_Processed_Audits",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Auditorias PT Semana",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Auditorias PT Semana (shared_sharepointonline::GetItems) | Table/List: c80e94c7-b7d8-4130-95f0-e665abe13499",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Semanal\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"c80e94c7-b7d8-4130-95f0-e665abe13499\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_PT_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios PT Semana",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios PT Semana (shared_sharepointonline::GetItems) | Table/List: 3d5a254d-5e70-43e2-9bdf-1a0b5490e6cc",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Processed_Audits\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"3d5a254d-5e70-43e2-9bdf-1a0b5490e6cc\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Planos_Acao_corp_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Planos Acao Compliance Semana",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Planos Acao Compliance Semana (shared_sharepointonline::GetItems) | Table/List: aec8ff88-b661-43b0-9a5b-f0d14ef50b47",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_PT_Semana\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"aec8ff88-b661-43b0-9a5b-f0d14ef50b47\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Auditorias_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Auditorias Semana",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Auditorias Semana (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_Meta_Existentes_Semana\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Processed_Audits')?['value'], json('[]'))\",\"where\":\"@or(greaterOrEquals(coalesce(item()?['DataAuditoria'], ''), outputs('Compor_Config_Semanal')?['InicioSemanaData']), greaterOrEquals(coalesce(item()?['Created'], ''), outputs('Compor_Config_Semanal')?['InicioSemanaData']))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Desvios_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Desvios Semana",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Desvios Semana (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Auditorias_Semana\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Desvios_PT_Semana')?['value'], json('[]'))\",\"where\":\"@or(greaterOrEquals(coalesce(item()?['DataOcorrencia'], ''), outputs('Compor_Config_Semanal')?['InicioSemanaData']), greaterOrEquals(coalesce(item()?['Created'], ''), outputs('Compor_Config_Semanal')?['InicioSemanaData']))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Acao_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos Acao Semana",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos Acao Semana (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Desvios_Semana\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Planos_Acao_corp_Semana')?['value'], json('[]'))\",\"where\":\"@or(startsWith(coalesce(item()?['IdControleSST'], ''), 'PT-'), startsWith(coalesce(item()?['ChaveDocumento'], ''), 'AUD-PT-'), startsWith(coalesce(item()?['Title'], ''), '[AUDITORIA PT'), equals(if(startsWith(trim(string(coalesce(item()?['TipoDocumento'], ''))), '{'), item()?['TipoDocumento']?['Value'], string(coalesce(item()?['TipoDocumento'], ''))), 'Auditoria PT'))\"}}"
+    },
+    {
+      "node_id": "Compor_Veredito_Meta_Semanal",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Veredito Meta Semanal",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Veredito Meta Semanal (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Planos_Acao_Semana\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"TotalAuditoriasSemana\":\"@length(body('Filtrar_Auditorias_Semana'))\",\"MetaSemanalBase\":\"@outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']\",\"SaldoFaltante\":\"@if(greater(coalesce(outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias'], 0), length(body('Filtrar_Auditorias_Semana'))), sub(coalesce(outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias'], 0), length(body('Filtrar_Auditorias_Semana'))), 0)\",\"PercentualAtingimento\":\"@if(greater(coalesce(outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias'], 0), 0), div(mul(length(body('Filtrar_Auditorias_Semana')), 100), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), 100)\",\"StatusMetaCurto\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), 'META BATIDA', 'META NÃO BATIDA')\",\"BadgeMetaTexto\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), coalesce(outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias'], 0)), '✅ META SEMANAL BATIDA — Ciclo Item 6.5.2 Cumprido', concat('❌ META SEMANAL NÃO BATIDA — Realizadas ', string(length(body('Filtrar_Auditorias_Semana'))), ' de ', string(coalesce(outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias'], 0)), ' auditorias (Faltam ', string(sub(coalesce(outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias'], 0), length(body('Filtrar_Auditorias_Semana')))), ')'))\",\"CorBannerBorda\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), '#00c853', '#ef4444')\",\"CorBannerBg\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), '#052e16', '#3b1219')\",\"CorBannerTexto\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), '#4ade80', '#fca5a5')\",\"CorFundoMeta\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), '#064e3b', '#7f1d1d')\",\"CorBordaMeta\":\"@if(greaterOrEquals(length(body('Filtrar_Auditorias_Semana')), outputs('Compor_Config_Semanal')?['MetaSemanalBaseAuditorias']), '#10b981', '#ef4444')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Auditorias",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Auditorias",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Auditorias (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Veredito_Meta_Semanal\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Auditorias_Semana')\",\"select\":{\"IDAuditoria\":\"@string(coalesce(item()?['ID'], item()?['Id'], '-'))\",\"CodigoAuditoria\":\"@coalesce(item()?['Title'], '-')\",\"PT\":\"@coalesce(item()?['NumeroPT'], item()?['Title'], '-')\",\"Data\":\"@if(and(greaterOrEquals(length(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), '')), 10), contains(substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 0, 10), '-')), concat(substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 8, 2), '/', substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 5, 2), '/', substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 0, 4)), coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), '-'))\",\"Auditor\":\"@coalesce(item()?['Auditor1Nome'], '-')\",\"Email\":\"@coalesce(item()?['AuditorEmail'], '-')\",\"Papel\":\"@coalesce(item()?['FuncaoAuditor'], '-')\",\"Emitente\":\"@if(or(equals(coalesce(item()?['EmitenteNome'], ''), ''), equals(coalesce(item()?['EmitenteNome'], ''), 'Nao Informado')), 'Não consta no Template Padrão', item()?['EmitenteNome'])\",\"Status\":\"@coalesce(item()?['ResultadoAuditoria'], '-')\",\"Sim\":\"@if(empty(trim(string(coalesce(item()?['TotalItensSim'], '')))), 0, int(first(split(trim(string(item()?['TotalItensSim'])), '.'))))\",\"Nao\":\"@if(empty(trim(string(coalesce(item()?['TotalItensNao'], '')))), 0, int(first(split(trim(string(item()?['TotalItensNao'])), '.'))))\",\"NA\":\"@if(empty(trim(string(coalesce(item()?['TotalItensNA'], '')))), 0, int(first(split(trim(string(item()?['TotalItensNA'])), '.'))))\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Desvios",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Desvios",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Desvios (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Auditorias\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Desvios_Semana')\",\"select\":{\"Codigo\":\"@coalesce(item()?['Title'], '-')\",\"Tipo\":\"@coalesce(item()?['TipoDesvio'], '-')\",\"Data\":\"@if(and(greaterOrEquals(length(coalesce(coalesce(item()?['DataOcorrencia'], item()?['Created']), '')), 10), contains(substring(coalesce(coalesce(item()?['DataOcorrencia'], item()?['Created']), ''), 0, 10), '-')), concat(substring(coalesce(coalesce(item()?['DataOcorrencia'], item()?['Created']), ''), 8, 2), '/', substring(coalesce(coalesce(item()?['DataOcorrencia'], item()?['Created']), ''), 5, 2), '/', substring(coalesce(coalesce(item()?['DataOcorrencia'], item()?['Created']), ''), 0, 4)), coalesce(coalesce(item()?['DataOcorrencia'], item()?['Created']), '-'))\",\"Auditor\":\"@coalesce(item()?['AuditorNome'], '-')\",\"PT\":\"@coalesce(item()?['NumeroPT'], '-')\",\"PerguntaAnexoU\":\"@coalesce(item()?['NumeroPerguntaAnexoU'], '-')\",\"DescricaoDesvio\":\"@coalesce(item()?['DescricaoDesvio'], '-')\",\"ReferenciaNormativa\":\"@coalesce(item()?['ReferenciaNormativa'], '040.010.040.025.PR (Item 6.5.2 - Template Padrão)')\",\"RecomendacaoTecnica\":\"@coalesce(item()?['PlanoAcaoRecomendado'], '-')\",\"Criticidade\":\"@if(startsWith(trim(string(coalesce(item()?['Criticidade'], ''))), '{'), coalesce(item()?['Criticidade']?['Value'], '-'), string(coalesce(item()?['Criticidade'], '-')))\",\"Prazo\":\"@if(and(greaterOrEquals(length(coalesce(item()?['PrazoRegularizacao'], '')), 10), contains(substring(coalesce(item()?['PrazoRegularizacao'], ''), 0, 10), '-')), concat(substring(coalesce(item()?['PrazoRegularizacao'], ''), 8, 2), '/', substring(coalesce(item()?['PrazoRegularizacao'], ''), 5, 2), '/', substring(coalesce(item()?['PrazoRegularizacao'], ''), 0, 4)), coalesce(item()?['PrazoRegularizacao'], '-'))\",\"Status\":\"@if(startsWith(trim(string(coalesce(item()?['StatusPlanoAcao'], item()?['StatusDesvio'], ''))), '{'), coalesce(item()?['StatusPlanoAcao']?['Value'], item()?['StatusDesvio']?['Value'], 'Aberto'), string(coalesce(item()?['StatusPlanoAcao'], item()?['StatusDesvio'], 'Aberto')))\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Planos_Acao",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Planos Acao",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Planos Acao (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Desvios\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Planos_Acao_Semana')\",\"select\":{\"IDPlano\":\"@string(coalesce(item()?['ID'], item()?['Id'], '-'))\",\"IDAuditoriaRef\":\"@if(greater(length(body('Selecionar_Resumo_Auditorias')), 0), first(body('Selecionar_Resumo_Auditorias'))?['IDAuditoria'], '-')\",\"IDControle\":\"@coalesce(item()?['IdControleSST'], '-')\",\"ChaveDocumento\":\"@coalesce(item()?['ChaveDocumento'], '-')\",\"Titulo\":\"@coalesce(item()?['Title'], '-')\",\"Responsavel\":\"@coalesce(item()?['Funcionario'], '-')\",\"ItemNaoConforme\":\"@coalesce(item()?['ItemNaoConforme'], '-')\",\"ReferenciaNormativa\":\"@coalesce(item()?['ReferenciaNormativa'], '040.010.040.025.PR (Item 6.5.2 - Template Padrão)')\",\"EvidenciaObservada\":\"@coalesce(item()?['EvidenciaObservada'], '-')\",\"AcaoRecomendada\":\"@coalesce(item()?['AcaoRecomendada'], '-')\",\"Criticidade\":\"@if(startsWith(trim(string(coalesce(item()?['Criticidade'], ''))), '{'), coalesce(item()?['Criticidade']?['Value'], '-'), string(coalesce(item()?['Criticidade'], '-')))\",\"JustificativaPrazoECriticidade\":\"@coalesce(item()?['JustificativaCriticidade'], '-')\",\"PrazoFinal\":\"@if(and(greaterOrEquals(length(coalesce(item()?['PrazoRegularizacao'], '')), 10), contains(substring(coalesce(item()?['PrazoRegularizacao'], ''), 0, 10), '-')), concat(substring(coalesce(item()?['PrazoRegularizacao'], ''), 8, 2), '/', substring(coalesce(item()?['PrazoRegularizacao'], ''), 5, 2), '/', substring(coalesce(item()?['PrazoRegularizacao'], ''), 0, 4)), coalesce(item()?['PrazoRegularizacao'], '-'))\",\"Status\":\"@if(startsWith(trim(string(coalesce(item()?['StatusAcao'], ''))), '{'), coalesce(item()?['StatusAcao']?['Value'], 'Aberto'), string(coalesce(item()?['StatusAcao'], 'Aberto')))\"}}}"
+    },
+    {
+      "node_id": "Criar_Tabela_HTML_Auditorias",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Criar Tabela HTML Auditorias",
+      "connector_id": "builtin_table",
+      "operation_id": "Table",
+      "summary": "[ACTION] Criar Tabela HTML Auditorias (builtin_table::Table)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Planos_Acao\":[\"Succeeded\"]},\"type\":\"Table\",\"inputs\":{\"from\":\"@if(greater(length(body('Selecionar_Resumo_Auditorias')), 0), body('Selecionar_Resumo_Auditorias'), json('[{\\\"PT\\\":\\\"-\\\",\\\"Data\\\":\\\"-\\\",\\\"Auditor\\\":\\\"Nenhuma auditoria registrada na semana até o momento\\\",\\\"Email\\\":\\\"-\\\",\\\"Papel\\\":\\\"-\\\",\\\"Emitente\\\":\\\"-\\\",\\\"Status\\\":\\\"Pendente\\\",\\\"Sim\\\":0,\\\"Nao\\\":0,\\\"NA\\\":0}]'))\",\"format\":\"HTML\"}}"
+    },
+    {
+      "node_id": "Criar_Tabela_HTML_Planos_Acao",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Criar Tabela HTML Planos Acao",
+      "connector_id": "builtin_table",
+      "operation_id": "Table",
+      "summary": "[ACTION] Criar Tabela HTML Planos Acao (builtin_table::Table)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tabela_HTML_Auditorias\":[\"Succeeded\"]},\"type\":\"Table\",\"inputs\":{\"from\":\"@if(greater(length(body('Selecionar_Resumo_Planos_Acao')), 0), body('Selecionar_Resumo_Planos_Acao'), json('[{\\\"IDControle\\\":\\\"-\\\",\\\"Titulo\\\":\\\"Nenhum plano de ação gerado nesta semana até o momento\\\",\\\"Responsavel\\\":\\\"-\\\",\\\"ItemNaoConforme\\\":\\\"-\\\",\\\"AcaoRecomendada\\\":\\\"-\\\",\\\"Criticidade\\\":\\\"-\\\",\\\"Prazo\\\":\\\"-\\\",\\\"Status\\\":\\\"-\\\"}]'))\",\"format\":\"HTML\"}}"
+    },
+    {
+      "node_id": "Chamar_Agente_Relatorio_Semanal_PT",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Chamar Agente Relatorio Semanal PT",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Chamar Agente Relatorio Semanal PT (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Planos_PT_Abertos_Semana\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: RELATORIO_SEMANAL_PT\\nSemana de Referencia: @{outputs('Compor_Config_Semanal')?['SemanaReferencia']}\\nProcedimento: 040.010.040.025.PR (Item 6.5.2 - Template Padrão)\\nVeredito da Meta Semanal: @{outputs('Compor_Veredito_Meta_Semanal')?['BadgeMetaTexto']}\\nPercentual de Atingimento da Meta Semanal: @{string(outputs('Compor_Veredito_Meta_Semanal')?['PercentualAtingimento'])}%\\nTotal Auditorias na Semana: @{string(length(body('Selecionar_Resumo_Auditorias')))} de 13\\nTotal Desvios Tecnicos de Campo (Template Padrão NAO) na Semana: @{string(length(body('Selecionar_Resumo_Desvios')))}\\nTotal Desvios de Meta (Operational_Goals) na Semana: @{string(length(body('Selecionar_Resumo_Desvios_Meta_Semana')))}\\nTotal Planos de Acao Exclusivos de PT na Semana: @{string(length(body('Selecionar_Resumo_Planos_Acao')))}\\nAuditorias Realizadas na Semana: @{string(body('Selecionar_Resumo_Auditorias'))}\\nPlanos de Acao Exclusivos de PT (ZERO CORP): @{string(body('Selecionar_Resumo_Planos_Acao'))}\\n\\nINSTRUCAO GERENCIAL ESTRITA:\\n1. PROIBIDO gerar tabelas HTML (PROIBIDO usar tags table, thead, tbody, tr, th, td). Os graficos visuais de barras e cards ja estao renderizados no painel.\\n2. PROIBIDO mencionar CORP ou qualquer item que nao seja de Permissão para Trabalho (PT).\\n3. Escreva um Briefing Executivo ultra-enxuto (maximo 6 a 8 linhas no total) usando apenas h3, p, ul, li, strong com 3 blocos curtos:\\n- <h3>🎯 Síntese Executiva da Semana</h3> (1 paragrafo de no maximo 2 frases)\\n- <h3>⚠️ Destaque Técnico de Campo (Plano de Ação de PT)</h3> (ate 2 bullets curtos de 1 linha sobre planos PT-*)\\n- <h3>🚀 Foco Gerencial para a Próxima Semana</h3> (ate 2 bullets diretos de 1 linha para a gestao).\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Extrair_HTML_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Extrair HTML Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Extrair HTML Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Chamar_Agente_Relatorio_Semanal_PT\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(if(contains(coalesce(actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['result'], actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['message'], ''), '<h3'), slice(coalesce(actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['result'], actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['message'], ''), indexOf(coalesce(actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['result'], actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['message'], ''), '<h3')), coalesce(actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['result'], actions('Chamar_Agente_Relatorio_Semanal_PT')?['outputs']?['body']?['message'], '<h3>1. Resumo Executivo Semanal de Auditorias de PT</h3><p>Relatório semanal consolidado automaticamente a partir das listas oficiais do SharePoint da Base operacional (operacional).</p>')), '```html', ''), '```', '')\"}"
+    },
+    {
+      "node_id": "Estilizar_HTML_Agente_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Estilizar HTML Agente Outlook",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Estilizar HTML Agente Outlook (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_HTML_Agente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(replace(outputs('Extrair_HTML_Agente'), '<h3>', '<h3 style=\\\"margin:14px 0 6px 0; color:#ffd60a; font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; border-left:4px solid #ffd60a; padding-left:10px;\\\">'), '<p>', '<p style=\\\"margin:6px 0; color:#e6f4ed; font-size:13px; line-height:1.5;\\\">'), '<ul>', '<ul style=\\\"margin:6px 0 10px 18px; padding:0; color:#e6f4ed; font-size:13px; line-height:1.5;\\\">'), '<li>', '<li style=\\\"margin-bottom:5px; color:#e6f4ed;\\\">'), '<strong>', '<strong style=\\\"color:#ffd60a;\\\">'), '<table>', '<div style=\\\"display:none;\\\">')\"}"
+    },
+    {
+      "node_id": "Compor_HTML_Executivo_Semanal",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor HTML Executivo Semanal",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor HTML Executivo Semanal (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Estilizar_HTML_Agente_Outlook\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<!DOCTYPE html><html lang=\\\"pt-BR\\\"><head><meta charset=\\\"UTF-8\\\"><meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1.0\\\"><title>Painel Gerencial Semanal de Auditoria de PT - operacional</title></head><body style=\\\"margin:0; padding:0; background-color:#071510; font-family:'Segoe UI', Arial, sans-serif; color:#f4f9f6;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#071510\\\" style=\\\"background-color:#071510; width:100%; margin:0; padding:24px 0;\\\"><tr><td align=\\\"center\\\"><table width=\\\"860\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0d221a\\\" style=\\\"width:860px; max-width:860px; background-color:#0d221a; border:1px solid #1f4736; border-collapse:collapse;\\\"><tr><td height=\\\"6\\\" bgcolor=\\\"#ffd60a\\\" style=\\\"background-color:#ffd60a; font-size:1px; line-height:6px;\\\">&nbsp;</td></tr><tr><td bgcolor=\\\"#004b2b\\\" style=\\\"background-color:#004b2b; padding:20px 28px; border-bottom:2px solid #007a3d;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\"><tr><td valign=\\\"middle\\\" align=\\\"left\\\"><div style=\\\"font-size:11px; font-weight:700; color:#ffd60a; text-transform:uppercase; letter-spacing:1.5px;\\\">Empresa Corporativa • GERÊNCIA DE OPERAÇÕES operacional • Compliance</div><div style=\\\"font-size:21px; font-weight:800; color:#ffffff; margin-top:4px;\\\">📊 PAINEL GERENCIAL SEMANAL DE AUDITORIA DE PT — BASE operacional</div><div style=\\\"font-size:12px; color:#b7e4c7; margin-top:4px;\\\">Procedimento <strong>040.010.040.025.PR (Item 6.5.2 — Template Padrão)</strong> • Visão Gráfica Executiva (100% PT • Zero CORP)</div></td><td valign=\\\"middle\\\" align=\\\"right\\\" width=\\\"210\\\"><table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#081812\\\" style=\\\"background-color:#081812; border:1px solid #ffd60a;\\\"><tr><td style=\\\"padding:8px 12px; text-align:right;\\\"><div style=\\\"font-size:10px; color:#8fd3b0; text-transform:uppercase; font-weight:700;\\\">SEMANA DE REFERÊNCIA</div><div style=\\\"font-size:12px; font-weight:800; color:#ffd60a;\\\">@{outputs('Compor_Config_Semanal')?['SemanaReferencia']}</div><div style=\\\"font-size:10px; color:#b7e4c7;\\\">Emissão: @{outputs('Compor_Config_Semanal')?['DataEmissao']}</div></td></tr></table></td></tr></table></td></tr><tr><td bgcolor=\\\"@{outputs('Compor_Veredito_Meta_Semanal')?['CorFundoMeta']}\\\" style=\\\"background-color:@{outputs('Compor_Veredito_Meta_Semanal')?['CorFundoMeta']}; padding:14px 28px; border-bottom:2px solid @{outputs('Compor_Veredito_Meta_Semanal')?['CorBordaMeta']};\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\"><tr><td valign=\\\"middle\\\" style=\\\"font-size:14px; font-weight:800; color:#ffffff;\\\">@{outputs('Compor_Veredito_Meta_Semanal')?['BadgeMetaTexto']}</td><td valign=\\\"middle\\\" align=\\\"right\\\" style=\\\"font-size:18px; font-weight:800; color:#ffd60a;\\\">@{outputs('Compor_Veredito_Meta_Semanal')?['PercentualAtingimento']}% da Meta (13/sem)</td></tr></table><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#091812\\\" style=\\\"background-color:#091812; border:1px solid #1f4736; margin-top:8px;\\\"><tr><td width=\\\"@{max(min(outputs('Compor_Veredito_Meta_Semanal')?['PercentualAtingimento'], 100), 2)}%\\\" height=\\\"12\\\" bgcolor=\\\"@{outputs('Compor_Veredito_Meta_Semanal')?['CorBordaMeta']}\\\" style=\\\"background-color:@{outputs('Compor_Veredito_Meta_Semanal')?['CorBordaMeta']}; font-size:1px;\\\">&nbsp;</td><td width=\\\"@{sub(100, max(min(outputs('Compor_Veredito_Meta_Semanal')?['PercentualAtingimento'], 100), 2))}%\\\" height=\\\"12\\\" bgcolor=\\\"#091812\\\" style=\\\"background-color:#091812; font-size:1px;\\\">&nbsp;</td></tr></table></td></tr><tr><td style=\\\"padding:16px 28px 6px 28px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\"><tr><td width=\\\"24%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e; border-top:3px solid #ffd60a; padding:10px;\\\"><div style=\\\"font-size:10px; color:#8fd3b0; text-transform:uppercase; font-weight:700;\\\">REALIZADAS / META</div><div style=\\\"font-size:22px; font-weight:800; color:#ffffff; margin-top:2px;\\\">@{length(body('Selecionar_Resumo_Auditorias'))} <span style=\\\"font-size:13px; color:#ffd60a;\\\">/ 13</span></div></td><td width=\\\"1%\\\">&nbsp;</td><td width=\\\"24%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e; border-top:3px solid #ef4444; padding:10px;\\\"><div style=\\\"font-size:10px; color:#8fd3b0; text-transform:uppercase; font-weight:700;\\\">DESVIOS DE META</div><div style=\\\"font-size:22px; font-weight:800; color:#fca5a5; margin-top:2px;\\\">@{length(body('Selecionar_Resumo_Desvios_Meta_Semana'))}</div></td><td width=\\\"1%\\\">&nbsp;</td><td width=\\\"24%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e; border-top:3px solid #f59e0b; padding:10px;\\\"><div style=\\\"font-size:10px; color:#8fd3b0; text-transform:uppercase; font-weight:700;\\\">DESVIOS Template Padrão</div><div style=\\\"font-size:22px; font-weight:800; color:#fcd34d; margin-top:2px;\\\">@{length(body('Selecionar_Resumo_Desvios'))}</div></td><td width=\\\"1%\\\">&nbsp;</td><td width=\\\"25%\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e; border-top:3px solid #00a859; padding:10px;\\\"><div style=\\\"font-size:10px; color:#8fd3b0; text-transform:uppercase; font-weight:700;\\\">PLANOS DE AÇÃO PT</div><div style=\\\"font-size:22px; font-weight:800; color:#4ade80; margin-top:2px;\\\">@{length(body('Selecionar_Resumo_Planos_Acao'))}</div></td></tr></table></td></tr><tr><td style=\\\"padding:12px 28px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e;\\\"><tr><td bgcolor=\\\"#005c34\\\" style=\\\"background-color:#005c34; padding:8px 14px; font-size:12px; font-weight:800; color:#ffd60a; text-transform:uppercase;\\\">📊 GRÁFICO 1 — DESVIOS DE META NA SEMANA (POR AUDITOR)</td></tr><tr><td style=\\\"padding:10px 14px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">@{if(greater(length(body('Selecionar_Barras_Desvios_Meta_Semana_Outlook')), 0), join(body('Selecionar_Barras_Desvios_Meta_Semana_Outlook'), ''), '<tr><td style=\\\"color:#4ade80; font-size:12px;\\\">🟢 Todos os auditores cumpriram a meta semanal!</td></tr>')}</table></td></tr></table></td></tr><tr><td style=\\\"padding:6px 28px 12px 28px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e;\\\"><tr><td bgcolor=\\\"#005c34\\\" style=\\\"background-color:#005c34; padding:8px 14px; font-size:12px; font-weight:800; color:#ffffff; text-transform:uppercase;\\\">📈 GRÁFICO 2 — QUALIDADE DAS PTS AUDITADAS NA SEMANA (COM ID DA AUDITORIA)</td></tr><tr><td style=\\\"padding:10px 14px;\\\">@{if(greater(length(body('Selecionar_Grafico_Auditorias_Semana_Outlook')), 0), join(body('Selecionar_Grafico_Auditorias_Semana_Outlook'), ''), '<div style=\\\"color:#94a3b8; font-size:12px;\\\">Nenhuma auditoria realizada na semana.</div>')}</td></tr></table></td></tr><tr><td style=\\\"padding:6px 28px 12px 28px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21; border:1px solid #23533e;\\\"><tr><td bgcolor=\\\"#7f1d1d\\\" style=\\\"background-color:#7f1d1d; padding:8px 14px; font-size:12px; font-weight:800; color:#ffd60a; text-transform:uppercase;\\\">🛠️ GRÁFICO 3 — PLANOS DE AÇÃO EXCLUSIVOS DE PT (COM ID AUDITORIA &amp; ID PLANO)</td></tr><tr><td style=\\\"padding:10px 14px;\\\">@{if(greater(length(body('Selecionar_Cards_Planos_PT_Semana_Outlook')), 0), join(body('Selecionar_Cards_Planos_PT_Semana_Outlook'), ''), '<div style=\\\"color:#4ade80; font-size:12px;\\\">🟢 Nenhum plano de ação de PT aberto na semana.</div>')}</td></tr></table></td></tr><tr><td style=\\\"padding:6px 28px 16px 28px;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-left:4px solid #00a859;\\\"><tr><td style=\\\"padding:14px 18px;\\\">@{outputs('Estilizar_HTML_Agente_Outlook')}</td></tr></table></td></tr><tr><td bgcolor=\\\"#081610\\\" style=\\\"background-color:#081610; padding:14px 28px; border-top:1px solid #1f4736; text-align:center;\\\"><a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkSharePoint']}\\\" style=\\\"background-color:#00a859; color:#ffffff; padding:8px 14px; font-size:11px; font-weight:700; text-decoration:none; display:inline-block; margin:2px;\\\">📂 Processed_Audits</a> <a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkSharePointDesviosMeta']}\\\" style=\\\"background-color:#b91c1c; color:#ffffff; padding:8px 14px; font-size:11px; font-weight:700; text-decoration:none; display:inline-block; margin:2px;\\\">📊 Operational_Goals</a> <a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkSharePointPlanos']}\\\" style=\\\"background-color:#ffd60a; color:#071510; padding:8px 14px; font-size:11px; font-weight:800; text-decoration:none; display:inline-block; margin:2px;\\\">🛠️ Compliance_Matrix</a> <a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkAnexoU']}\\\" style=\\\"background-color:#112c21; color:#ffd60a; border:1px solid #ffd60a; padding:7px 14px; font-size:11px; font-weight:700; text-decoration:none; display:inline-block; margin:2px;\\\">✍️ Modelo Template Padrão</a></td></tr></table></td></tr></table></body></html>\"}"
+    },
+    {
+      "node_id": "Sanitizar_Relatorio_HTML",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Sanitizar Relatorio HTML",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Sanitizar Relatorio HTML (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_HTML_Executivo_Semanal\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(string(outputs('Compor_HTML_Executivo_Semanal')), '```html', ''), '```', '')\"}"
+    },
+    {
+      "node_id": "Compor_Painel_HTML_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Painel HTML Teams",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Painel HTML Teams (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Relatorio_HTML\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<div></div><h2>📊 PAINEL GERENCIAL SEMANAL DE AUDITORIA DE PT — BASE operacional (operacional)</h2><p><b>Empresa Corporativa</b> • Semana: <b>@{outputs('Compor_Config_Semanal')?['SemanaReferencia']}</b> • Emissão: @{outputs('Compor_Config_Semanal')?['DataEmissao']}<br><i>Procedimento 040.010.040.025.PR (Item 6.5.2 — Template Padrão)</i></p><hr><h3>📈 Gráfico 1 — Termômetro da Meta Semanal &amp; PTs Auditadas na Semana (com ID)</h3><p>🎯 <b>Meta de Quantidade de Auditorias:</b> <b>@{outputs('Compor_Veredito_Meta_Semanal')?['BadgeMetaTexto']} (@{outputs('Compor_Veredito_Meta_Semanal')?['PercentualAtingimento']}% da meta semanal)</b><br>👥 <b>Auditores Pendentes na Semana (0/1 realizada):</b> <b>@{length(body('Selecionar_Resumo_Desvios_Meta_Semana'))} auditores</b> &nbsp;|&nbsp; 🔍 <b>Itens do Checklist Template Padrão Reprovados em Campo:</b> <b>@{length(body('Selecionar_Resumo_Desvios'))}</b> &nbsp;|&nbsp; 🛠️ <b>Planos de Ação de PT Abertos:</b> <b>@{length(body('Selecionar_Resumo_Planos_Acao'))}</b></p><ul>@{if(greater(length(body('Selecionar_Lista_Auditorias_Semana_Teams')), 0), join(body('Selecionar_Lista_Auditorias_Semana_Teams'), ''), '<li>Nenhuma auditoria de PT registrada na semana.</li>')}</ul><h3>📊 Gráfico 2 — Auditores Pendentes na Meta Semanal (Operational_Goals)</h3><ul>@{if(greater(length(body('Selecionar_Barras_Desvios_Meta_Semana_Teams')), 0), join(body('Selecionar_Barras_Desvios_Meta_Semana_Teams'), ''), '<li>🟢 100% dos auditores cumpriram a meta semanal!</li>')}</ul><h3>🛠️ Gráfico 3 — Planos de Ação Exclusivos de PT (Zero CORP)</h3><ul>@{if(greater(length(body('Selecionar_Cards_Planos_PT_Semana_Teams')), 0), join(body('Selecionar_Cards_Planos_PT_Semana_Teams'), ''), '<li>🟢 Nenhum plano de ação de PT aberto na semana.</li>')}</ul><hr>@{outputs('Extrair_HTML_Agente')}<hr><p>🔗 <a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkSharePoint']}\\\"><b>Processed_Audits</b></a> | <a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkDesviosMeta']}\\\"><b>Operational_Goals</b></a> | <a href=\\\"@{outputs('Compor_Config_Semanal')?['LinkPlanosAcao']}\\\"><b>Compliance_Matrix</b></a> | <a href=\\\"@{outputs('Compor_Config_Semanal')?['UrlModeloDocuSign']}\\\"><b>✍️ Modelo Template Padrão</b></a></p>\"}"
+    },
+    {
+      "node_id": "Enviar_Email_Relatorio_Semanal_PT",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Email Relatorio Semanal PT",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Enviar Email Relatorio Semanal PT (shared_office365::SendEmailV2) | Subject: @concat('📊 [Enterprise operacional] Relatório Semanal de Auditorias de PT (', outputs('Compor_Veredito_Meta_Se",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Painel_HTML_Teams\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"emailMessage/To\":\"@outputs('Compor_Config_Semanal')?['EmailDestinatario']\",\"emailMessage/Subject\":\"@concat('📊 [Enterprise operacional] Relatório Semanal de Auditorias de PT (', outputs('Compor_Veredito_Meta_Semanal')?['StatusMetaCurto'], ') e Planos de Ação — ', outputs('Compor_Config_Semanal')?['SemanaReferencia'])\",\"emailMessage/Body\":\"@outputs('Sanitizar_Relatorio_HTML')\",\"emailMessage/Importance\":\"High\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"operationId\":\"SendEmailV2\",\"connectionName\":\"shared_office365\"}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_Meta_Existentes_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios Meta Existentes Semana",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios Meta Existentes Semana (shared_sharepointonline::GetItems) | Table/List: 6ad99008-6777-4ba4-9aa2-2c2ef898f91a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Planos_Acao_corp_Semana\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"6ad99008-6777-4ba4-9aa2-2c2ef898f91a\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Aplicar a cada Auditor Registro Desvio Meta",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Auditor Registro Desvio Meta (builtin_foreach::Foreach) | Iterates over: @outputs('Compor_Config_Semanal')?['MatrizAuditoresPT']",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('Compor_Config_Semanal')?['MatrizAuditoresPT']\",\"actions\":{\"_nested_action_keys\":[\"Filtrar_Auditorias_Semana_Auditor\",\"Filtrar_Desvio_Meta_Semana_Auditor_Existente\",\"Cond_Registrar_Falta_Batimento_Meta_Semanal\"]},\"runAfter\":{\"Criar_Tabela_HTML_Planos_Acao\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":2}}}"
+    },
+    {
+      "node_id": "Filtrar_Auditorias_Semana_Auditor",
+      "parent_scope_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "node_kind": "action",
+      "title": "Filtrar Auditorias Semana Auditor",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Auditorias Semana Auditor (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Auditorias')\",\"where\":\"@equals(toLower(coalesce(item()?['Email'], '')), toLower(items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Email']))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Desvio_Meta_Semana_Auditor_Existente",
+      "parent_scope_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "node_kind": "action",
+      "title": "Filtrar Desvio Meta Semana Auditor Existente",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Desvio Meta Semana Auditor Existente (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Auditorias_Semana_Auditor\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Desvios_Meta_Existentes_Semana')?['value'], json('[]'))\",\"where\":\"@equals(toLower(coalesce(item()?['Title'], '')), toLower(concat('META-', outputs('Compor_Config_Semanal')?['InicioSemanaData'], '-', items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Email'])))\"}}"
+    },
+    {
+      "node_id": "Cond_Registrar_Falta_Batimento_Meta_Semanal",
+      "parent_scope_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "node_kind": "condition",
+      "title": "Cond Registrar Falta Batimento Meta Semanal",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Registrar Falta Batimento Meta Semanal (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Periodicidade']\",\"Semanal\"]},{\"less\":[\"@leng",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Compor_Item_Desvio_Meta_Semanal\",\"Criar_Item_Desvio_Meta_Semanal\"]},\"runAfter\":{\"Filtrar_Desvio_Meta_Semana_Auditor_Existente\":[\"Succeeded\"]},\"expression\":{\"and\":[{\"equals\":[\"@items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Periodicidade']\",\"Semanal\"]},{\"less\":[\"@length(body('Filtrar_Auditorias_Semana_Auditor'))\",\"@items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['QtdAuditoriasPeriodo']\"]},{\"equals\":[\"@length(body('Filtrar_Desvio_Meta_Semana_Auditor_Existente'))\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Compor_Item_Desvio_Meta_Semanal",
+      "parent_scope_id": "Cond_Registrar_Falta_Batimento_Meta_Semanal",
+      "node_kind": "action",
+      "title": "Compor Item Desvio Meta Semanal",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Desvio Meta Semanal (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"Title\":\"@concat('META-', outputs('Compor_Config_Semanal')?['InicioSemanaData'], '-', toLower(items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Email']))\",\"AuditorNome\":\"@items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Nome']\",\"AuditorEmail\":\"@toLower(items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Email'])\",\"PapelAuditor\":\"@items('Aplicar_a_cada_Auditor_Registro_Desvio_Meta')?['Papel']\",\"Periodicidade\":\"Semanal\",\"CicloReferencia\":\"@concat('Semana ', outputs('Compor_Config_Semanal')?['SemanaReferencia'])\",\"InicioCicloData\":\"@outputs('Compor_Config_Semanal')?['InicioSemanaData']\",\"MesAno\":\"@outputs('Compor_Config_Semanal')?['AnoMesFiltro']\",\"MetaCiclo\":1,\"AuditoriasRealizadas\":\"@length(body('Filtrar_Auditorias_Semana_Auditor'))\",\"QtdDesvioMeta\":1,\"DataRegistro\":\"@outputs('Compor_Config_Semanal')?['HojeData']\",\"ReferenciaNormativa\":\"040.010.040.025.PR (Item 6.5.2.a - Meta Periodica de Auditoria de PT)\"}}"
+    },
+    {
+      "node_id": "Criar_Item_Desvio_Meta_Semanal",
+      "parent_scope_id": "Cond_Registrar_Falta_Batimento_Meta_Semanal",
+      "node_kind": "action",
+      "title": "Criar Item Desvio Meta Semanal",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Criar Item Desvio Meta Semanal (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Desvio_Meta_Semanal\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'6ad99008-6777-4ba4-9aa2-2c2ef898f91a')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Item_Desvio_Meta_Semanal'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_Meta_Semana_Consolidados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios Meta Semana Consolidados",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios Meta Semana Consolidados (shared_sharepointonline::GetItems) | Table/List: 6ad99008-6777-4ba4-9aa2-2c2ef898f91a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aplicar_a_cada_Auditor_Registro_Desvio_Meta\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"6ad99008-6777-4ba4-9aa2-2c2ef898f91a\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Desvios_Meta_Semana_Consolidados",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Desvios Meta Semana Consolidados",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Desvios Meta Semana Consolidados (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_Meta_Semana_Consolidados\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Desvios_Meta_Semana_Consolidados')?['value'], json('[]'))\",\"where\":\"@equals(coalesce(item()?['InicioCicloData'], ''), outputs('Compor_Config_Semanal')?['InicioSemanaData'])\"}}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Desvios_Meta_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Desvios Meta Semana",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Desvios Meta Semana (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Desvios_Meta_Semana_Consolidados\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Desvios_Meta_Semana_Consolidados')\",\"select\":{\"Codigo\":\"@item()?['Title']\",\"Auditor\":\"@item()?['AuditorNome']\",\"Papel\":\"@item()?['PapelAuditor']\",\"Ciclo\":\"@item()?['CicloReferencia']\",\"Meta\":\"@item()?['MetaCiclo']\",\"Realizadas\":\"@item()?['AuditoriasRealizadas']\",\"QtdDesvio\":\"@item()?['QtdDesvioMeta']\"}}}"
+    },
+    {
+      "node_id": "Criar_Tabela_HTML_Desvios_Meta_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Criar Tabela HTML Desvios Meta Semana",
+      "connector_id": "builtin_table",
+      "operation_id": "Table",
+      "summary": "[ACTION] Criar Tabela HTML Desvios Meta Semana (builtin_table::Table)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Desvios_Meta_Semana\":[\"Succeeded\"]},\"type\":\"Table\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Desvios_Meta_Semana')\",\"format\":\"HTML\"}}"
+    },
+    {
+      "node_id": "Selecionar_Grafico_Auditorias_Semana_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Grafico Auditorias Semana Outlook",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Grafico Auditorias Semana Outlook (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tabela_HTML_Desvios_Meta_Semana\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Auditorias')\",\"select\":\"@concat('<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-left:4px solid ', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NÃO'), '#ef4444', '#10b981'), '; margin-bottom:8px;\\\">','<tr><td style=\\\"padding:10px 14px;\\\">','<div style=\\\"font-size:13px; color:#ffffff; font-weight:700;\\\">🆔 ID da Auditoria: <span style=\\\"color:#38bdf8;\\\">#', item()?['IDAuditoria'], '</span> (<code>', item()?['CodigoAuditoria'], '</code>) • 🏷️ PT Auditada: <span style=\\\"color:#ffd60a;\\\">PT ', item()?['PT'], '</span> • Data: ', item()?['Data'], ' • Auditor: <span style=\\\"color:#ffd60a;\\\">', item()?['Auditor'], '</span> • Resultado da PT: ', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NÃO'), '<span style=\\\"color:#fca5a5;\\\">🔴 PT Reprovada (Não Conforme)</span>', '<span style=\\\"color:#4ade80;\\\">🟢 PT Aprovada (Conforme)</span>'), '</div>','<div style=\\\"font-size:11px; color:#b7e4c7; margin:6px 0 4px 0;\\\">Checklist Template Padrão avaliado nesta PT (20 perguntas): <strong style=\\\"color:#4ade80;\\\">✅ ', string(item()?['Sim']), ' perguntas conformes</strong> &nbsp;|&nbsp; <strong style=\\\"color:#fca5a5;\\\">❌ ', string(item()?['Nao']), ' pergunta(s) com falha em campo</strong> &nbsp;|&nbsp; <strong style=\\\"color:#94a3b8;\\\">⚪ ', string(item()?['NA']), ' não aplicáveis ao serviço</strong></div>','<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse;\\\"><tr>','<td width=\\\"', string(max(mul(int(item()?['Sim']), 5), 1)), '%\\\" height=\\\"10\\\" bgcolor=\\\"#10b981\\\" style=\\\"background-color:#10b981; font-size:1px;\\\">&nbsp;</td>',if(greater(int(item()?['Nao']), 0), concat('<td width=\\\"', string(mul(int(item()?['Nao']), 5)), '%\\\" height=\\\"10\\\" bgcolor=\\\"#ef4444\\\" style=\\\"background-color:#ef4444; font-size:1px;\\\">&nbsp;</td>'), ''),if(greater(int(item()?['NA']), 0), concat('<td width=\\\"', string(mul(int(item()?['NA']), 5)), '%\\\" height=\\\"10\\\" bgcolor=\\\"#475569\\\" style=\\\"background-color:#475569; font-size:1px;\\\">&nbsp;</td>'), ''),'</tr></table>','</td></tr></table>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Lista_Auditorias_Semana_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Lista Auditorias Semana Teams",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Lista Auditorias Semana Teams (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Grafico_Auditorias_Semana_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Auditorias')\",\"select\":\"@concat('<li>🆔 <b>ID da Auditoria: #', item()?['IDAuditoria'], '</b> (<code>', item()?['CodigoAuditoria'], '</code>) • <b>PT Auditada: ', item()?['PT'], '</b> • Data: <b>', item()?['Data'], '</b> • Auditor: <b>', item()?['Auditor'], '</b><br>','&nbsp;&nbsp;&nbsp;↳ <b>Resultado da PT:</b> ', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NAO'), '🔴 <b>PT Reprovada (Não Conforme)</b>', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NÃO'), '🔴 <b>PT Reprovada (Não Conforme)</b>', '🟢 <b>PT Aprovada (Conforme)</b>')), ' — <i>Checklist de 20 perguntas do Template Padrão nesta PT:</i> ✅ <b>', string(item()?['Sim']), ' itens corretos</b> | ❌ <b>', string(item()?['Nao']), ' item(ns) com falha em campo</b> | ⚪ <b>', string(item()?['NA']), ' itens não aplicáveis ao serviço</b></li>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Barras_Desvios_Meta_Semana_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Barras Desvios Meta Semana Outlook",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Barras Desvios Meta Semana Outlook (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Lista_Auditorias_Semana_Teams\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Desvios_Meta_Semana')\",\"select\":\"@concat('<tr>','<td width=\\\"185\\\" style=\\\"padding:5px 8px; color:#e6f4ed; font-size:12px; font-weight:600; border-bottom:1px solid #1a3a2c;\\\">', item()?['Auditor'], '</td>','<td width=\\\"410\\\" style=\\\"padding:5px 8px; border-bottom:1px solid #1a3a2c;\\\">','<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#091812\\\" style=\\\"background-color:#091812; border:1px solid #1f4736;\\\"><tr>','<td width=\\\"100%\\\" height=\\\"12\\\" bgcolor=\\\"#ef4444\\\" style=\\\"background-color:#ef4444; font-size:1px; line-height:12px;\\\">&nbsp;</td>','</tr></table></td>','<td width=\\\"125\\\" align=\\\"right\\\" style=\\\"padding:5px 8px; font-size:12px; font-weight:700; color:#fca5a5; border-bottom:1px solid #1a3a2c;\\\">🟥 0/1 realizada</td>','</tr>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Barras_Desvios_Meta_Semana_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Barras Desvios Meta Semana Teams",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Barras Desvios Meta Semana Teams (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Barras_Desvios_Meta_Semana_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Desvios_Meta_Semana')\",\"select\":\"@concat('<li>🟥 <code>░░░░░░░░░░</code> <b>', item()?['Auditor'], '</b> (', item()?['Papel'], ') — <b>0 de 1 auditoria realizada na semana (Pendente)</b></li>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Cards_Planos_PT_Semana_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Cards Planos PT Semana Outlook",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Cards Planos PT Semana Outlook (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Barras_Desvios_Meta_Semana_Teams\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Planos_Acao')\",\"select\":\"@concat('<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-left:4px solid #ef4444; margin-bottom:8px;\\\">','<tr><td style=\\\"padding:10px 14px;\\\">','<div style=\\\"font-size:13px; font-weight:700; color:#ffd60a;\\\">🛠️ ', item()?['IDControle'], ' • 🆔 ID Auditoria: <span style=\\\"color:#38bdf8;\\\">#', item()?['IDAuditoriaRef'], '</span> • 🆔 ID Plano: <span style=\\\"color:#38bdf8;\\\">#', item()?['IDPlano'], '</span> • Criticidade: <span style=\\\"color:#fca5a5;\\\">', item()?['Criticidade'], '</span> • Prazo: <span style=\\\"color:#ffffff;\\\">', item()?['PrazoFinal'], '</span> • Status: <span style=\\\"color:#4ade80;\\\">', item()?['Status'], '</span></div>','<div style=\\\"font-size:12px; color:#e6f4ed; margin-top:4px;\\\"><strong>Item Template Padrão:</strong> ', item()?['ItemNaoConforme'], ' | <strong>Resp.:</strong> ', item()?['Responsavel'], '</div>','<div style=\\\"font-size:12px; color:#b7e4c7; margin-top:3px;\\\"><strong>Ação Chave:</strong> ', item()?['AcaoRecomendada'], '</div>','<div style=\\\"margin-top:6px;\\\"><a href=\\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Compliance_Matrix/EditForm.aspx?ID=', item()?['IDPlano'], '\\\" style=\\\"background-color:#007a3d; color:#ffffff; padding:4px 10px; font-size:11px; font-weight:700; text-decoration:none; border:1px solid #4ade80; display:inline-block;\\\">✅ Concluir / Editar Plano #', item()?['IDPlano'], '</a></div>','</td></tr></table>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Cards_Planos_PT_Semana_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Cards Planos PT Semana Teams",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Cards Planos PT Semana Teams (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Cards_Planos_PT_Semana_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Planos_Acao')\",\"select\":\"@concat('<li>🔴 <b>', item()?['IDControle'], '</b> • 🆔 <b>ID da Auditoria: #', item()?['IDAuditoriaRef'], '</b> | 🆔 <b>ID do Plano: #', item()?['IDPlano'], '</b> (Criticidade: <b>', item()?['Criticidade'], '</b> | Prazo: <b>', item()?['PrazoFinal'], '</b> | Status: <b>', item()?['Status'], '</b>)<br>','• <b>Item Template Padrão:</b> ', item()?['ItemNaoConforme'], ' — <b>Resp.:</b> ', item()?['Responsavel'], '<br>','• <b>Ação Chave:</b> ', item()?['AcaoRecomendada'], '<br>','• 👉 <a href=\\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Compliance_Matrix/EditForm.aspx?ID=', item()?['IDPlano'], '\\\"><b>✅ Concluir / Editar Plano #', item()?['IDPlano'], ' no SharePoint</b></a> <i>(ou clique no botão <b>✅ Concluir Plano de Ação de PT</b> no cartão interativo abaixo)</i></li>')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_PT_Abertos_Semana",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos PT Abertos Semana",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos PT Abertos Semana (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Cards_Planos_PT_Semana_Teams\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Planos_Acao')\",\"where\":\"@not(equals(toUpper(coalesce(item()?['Status'], '')), 'CONCLUÍDO'))\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_to_Compor_Config_Semanal",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Config_Semanal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Config_Semanal_to_Obter_Processed_Audits",
+      "source_node_id": "Compor_Config_Semanal",
+      "target_node_id": "Obter_Processed_Audits",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Obter_Processed_Audits",
+      "source_node_id": "Obter_Processed_Audits",
+      "target_node_id": "Obter_Desvios_PT_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Obter_Desvios_PT_Semana_to_Obter_Planos_Acao_corp_Semana",
+      "source_node_id": "Obter_Desvios_PT_Semana",
+      "target_node_id": "Obter_Planos_Acao_corp_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Obter_Desvios_Meta_Existentes_Semana_to_Filtrar_Auditorias_Semana",
+      "source_node_id": "Obter_Desvios_Meta_Existentes_Semana",
+      "target_node_id": "Filtrar_Auditorias_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Filtrar_Auditorias_Semana_to_Filtrar_Desvios_Semana",
+      "source_node_id": "Filtrar_Auditorias_Semana",
+      "target_node_id": "Filtrar_Desvios_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Filtrar_Desvios_Semana_to_Filtrar_Planos_Acao_Semana",
+      "source_node_id": "Filtrar_Desvios_Semana",
+      "target_node_id": "Filtrar_Planos_Acao_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Filtrar_Planos_Acao_Semana_to_Compor_Veredito_Meta_Semanal",
+      "source_node_id": "Filtrar_Planos_Acao_Semana",
+      "target_node_id": "Compor_Veredito_Meta_Semanal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Compor_Veredito_Meta_Semanal_to_Selecionar_Resumo_Auditorias",
+      "source_node_id": "Compor_Veredito_Meta_Semanal",
+      "target_node_id": "Selecionar_Resumo_Auditorias",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_10_Selecionar_Resumo_Auditorias_to_Selecionar_Resumo_Desvios",
+      "source_node_id": "Selecionar_Resumo_Auditorias",
+      "target_node_id": "Selecionar_Resumo_Desvios",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Selecionar_Resumo_Desvios_to_Selecionar_Resumo_Planos_Acao",
+      "source_node_id": "Selecionar_Resumo_Desvios",
+      "target_node_id": "Selecionar_Resumo_Planos_Acao",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Selecionar_Resumo_Planos_Acao_to_Criar_Tabela_HTML_Auditorias",
+      "source_node_id": "Selecionar_Resumo_Planos_Acao",
+      "target_node_id": "Criar_Tabela_HTML_Auditorias",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Criar_Tabela_HTML_Auditorias_to_Criar_Tabela_HTML_Planos_Acao",
+      "source_node_id": "Criar_Tabela_HTML_Auditorias",
+      "target_node_id": "Criar_Tabela_HTML_Planos_Acao",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_14_Filtrar_Planos_PT_Abertos_Semana_to_Chamar_Agente_Relatorio_Semanal_PT",
+      "source_node_id": "Filtrar_Planos_PT_Abertos_Semana",
+      "target_node_id": "Chamar_Agente_Relatorio_Semanal_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Chamar_Agente_Relatorio_Semanal_PT_to_Extrair_HTML_Agente",
+      "source_node_id": "Chamar_Agente_Relatorio_Semanal_PT",
+      "target_node_id": "Extrair_HTML_Agente",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Extrair_HTML_Agente_to_Estilizar_HTML_Agente_Outlook",
+      "source_node_id": "Extrair_HTML_Agente",
+      "target_node_id": "Estilizar_HTML_Agente_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_17_Estilizar_HTML_Agente_Outlook_to_Compor_HTML_Executivo_Semanal",
+      "source_node_id": "Estilizar_HTML_Agente_Outlook",
+      "target_node_id": "Compor_HTML_Executivo_Semanal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Compor_HTML_Executivo_Semanal_to_Sanitizar_Relatorio_HTML",
+      "source_node_id": "Compor_HTML_Executivo_Semanal",
+      "target_node_id": "Sanitizar_Relatorio_HTML",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_19_Sanitizar_Relatorio_HTML_to_Compor_Painel_HTML_Teams",
+      "source_node_id": "Sanitizar_Relatorio_HTML",
+      "target_node_id": "Compor_Painel_HTML_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_20_Compor_Painel_HTML_Teams_to_Enviar_Email_Relatorio_Semanal_PT",
+      "source_node_id": "Compor_Painel_HTML_Teams",
+      "target_node_id": "Enviar_Email_Relatorio_Semanal_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_21_Obter_Planos_Acao_corp_Semana_to_Obter_Desvios_Meta_Existentes_Semana",
+      "source_node_id": "Obter_Planos_Acao_corp_Semana",
+      "target_node_id": "Obter_Desvios_Meta_Existentes_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_22_Criar_Tabela_HTML_Planos_Acao_to_Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "source_node_id": "Criar_Tabela_HTML_Planos_Acao",
+      "target_node_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_23_Aplicar_a_cada_Auditor_Registro_Desvio_Meta_to_Filtrar_Auditorias_Semana_Auditor",
+      "source_node_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "target_node_id": "Filtrar_Auditorias_Semana_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_24_Filtrar_Auditorias_Semana_Auditor_to_Filtrar_Desvio_Meta_Semana_Auditor_Existente",
+      "source_node_id": "Filtrar_Auditorias_Semana_Auditor",
+      "target_node_id": "Filtrar_Desvio_Meta_Semana_Auditor_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_25_Filtrar_Desvio_Meta_Semana_Auditor_Existente_to_Cond_Registrar_Falta_Batimento_Meta_Semanal",
+      "source_node_id": "Filtrar_Desvio_Meta_Semana_Auditor_Existente",
+      "target_node_id": "Cond_Registrar_Falta_Batimento_Meta_Semanal",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_26_Cond_Registrar_Falta_Batimento_Meta_Semanal_to_Compor_Item_Desvio_Meta_Semanal",
+      "source_node_id": "Cond_Registrar_Falta_Batimento_Meta_Semanal",
+      "target_node_id": "Compor_Item_Desvio_Meta_Semanal",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_27_Compor_Item_Desvio_Meta_Semanal_to_Criar_Item_Desvio_Meta_Semanal",
+      "source_node_id": "Compor_Item_Desvio_Meta_Semanal",
+      "target_node_id": "Criar_Item_Desvio_Meta_Semanal",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_Aplicar_a_cada_Auditor_Registro_Desvio_Meta_to_Obter_Desvios_Meta_Semana_Consolidados",
+      "source_node_id": "Aplicar_a_cada_Auditor_Registro_Desvio_Meta",
+      "target_node_id": "Obter_Desvios_Meta_Semana_Consolidados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_29_Obter_Desvios_Meta_Semana_Consolidados_to_Filtrar_Desvios_Meta_Semana_Consolidados",
+      "source_node_id": "Obter_Desvios_Meta_Semana_Consolidados",
+      "target_node_id": "Filtrar_Desvios_Meta_Semana_Consolidados",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_30_Filtrar_Desvios_Meta_Semana_Consolidados_to_Selecionar_Resumo_Desvios_Meta_Semana",
+      "source_node_id": "Filtrar_Desvios_Meta_Semana_Consolidados",
+      "target_node_id": "Selecionar_Resumo_Desvios_Meta_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_31_Selecionar_Resumo_Desvios_Meta_Semana_to_Criar_Tabela_HTML_Desvios_Meta_Semana",
+      "source_node_id": "Selecionar_Resumo_Desvios_Meta_Semana",
+      "target_node_id": "Criar_Tabela_HTML_Desvios_Meta_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_32_Criar_Tabela_HTML_Desvios_Meta_Semana_to_Selecionar_Grafico_Auditorias_Semana_Outlook",
+      "source_node_id": "Criar_Tabela_HTML_Desvios_Meta_Semana",
+      "target_node_id": "Selecionar_Grafico_Auditorias_Semana_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_33_Selecionar_Grafico_Auditorias_Semana_Outlook_to_Selecionar_Lista_Auditorias_Semana_Teams",
+      "source_node_id": "Selecionar_Grafico_Auditorias_Semana_Outlook",
+      "target_node_id": "Selecionar_Lista_Auditorias_Semana_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_34_Selecionar_Lista_Auditorias_Semana_Teams_to_Selecionar_Barras_Desvios_Meta_Semana_Outlook",
+      "source_node_id": "Selecionar_Lista_Auditorias_Semana_Teams",
+      "target_node_id": "Selecionar_Barras_Desvios_Meta_Semana_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_35_Selecionar_Barras_Desvios_Meta_Semana_Outlook_to_Selecionar_Barras_Desvios_Meta_Semana_Teams",
+      "source_node_id": "Selecionar_Barras_Desvios_Meta_Semana_Outlook",
+      "target_node_id": "Selecionar_Barras_Desvios_Meta_Semana_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_36_Selecionar_Barras_Desvios_Meta_Semana_Teams_to_Selecionar_Cards_Planos_PT_Semana_Outlook",
+      "source_node_id": "Selecionar_Barras_Desvios_Meta_Semana_Teams",
+      "target_node_id": "Selecionar_Cards_Planos_PT_Semana_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_37_Selecionar_Cards_Planos_PT_Semana_Outlook_to_Selecionar_Cards_Planos_PT_Semana_Teams",
+      "source_node_id": "Selecionar_Cards_Planos_PT_Semana_Outlook",
+      "target_node_id": "Selecionar_Cards_Planos_PT_Semana_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_38_Selecionar_Cards_Planos_PT_Semana_Teams_to_Filtrar_Planos_PT_Abertos_Semana",
+      "source_node_id": "Selecionar_Cards_Planos_PT_Semana_Teams",
+      "target_node_id": "Filtrar_Planos_PT_Abertos_Semana",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

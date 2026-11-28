@@ -1,0 +1,560 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000022",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-22-service-to-desk-record-linking",
+  "display_name": "Vinculação Automática de Solicitações à Mesa de Serviços",
+  "state": "Started",
+  "category": "workflows",
+  "complexity_tier": "large",
+  "node_count": 32,
+  "edge_count": 31,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:47:50Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-22-service-to-desk-record-linking.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Servico_desk_Criado([\"Servico CORP Criado (trigger)\"])\n  N_cmp_Numerodesk[\"cmp Numerodesk (action)\"]\n  N_Cond_Numerodesk_Valido{\"Cond Numerodesk Valido (condition)\"}\n  N_Buscar_Demanda_Mesa[\"Buscar Demanda Mesa (action)\"]\n  N_cmp_QtdDemandas[\"cmp QtdDemandas (action)\"]\n  N_Cond_QtdDemandas_Zero{\"Cond QtdDemandas Zero (condition)\"}\n  N_Criar_Demanda_Mesa[\"Criar Demanda Mesa (action)\"]\n  N_Definir_varMesaId_Criada[\"Definir varMesaId Criada (action)\"]\n  N_Cond_QtdDemandas_Um{\"Cond QtdDemandas Um (condition)\"}\n  N_cmp_DemandaExistente[\"cmp DemandaExistente (action)\"]\n  N_Cond_ServicoItemID_Vazio{\"Cond ServicoItemID Vazio (condition)\"}\n  N_Vincular_Demanda_Existente[\"Vincular Demanda Existente (action)\"]\n  N_Definir_varMesaId_Vinculada[\"Definir varMesaId Vinculada (action)\"]\n  N_Cond_Mesmo_Servico{\"Cond Mesmo Servico (condition)\"}\n  N_Definir_varMesaId_JaVinculada[\"Definir varMesaId JaVinculada (action)\"]\n  N_Terminar_Conflito_Vinculo[\"Terminar Conflito Vinculo (action)\"]\n  N_Terminar_Multiplas_Demandas[\"Terminar Multiplas Demandas (action)\"]\n  N_Obter_Demanda_Selecionada[\"Obter Demanda Selecionada (action)\"]\n  N_Cond_Etapa_Triagem{\"Cond Etapa Triagem (condition)\"}\n  N_cmp_Respostas_Triagem[\"cmp Respostas Triagem (action)\"]\n  N_cmp_Validacao_Triagem[\"cmp Validacao Triagem (action)\"]\n  N_Validar_Resposta{\"Validar Resposta (condition)\"}\n  N_Gravar_Triagem_Mesa[\"Gravar Triagem Mesa (action)\"]\n  N_Obter_Demanda_Apos_Resposta[\"Obter Demanda Apos Resposta (action)\"]\n  N_cmp_Debug_Corpo_Gravacao[\"cmp Debug Corpo Gravacao (action)\"]\n  N_Terminar[\"Terminar (action)\"]\n  N_cmp_Debug_Resposta_Cartao[\"cmp Debug Resposta Cartao (action)\"]\n  N_Buscar_Parecer_IA[[\"Buscar Parecer IA (agent_node)\"]]\n  N_Triagem_IA_Mesa[[\"Triagem IA Mesa (agent_node)\"]]\n  N_Terminar_Sem_Numerodesk[\"Terminar Sem Numerodesk (action)\"]\n  N_cmp_TituloMesa[\"cmp TituloMesa (action)\"]\n  N_Inicializar_varMesaId[\"Inicializar varMesaId (action)\"]\n  N_Servico_desk_Criado --> N_cmp_Numerodesk\n  N_Inicializar_varMesaId --> N_Cond_Numerodesk_Valido\n  N_Cond_Numerodesk_Valido -->|\"true\"| N_Buscar_Demanda_Mesa\n  N_Buscar_Demanda_Mesa -->|\"true\"| N_cmp_QtdDemandas\n  N_cmp_QtdDemandas -->|\"true\"| N_Cond_QtdDemandas_Zero\n  N_Cond_QtdDemandas_Zero -->|\"true\"| N_Criar_Demanda_Mesa\n  N_Criar_Demanda_Mesa -->|\"true\"| N_Definir_varMesaId_Criada\n  N_Cond_QtdDemandas_Zero -->|\"false\"| N_Cond_QtdDemandas_Um\n  N_Cond_QtdDemandas_Um -->|\"true\"| N_cmp_DemandaExistente\n  N_cmp_DemandaExistente -->|\"true\"| N_Cond_ServicoItemID_Vazio\n  N_Cond_ServicoItemID_Vazio -->|\"true\"| N_Vincular_Demanda_Existente\n  N_Vincular_Demanda_Existente -->|\"true\"| N_Definir_varMesaId_Vinculada\n  N_Cond_ServicoItemID_Vazio -->|\"false\"| N_Cond_Mesmo_Servico\n  N_Cond_Mesmo_Servico -->|\"true\"| N_Definir_varMesaId_JaVinculada\n  N_Cond_Mesmo_Servico -->|\"false\"| N_Terminar_Conflito_Vinculo\n  N_Cond_QtdDemandas_Um -->|\"false\"| N_Terminar_Multiplas_Demandas\n  N_Cond_QtdDemandas_Zero -->|\"true\"| N_Obter_Demanda_Selecionada\n  N_Obter_Demanda_Selecionada -->|\"true\"| N_Cond_Etapa_Triagem\n  N_cmp_Debug_Resposta_Cartao -->|\"true\"| N_cmp_Respostas_Triagem\n  N_cmp_Respostas_Triagem -->|\"true\"| N_cmp_Validacao_Triagem\n  N_cmp_Validacao_Triagem -->|\"true\"| N_Validar_Resposta\n  N_cmp_Debug_Corpo_Gravacao -->|\"true\"| N_Gravar_Triagem_Mesa\n  N_Gravar_Triagem_Mesa -->|\"true\"| N_Obter_Demanda_Apos_Resposta\n  N_Validar_Resposta -->|\"true\"| N_cmp_Debug_Corpo_Gravacao\n  N_Validar_Resposta -->|\"false\"| N_Terminar\n  N_Triagem_IA_Mesa -->|\"true\"| N_cmp_Debug_Resposta_Cartao\n  N_Cond_Etapa_Triagem -->|\"true\"| N_Buscar_Parecer_IA\n  N_Buscar_Parecer_IA -->|\"true\"| N_Triagem_IA_Mesa\n  N_Cond_Numerodesk_Valido -->|\"false\"| N_Terminar_Sem_Numerodesk\n  N_cmp_Numerodesk --> N_cmp_TituloMesa\n  N_cmp_TituloMesa --> N_Inicializar_varMesaId",
+  "nodes": [
+    {
+      "node_id": "Servico_desk_Criado",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Servico CORP Criado",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetOnNewItems",
+      "summary": "[TRIGGER] Servico CORP Criado (shared_sharepointonline::GetOnNewItems) | Schedule: every 1 Minute | Table/List: daa0768e-92ae-4043-9f15-d52fc0e7422a",
+      "wdl_fragment_json": "{\"recurrence\":{\"interval\":1,\"frequency\":\"Minute\"},\"splitOn\":\"@triggerOutputs()?['body/value']\",\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"daa0768e-92ae-4043-9f15-d52fc0e7422a\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetOnNewItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "cmp_Numerodesk",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "cmp Numerodesk",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Numerodesk (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@trim(string(coalesce(triggerBody()?['field_1'],'')))\\n\"}"
+    },
+    {
+      "node_id": "Cond_Numerodesk_Valido",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Numerodesk Valido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Numerodesk Valido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@empty(outputs('cmp_Numerodesk'))\",\"@false\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Buscar_Demanda_Mesa\",\"cmp_QtdDemandas\",\"Cond_QtdDemandas_Zero\",\"Obter_Demanda_Selecionada\",\"Cond_Etapa_Triagem\"]},\"runAfter\":{\"Inicializar_varMesaId\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar_Sem_Numerodesk\"]}},\"expression\":{\"and\":[{\"equals\":[\"@empty(outputs('cmp_Numerodesk'))\",\"@false\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Buscar_Demanda_Mesa",
+      "parent_scope_id": "Cond_Numerodesk_Valido",
+      "node_kind": "action",
+      "title": "Buscar Demanda Mesa",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Buscar Demanda Mesa (shared_sharepointonline::GetItems) | Table/List: cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50 | OData Filter: @concat( 'field_1 eq ''', replace(outputs('cmp_Numerodesk'),'''',''''''), '''' )",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50\",\"$filter\":\"@concat( 'field_1 eq ''', replace(outputs('cmp_Numerodesk'),'''',''''''), '''' )\",\"$top\":2},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "cmp_QtdDemandas",
+      "parent_scope_id": "Cond_Numerodesk_Valido",
+      "node_kind": "action",
+      "title": "cmp QtdDemandas",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp QtdDemandas (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Buscar_Demanda_Mesa\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@length(body('Buscar_Demanda_Mesa')?['value'])\\n\"}"
+    },
+    {
+      "node_id": "Cond_QtdDemandas_Zero",
+      "parent_scope_id": "Cond_Numerodesk_Valido",
+      "node_kind": "condition",
+      "title": "Cond QtdDemandas Zero",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond QtdDemandas Zero (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_QtdDemandas')\",0]},{\"equals\":[\"\",\"\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Demanda_Mesa\",\"Definir_varMesaId_Criada\"]},\"runAfter\":{\"cmp_QtdDemandas\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Cond_QtdDemandas_Um\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_QtdDemandas')\",0]},{\"equals\":[\"\",\"\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Demanda_Mesa",
+      "parent_scope_id": "Cond_QtdDemandas_Zero",
+      "node_kind": "action",
+      "title": "Criar Demanda Mesa",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Demanda Mesa (shared_sharepointonline::PostItem) | Table/List: cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50\",\"item/Title\":\"@outputs('cmp_TituloMesa')\",\"item/field_1\":\"@outputs('cmp_Numerodesk')\",\"item/field_2\":\"@int(triggerBody()?['ID'])\",\"item/field_6\":\"@coalesce(triggerBody()?['field_3'],'')\",\"item/field_22\":\"@coalesce(triggerBody()?['field_4'],'')\",\"item/field_24\":[{\"Value\":\"Triagem\"}]},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"PostItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Definir_varMesaId_Criada",
+      "parent_scope_id": "Cond_QtdDemandas_Zero",
+      "node_kind": "action",
+      "title": "Definir varMesaId Criada",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Definir varMesaId Criada (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Demanda_Mesa\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varMesaId\",\"value\":\"@string(body('Criar_Demanda_Mesa')?['ID'])\\r\\n\"}}"
+    },
+    {
+      "node_id": "Cond_QtdDemandas_Um",
+      "parent_scope_id": "Cond_QtdDemandas_Zero",
+      "node_kind": "condition",
+      "title": "Cond QtdDemandas Um",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond QtdDemandas Um (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('cmp_QtdDemandas')\",1]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_DemandaExistente\",\"Cond_ServicoItemID_Vazio\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar_Multiplas_Demandas\"]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('cmp_QtdDemandas')\",1]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_DemandaExistente",
+      "parent_scope_id": "Cond_QtdDemandas_Um",
+      "node_kind": "action",
+      "title": "cmp DemandaExistente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp DemandaExistente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@first(body('Buscar_Demanda_Mesa')?['value'])\\n\"}"
+    },
+    {
+      "node_id": "Cond_ServicoItemID_Vazio",
+      "parent_scope_id": "Cond_QtdDemandas_Um",
+      "node_kind": "condition",
+      "title": "Cond ServicoItemID Vazio",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond ServicoItemID Vazio (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@empty(outputs('cmp_DemandaExistente')?['field_2'])\",\"@true\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Vincular_Demanda_Existente\",\"Definir_varMesaId_Vinculada\"]},\"runAfter\":{\"cmp_DemandaExistente\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Cond_Mesmo_Servico\"]}},\"expression\":{\"and\":[{\"equals\":[\"@empty(outputs('cmp_DemandaExistente')?['field_2'])\",\"@true\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Vincular_Demanda_Existente",
+      "parent_scope_id": "Cond_ServicoItemID_Vazio",
+      "node_kind": "action",
+      "title": "Vincular Demanda Existente",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Vincular Demanda Existente (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"@concat(\\n  '_api/web/lists/GetByTitle(''Service_Desk_Items'')/items(',\\n  string(outputs('cmp_DemandaExistente')?['ID']),\\n  ')'\\n)\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/body\":\"@setProperty(\\n  setProperty(\\n    json('{}'),\\n    'field_2',\\n    string(triggerBody()?['ID'])\\n  ),\\n  'field_1',\\n  outputs('cmp_Numerodesk')\\n)\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Definir_varMesaId_Vinculada",
+      "parent_scope_id": "Cond_ServicoItemID_Vazio",
+      "node_kind": "action",
+      "title": "Definir varMesaId Vinculada",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Definir varMesaId Vinculada (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Vincular_Demanda_Existente\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varMesaId\",\"value\":\"@string(outputs('cmp_DemandaExistente')?['ID'])\\r\\n\"}}"
+    },
+    {
+      "node_id": "Cond_Mesmo_Servico",
+      "parent_scope_id": "Cond_ServicoItemID_Vazio",
+      "node_kind": "condition",
+      "title": "Cond Mesmo Servico",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Mesmo Servico (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@int(outputs('cmp_DemandaExistente')?['field_2'])\",\"@int(triggerBody()?['ID'])\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Definir_varMesaId_JaVinculada\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar_Conflito_Vinculo\"]}},\"expression\":{\"and\":[{\"equals\":[\"@int(outputs('cmp_DemandaExistente')?['field_2'])\",\"@int(triggerBody()?['ID'])\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Definir_varMesaId_JaVinculada",
+      "parent_scope_id": "Cond_Mesmo_Servico",
+      "node_kind": "action",
+      "title": "Definir varMesaId JaVinculada",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Definir varMesaId JaVinculada (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varMesaId\",\"value\":\"@string(outputs('cmp_DemandaExistente')?['ID'])\\r\\n\"}}"
+    },
+    {
+      "node_id": "Terminar_Conflito_Vinculo",
+      "parent_scope_id": "Cond_Mesmo_Servico",
+      "node_kind": "action",
+      "title": "Terminar Conflito Vinculo",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar Conflito Vinculo (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"message\":\"Falha; outro serviço já está associado.\\n\\n\"}}}"
+    },
+    {
+      "node_id": "Terminar_Multiplas_Demandas",
+      "parent_scope_id": "Cond_QtdDemandas_Um",
+      "node_kind": "action",
+      "title": "Terminar Multiplas Demandas",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar Multiplas Demandas (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\"}}"
+    },
+    {
+      "node_id": "Obter_Demanda_Selecionada",
+      "parent_scope_id": "Cond_Numerodesk_Valido",
+      "node_kind": "action",
+      "title": "Obter Demanda Selecionada",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItem",
+      "summary": "[ACTION] Obter Demanda Selecionada (shared_sharepointonline::GetItem) | Table/List: cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_QtdDemandas_Zero\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50\",\"id\":\"@variables('varMesaId')\\r\\n\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Cond_Etapa_Triagem",
+      "parent_scope_id": "Cond_Numerodesk_Valido",
+      "node_kind": "condition",
+      "title": "Cond Etapa Triagem",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Etapa Triagem (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@toLower(trim(string(first(body('Obter_Demanda_Selecionada')?['field_24'])?['Value'])))\\r\\n\",\"triage",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"cmp_Respostas_Triagem\",\"cmp_Validacao_Triagem\",\"Validar_Resposta\",\"cmp_Debug_Resposta_Cartao\",\"Buscar_Parecer_IA\",\"Triagem_IA_Mesa\"]},\"runAfter\":{\"Obter_Demanda_Selecionada\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@toLower(trim(string(first(body('Obter_Demanda_Selecionada')?['field_24'])?['Value'])))\\r\\n\",\"triagem\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "cmp_Respostas_Triagem",
+      "parent_scope_id": "Cond_Etapa_Triagem",
+      "node_kind": "action",
+      "title": "cmp Respostas Triagem",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Respostas Triagem (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Debug_Resposta_Cartao\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"resp_operacao\":\"@if(contains(createArray('notificacoes@empresa.com.br', 'notificacoes@empresa.com.br'), outputs('cmp_Debug_Resposta_Cartao')?['resp_operacao']), outputs('cmp_Debug_Resposta_Cartao')?['resp_operacao'], 'notificacoes@empresa.com.br')\",\"resp_manutencao\":\"@if(contains(createArray('notificacoes@empresa.com.br', 'notificacoes@empresa.com.br', 'notificacoes@empresa.com.br'), outputs('cmp_Debug_Resposta_Cartao')?['resp_manutencao']), outputs('cmp_Debug_Resposta_Cartao')?['resp_manutencao'], 'notificacoes@empresa.com.br')\",\"resp_sms\":\"@if(contains(createArray('notificacoes@empresa.com.br'), outputs('cmp_Debug_Resposta_Cartao')?['resp_sms']), outputs('cmp_Debug_Resposta_Cartao')?['resp_sms'], 'notificacoes@empresa.com.br')\",\"gim\":\"@if(contains(createArray('Sim', 'Não'), outputs('cmp_Debug_Resposta_Cartao')?['gim']), outputs('cmp_Debug_Resposta_Cartao')?['gim'], 'Não')\",\"fam\":\"@if(contains(createArray('Pendente', 'NAO_APLICAVEL'), outputs('cmp_Debug_Resposta_Cartao')?['fam']), outputs('cmp_Debug_Resposta_Cartao')?['fam'], 'Pendente')\",\"visita\":\"@if(contains(createArray('Pendente', 'NAO_APLICAVEL'), outputs('cmp_Debug_Resposta_Cartao')?['visita']), outputs('cmp_Debug_Resposta_Cartao')?['visita'], 'Pendente')\",\"ast\":\"@if(contains(createArray('A elaborar', 'NAO_APLICAVEL'), outputs('cmp_Debug_Resposta_Cartao')?['ast']), outputs('cmp_Debug_Resposta_Cartao')?['ast'], 'A elaborar')\",\"bloqueio\":\"@if(contains(createArray('Pendente', 'NAO_APLICAVEL'), outputs('cmp_Debug_Resposta_Cartao')?['bloqueio']), outputs('cmp_Debug_Resposta_Cartao')?['bloqueio'], 'Pendente')\",\"reuniao\":\"@if(contains(createArray('A agendar', 'NAO_APLICAVEL'), outputs('cmp_Debug_Resposta_Cartao')?['reuniao']), outputs('cmp_Debug_Resposta_Cartao')?['reuniao'], 'A agendar')\",\"emitente\":\"@if(contains(createArray('Sim', 'Não'), outputs('cmp_Debug_Resposta_Cartao')?['emitente']), outputs('cmp_Debug_Resposta_Cartao')?['emitente'], 'Sim')\",\"requisitante\":\"@if(contains(createArray('Sim', 'Não'), outputs('cmp_Debug_Resposta_Cartao')?['requisitante']), outputs('cmp_Debug_Resposta_Cartao')?['requisitante'], 'Sim')\",\"observacao\":\"@coalesce(outputs('cmp_Debug_Resposta_Cartao')?['observacao'], 'Triagem realizada automaticamente pelo Agente IA de Segurança e Programação CORP.')\"}}"
+    },
+    {
+      "node_id": "cmp_Validacao_Triagem",
+      "parent_scope_id": "Cond_Etapa_Triagem",
+      "node_kind": "action",
+      "title": "cmp Validacao Triagem",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Validacao Triagem (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Respostas_Triagem\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(\\r\\n  and(\\r\\n    equals(\\r\\n      int(body('Obter_Demanda_Selecionada')?['ID']),\\r\\n      int(variables('varMesaId'))\\r\\n    ),\\r\\n    equals(\\r\\n      trim(string(body('Obter_Demanda_Selecionada')?['field_1'])),\\r\\n      trim(string(outputs('cmp_Numerodesk')))\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('Sim','Não'),\\r\\n      outputs('cmp_Respostas_Triagem')?['gim']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('Pendente','NAO_APLICAVEL'),\\r\\n      outputs('cmp_Respostas_Triagem')?['fam']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('Pendente','NAO_APLICAVEL'),\\r\\n      outputs('cmp_Respostas_Triagem')?['visita']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('A elaborar','NAO_APLICAVEL'),\\r\\n      outputs('cmp_Respostas_Triagem')?['ast']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('Pendente','NAO_APLICAVEL'),\\r\\n      outputs('cmp_Respostas_Triagem')?['bloqueio']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('A agendar','NAO_APLICAVEL'),\\r\\n      outputs('cmp_Respostas_Triagem')?['reuniao']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('Sim','Não'),\\r\\n      outputs('cmp_Respostas_Triagem')?['emitente']\\r\\n    ),\\r\\n    contains(\\r\\n      createArray('Sim','Não'),\\r\\n      outputs('cmp_Respostas_Triagem')?['requisitante']\\r\\n    )\\r\\n  ),\\r\\n  'OK',\\r\\n  'INVALIDA'\\r\\n)\"}"
+    },
+    {
+      "node_id": "Validar_Resposta",
+      "parent_scope_id": "Cond_Etapa_Triagem",
+      "node_kind": "condition",
+      "title": "Validar Resposta",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Validar Resposta (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@toUpper(trim(string(outputs('cmp_Validacao_Triagem'))))\",\"OK\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Gravar_Triagem_Mesa\",\"Obter_Demanda_Apos_Resposta\",\"cmp_Debug_Corpo_Gravacao\"]},\"runAfter\":{\"cmp_Validacao_Triagem\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Terminar\"]}},\"expression\":{\"and\":[{\"equals\":[\"@toUpper(trim(string(outputs('cmp_Validacao_Triagem'))))\",\"OK\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Gravar_Triagem_Mesa",
+      "parent_scope_id": "Validar_Resposta",
+      "node_kind": "action",
+      "title": "Gravar Triagem Mesa",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Gravar Triagem Mesa (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Debug_Corpo_Gravacao\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"@concat(\\r\\n  '_api/web/lists/GetByTitle(''Service_Desk_Items'')/items(',\\r\\n  variables('varMesaId'),\\r\\n  ')'\\r\\n)\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/body\":\"@outputs('cmp_Debug_Corpo_Gravacao')\\r\\n\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Demanda_Apos_Resposta",
+      "parent_scope_id": "Validar_Resposta",
+      "node_kind": "action",
+      "title": "Obter Demanda Apos Resposta",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItem",
+      "summary": "[ACTION] Obter Demanda Apos Resposta (shared_sharepointonline::GetItem) | Table/List: cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50",
+      "wdl_fragment_json": "{\"runAfter\":{\"Gravar_Triagem_Mesa\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"cf55dbf8-efb9-4108-82d8-9a4a3d9bdf50\",\"id\":\"@variables('varMesaId')\\r\\n\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItem\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "cmp_Debug_Corpo_Gravacao",
+      "parent_scope_id": "Validar_Resposta",
+      "node_kind": "action",
+      "title": "cmp Debug Corpo Gravacao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Debug Corpo Gravacao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":\"@setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(setProperty(json('{}'), 'field_11', string(outputs('cmp_Respostas_Triagem')?['gim'])), 'field_12', createArray(string(outputs('cmp_Respostas_Triagem')?['fam']))), 'field_16', createArray(string(outputs('cmp_Respostas_Triagem')?['visita']))), 'field_17', createArray(string(outputs('cmp_Respostas_Triagem')?['ast']))), 'field_13', createArray(string(outputs('cmp_Respostas_Triagem')?['bloqueio']))), 'field_19', createArray(string(outputs('cmp_Respostas_Triagem')?['reuniao']))), 'EmitenteNecessario', string(outputs('cmp_Respostas_Triagem')?['emitente'])), 'RequisitanteNecessario', string(outputs('cmp_Respostas_Triagem')?['requisitante'])), 'field_24', createArray('Em Programação')), 'TarefasMesaResumo', concat('[EQUIPE:OP=', coalesce(outputs('cmp_Respostas_Triagem')?['resp_operacao'], 'notificacoes@empresa.com.br'), '|MAN=', coalesce(outputs('cmp_Respostas_Triagem')?['resp_manutencao'], 'notificacoes@empresa.com.br'), '|SMS=', coalesce(outputs('cmp_Respostas_Triagem')?['resp_sms'], 'notificacoes@empresa.com.br'), ']', decodeUriComponent('%0A'), coalesce(outputs('cmp_Respostas_Triagem')?['observacao'], 'Triagem concluída pela IA; aguardando geração/sincronização de tarefas.')))\"}"
+    },
+    {
+      "node_id": "Terminar",
+      "parent_scope_id": "Validar_Resposta",
+      "node_kind": "action",
+      "title": "Terminar",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\"}}"
+    },
+    {
+      "node_id": "cmp_Debug_Resposta_Cartao",
+      "parent_scope_id": "Cond_Etapa_Triagem",
+      "node_kind": "action",
+      "title": "cmp Debug Resposta Cartao",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp Debug Resposta Cartao (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Triagem_IA_Mesa\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@if(and(greaterOrEquals(indexOf(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), '{'), 0), greater(lastIndexOf(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), '}'), indexOf(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), '{'))), json(substring(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), indexOf(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), '{'), add(sub(lastIndexOf(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), '}'), indexOf(string(coalesce(body('Triagem_IA_Mesa')?['result'], body('Triagem_IA_Mesa')?['message'], body('Triagem_IA_Mesa')?['text'], '')), '{')), 1))), json('{}'))\"}"
+    },
+    {
+      "node_id": "Buscar_Parecer_IA",
+      "parent_scope_id": "Cond_Etapa_Triagem",
+      "node_kind": "agent_node",
+      "title": "Buscar Parecer IA",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[AGENT_NODE] Buscar Parecer IA (shared_sharepointonline::GetItems) | Table/List: 78a54807-5236-43cb-8e02-1652485bdebe",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"78a54807-5236-43cb-8e02-1652485bdebe\",\"$orderby\":\"ID desc\",\"$top\":5},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Triagem_IA_Mesa",
+      "parent_scope_id": "Cond_Etapa_Triagem",
+      "node_kind": "agent_node",
+      "title": "Triagem IA Mesa",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent_V2",
+      "summary": "[AGENT_NODE] Triagem IA Mesa (shared_agentnode::InvokeAgent_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Buscar_Parecer_IA\":[\"Succeeded\",\"Failed\"]},\"limit\":{\"timeout\":\"PT2M\"},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_DocumentAnalystAgent\",\"body/prompt\":\"@concat('TRIAGEM_MESA_desk', decodeUriComponent('%0A'), 'Realize a triagem da Mesa de Programacao e defina os 12 campos operacionais em JSON puro para o servico abaixo:', decodeUriComponent('%0A'), '- Numero CORP: ', outputs('cmp_Numerodesk'), decodeUriComponent('%0A'), '- ID Mesa: ', variables('varMesaId'), decodeUriComponent('%0A'), '- Unidade / Base: ', coalesce(triggerBody()?['field_2'], body('Obter_Demanda_Selecionada')?['field_2'], 'N/A'), decodeUriComponent('%0A'), '- Descricao do Servico: ', coalesce(triggerBody()?['field_3'], body('Obter_Demanda_Selecionada')?['field_4'], 'N/A'), decodeUriComponent('%0A'), '- Empresa Executante: ', coalesce(triggerBody()?['field_4'], body('Obter_Demanda_Selecionada')?['field_5'], 'Enterprise'), decodeUriComponent('%0A'), '- Data Solicitacao / Prevista: ', coalesce(triggerBody()?['field_5'], body('Obter_Demanda_Selecionada')?['field_6'], 'N/A'), decodeUriComponent('%0A'), '- Parecer Tecnico IA Recente: ', coalesce(first(body('Buscar_Parecer_IA')?['value'])?['field_3'], first(body('Buscar_Parecer_IA')?['value'])?['ParecerIA'], 'Analisar conforme descricao do servico acima.'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent_V2\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Terminar_Sem_Numerodesk",
+      "parent_scope_id": "Cond_Numerodesk_Valido",
+      "node_kind": "action",
+      "title": "Terminar Sem Numerodesk",
+      "connector_id": "builtin_terminate",
+      "operation_id": "Terminate",
+      "summary": "[ACTION] Terminar Sem Numerodesk (builtin_terminate::Terminate)",
+      "wdl_fragment_json": "{\"type\":\"Terminate\",\"inputs\":{\"runStatus\":\"Failed\",\"runError\":{\"code\":\"D04_NUMEROdesk_VAZIO\",\"message\":\"Numero CORP vazio\"}}}"
+    },
+    {
+      "node_id": "cmp_TituloMesa",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "cmp TituloMesa",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] cmp TituloMesa (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_Numerodesk\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat(\\n  '[CORP ',outputs('cmp_Numerodesk'),'] ',\\n  if(\\n    empty(trim(string(coalesce(triggerBody()?['field_3'],'')))),\\n    'Serviço sem descrição',\\n    trim(string(triggerBody()?['field_3']))\\n  )\\n)\"}"
+    },
+    {
+      "node_id": "Inicializar_varMesaId",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar varMesaId",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar varMesaId (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"cmp_TituloMesa\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varMesaId\",\"type\":\"string\"}]}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Servico_desk_Criado_to_cmp_Numerodesk",
+      "source_node_id": "Servico_desk_Criado",
+      "target_node_id": "cmp_Numerodesk",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Inicializar_varMesaId_to_Cond_Numerodesk_Valido",
+      "source_node_id": "Inicializar_varMesaId",
+      "target_node_id": "Cond_Numerodesk_Valido",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Cond_Numerodesk_Valido_to_Buscar_Demanda_Mesa",
+      "source_node_id": "Cond_Numerodesk_Valido",
+      "target_node_id": "Buscar_Demanda_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Buscar_Demanda_Mesa_to_cmp_QtdDemandas",
+      "source_node_id": "Buscar_Demanda_Mesa",
+      "target_node_id": "cmp_QtdDemandas",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_cmp_QtdDemandas_to_Cond_QtdDemandas_Zero",
+      "source_node_id": "cmp_QtdDemandas",
+      "target_node_id": "Cond_QtdDemandas_Zero",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Cond_QtdDemandas_Zero_to_Criar_Demanda_Mesa",
+      "source_node_id": "Cond_QtdDemandas_Zero",
+      "target_node_id": "Criar_Demanda_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Criar_Demanda_Mesa_to_Definir_varMesaId_Criada",
+      "source_node_id": "Criar_Demanda_Mesa",
+      "target_node_id": "Definir_varMesaId_Criada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Cond_QtdDemandas_Zero_to_Cond_QtdDemandas_Um",
+      "source_node_id": "Cond_QtdDemandas_Zero",
+      "target_node_id": "Cond_QtdDemandas_Um",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_9_Cond_QtdDemandas_Um_to_cmp_DemandaExistente",
+      "source_node_id": "Cond_QtdDemandas_Um",
+      "target_node_id": "cmp_DemandaExistente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_cmp_DemandaExistente_to_Cond_ServicoItemID_Vazio",
+      "source_node_id": "cmp_DemandaExistente",
+      "target_node_id": "Cond_ServicoItemID_Vazio",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Cond_ServicoItemID_Vazio_to_Vincular_Demanda_Existente",
+      "source_node_id": "Cond_ServicoItemID_Vazio",
+      "target_node_id": "Vincular_Demanda_Existente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Vincular_Demanda_Existente_to_Definir_varMesaId_Vinculada",
+      "source_node_id": "Vincular_Demanda_Existente",
+      "target_node_id": "Definir_varMesaId_Vinculada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_13_Cond_ServicoItemID_Vazio_to_Cond_Mesmo_Servico",
+      "source_node_id": "Cond_ServicoItemID_Vazio",
+      "target_node_id": "Cond_Mesmo_Servico",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_14_Cond_Mesmo_Servico_to_Definir_varMesaId_JaVinculada",
+      "source_node_id": "Cond_Mesmo_Servico",
+      "target_node_id": "Definir_varMesaId_JaVinculada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_Cond_Mesmo_Servico_to_Terminar_Conflito_Vinculo",
+      "source_node_id": "Cond_Mesmo_Servico",
+      "target_node_id": "Terminar_Conflito_Vinculo",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_16_Cond_QtdDemandas_Um_to_Terminar_Multiplas_Demandas",
+      "source_node_id": "Cond_QtdDemandas_Um",
+      "target_node_id": "Terminar_Multiplas_Demandas",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_17_Cond_QtdDemandas_Zero_to_Obter_Demanda_Selecionada",
+      "source_node_id": "Cond_QtdDemandas_Zero",
+      "target_node_id": "Obter_Demanda_Selecionada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_18_Obter_Demanda_Selecionada_to_Cond_Etapa_Triagem",
+      "source_node_id": "Obter_Demanda_Selecionada",
+      "target_node_id": "Cond_Etapa_Triagem",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_19_cmp_Debug_Resposta_Cartao_to_cmp_Respostas_Triagem",
+      "source_node_id": "cmp_Debug_Resposta_Cartao",
+      "target_node_id": "cmp_Respostas_Triagem",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_20_cmp_Respostas_Triagem_to_cmp_Validacao_Triagem",
+      "source_node_id": "cmp_Respostas_Triagem",
+      "target_node_id": "cmp_Validacao_Triagem",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_21_cmp_Validacao_Triagem_to_Validar_Resposta",
+      "source_node_id": "cmp_Validacao_Triagem",
+      "target_node_id": "Validar_Resposta",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_cmp_Debug_Corpo_Gravacao_to_Gravar_Triagem_Mesa",
+      "source_node_id": "cmp_Debug_Corpo_Gravacao",
+      "target_node_id": "Gravar_Triagem_Mesa",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Gravar_Triagem_Mesa_to_Obter_Demanda_Apos_Resposta",
+      "source_node_id": "Gravar_Triagem_Mesa",
+      "target_node_id": "Obter_Demanda_Apos_Resposta",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Validar_Resposta_to_cmp_Debug_Corpo_Gravacao",
+      "source_node_id": "Validar_Resposta",
+      "target_node_id": "cmp_Debug_Corpo_Gravacao",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_25_Validar_Resposta_to_Terminar",
+      "source_node_id": "Validar_Resposta",
+      "target_node_id": "Terminar",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_26_Triagem_IA_Mesa_to_cmp_Debug_Resposta_Cartao",
+      "source_node_id": "Triagem_IA_Mesa",
+      "target_node_id": "cmp_Debug_Resposta_Cartao",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_27_Cond_Etapa_Triagem_to_Buscar_Parecer_IA",
+      "source_node_id": "Cond_Etapa_Triagem",
+      "target_node_id": "Buscar_Parecer_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_Buscar_Parecer_IA_to_Triagem_IA_Mesa",
+      "source_node_id": "Buscar_Parecer_IA",
+      "target_node_id": "Triagem_IA_Mesa",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_29_Cond_Numerodesk_Valido_to_Terminar_Sem_Numerodesk",
+      "source_node_id": "Cond_Numerodesk_Valido",
+      "target_node_id": "Terminar_Sem_Numerodesk",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_30_cmp_Numerodesk_to_cmp_TituloMesa",
+      "source_node_id": "cmp_Numerodesk",
+      "target_node_id": "cmp_TituloMesa",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_31_cmp_TituloMesa_to_Inicializar_varMesaId",
+      "source_node_id": "cmp_TituloMesa",
+      "target_node_id": "Inicializar_varMesaId",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

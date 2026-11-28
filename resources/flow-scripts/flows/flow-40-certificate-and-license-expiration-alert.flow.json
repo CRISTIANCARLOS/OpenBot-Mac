@@ -1,0 +1,255 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000040",
+  "environment_id": "Default-00000000-0000-0000-0000-000000000003",
+  "slug": "flow-40-certificate-and-license-expiration-alert",
+  "display_name": "Alerta Preventivo de Vencimento de Certificações e Prazos",
+  "state": "Stopped",
+  "category": "avisos",
+  "complexity_tier": "large",
+  "node_count": 14,
+  "edge_count": 13,
+  "required_connections": [
+    "shared_flowpush",
+    "shared_office365users",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-08-18T14:09:18.5120405Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-40-certificate-and-license-expiration-alert.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Scope_to_get_items_due_in_1_day[\"Scope to get items due in 1 day (scope)\"]\n  N_Today___x_days[\"Today + x days (action)\"]\n  N_x_Days___1[\"x Days + 1 (action)\"]\n  N_Get_items[\"Get items (action)\"]\n  N_Condition{\"Condition (condition)\"}\n  N_Send_me_a_reminder_email[\"Send me a reminder email (action)\"]\n  N_Apply_to_each[\"Apply to each (loop)\"]\n  N_Append_to_string_variable[\"Append to string variable (action)\"]\n  N_Get_list_name_by_HTTP_request[\"Get list name by HTTP request (action)\"]\n  N_Couldn_t_send_a_reminder[\"Couldn't send a reminder (action)\"]\n  N_Days_to_remind_me_in[\"Days to remind me in (action)\"]\n  N_Get_my_profile__V2_[\"Get my profile (V2) (action)\"]\n  N_Build_Table_Rows[\"Build Table Rows (action)\"]\n  N_Get_my_profile__V2_ --> N_Scope_to_get_items_due_in_1_day\n  N_Scope_to_get_items_due_in_1_day -->|\"scope_body\"| N_Today___x_days\n  N_Today___x_days -->|\"scope_body\"| N_x_Days___1\n  N_Get_list_name_by_HTTP_request -->|\"scope_body\"| N_Get_items\n  N_Get_items -->|\"scope_body\"| N_Condition\n  N_Apply_to_each -->|\"false\"| N_Send_me_a_reminder_email\n  N_Condition -->|\"false\"| N_Apply_to_each\n  N_Apply_to_each -->|\"loop_body\"| N_Append_to_string_variable\n  N_x_Days___1 -->|\"scope_body\"| N_Get_list_name_by_HTTP_request\n  N_Scope_to_get_items_due_in_1_day -->|\"Failed,TimedOut\"| N_Couldn_t_send_a_reminder\n  N_Build_Table_Rows --> N_Days_to_remind_me_in\n  N_Days_to_remind_me_in --> N_Get_my_profile__V2_\n  N_Recurrence --> N_Build_Table_Rows",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"timeZone\":\"Pacific Standard Time\",\"schedule\":{\"hours\":[\"15\"]},\"startTime\":\"2025-10-12T09:54:10Z\"},\"evaluatedRecurrence\":{\"frequency\":\"Day\",\"interval\":1,\"timeZone\":\"Pacific Standard Time\",\"schedule\":{\"hours\":[\"15\"]},\"startTime\":\"2025-10-12T09:54:10Z\"},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Scope_to_get_items_due_in_1_day",
+      "parent_scope_id": null,
+      "node_kind": "scope",
+      "title": "Scope to get items due in 1 day",
+      "connector_id": "builtin_scope",
+      "operation_id": "Scope",
+      "summary": "[SCOPE] Scope to get items due in 1 day (builtin_scope::Scope)",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Today_+_x_days\",\"x_Days_+_1\",\"Get_items\",\"Condition\",\"Get_list_name_by_HTTP_request\"]},\"runAfter\":{\"Get_my_profile_(V2)\":[\"Succeeded\"]},\"type\":\"Scope\"}"
+    },
+    {
+      "node_id": "Today_+_x_days",
+      "parent_scope_id": "Scope_to_get_items_due_in_1_day",
+      "node_kind": "action",
+      "title": "Today + x days",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Today + x days (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":\"@addDays(utcnow(), int(outputs('Days_to_remind_me_in')), 'yyyy-MM-dd')\"}"
+    },
+    {
+      "node_id": "x_Days_+_1",
+      "parent_scope_id": "Scope_to_get_items_due_in_1_day",
+      "node_kind": "action",
+      "title": "x Days + 1",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] x Days + 1 (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Today_+_x_days\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\" @{addDays(outputs('Today_+_x_days'),1,'yyyy-MM-dd')}\"}"
+    },
+    {
+      "node_id": "Get_items",
+      "parent_scope_id": "Scope_to_get_items_due_in_1_day",
+      "node_kind": "action",
+      "title": "Get items",
+      "connector_id": "builtin_apiconnection",
+      "operation_id": "get",
+      "summary": "[ACTION] Get items (builtin_apiconnection::get)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Get_list_name_by_HTTP_request\":[\"Succeeded\"]},\"metadata\":{\"flowSystemMetadata\":{\"swaggerOperationId\":\"GetItems\"}},\"type\":\"ApiConnection\",\"inputs\":{\"host\":{\"connection\":{\"name\":\"@parameters('$connections')['shared_sharepointonline']['connectionId']\"}},\"method\":\"get\",\"path\":\"/datasets/@{encodeURIComponent(encodeURIComponent('https://contoso-my.sharepoint.com/personal/usuario_corporativo'))}/tables/@{encodeURIComponent(encodeURIComponent('292dbb8e-a224-4186-9c73-99f9fe16eea5'))}/items\",\"queries\":{\"$filter\":\"@concat(concat('Alertadevencimento',' ge ', '''',outputs('Today_+_x_days')),'''',' and ', concat('Alertadevencimento',' lt ','''', outputs('x_Days_+_1'),''''))\"},\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Condition",
+      "parent_scope_id": "Scope_to_get_items_due_in_1_day",
+      "node_kind": "condition",
+      "title": "Condition",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Condition (builtin_if::If) | Condition: \"@empty(body('Get_items')?['value'])\"",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[]},\"runAfter\":{\"Get_items\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Send_me_a_reminder_email\",\"Apply_to_each\"]}},\"expression\":\"@empty(body('Get_items')?['value'])\",\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Send_me_a_reminder_email",
+      "parent_scope_id": "Condition",
+      "node_kind": "action",
+      "title": "Send me a reminder email",
+      "connector_id": "builtin_apiconnection",
+      "operation_id": "post",
+      "summary": "[ACTION] Send me a reminder email (builtin_apiconnection::post)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Apply_to_each\":[\"Succeeded\"]},\"metadata\":{\"flowSystemMetadata\":{\"swaggerOperationId\":\"SendEmailNotification\"}},\"type\":\"ApiConnection\",\"inputs\":{\"host\":{\"connection\":{\"name\":\"@parameters('$connections')['shared_flowpush']['connectionId']\"}},\"method\":\"post\",\"body\":{\"notificationSubject\":\"Lembrete para CONTROLE DE CORP - operacional: @{outputs('Days_to_remind_me_in')} dia(s) antes de Alerta de vencimento\",\"notificationBody\":\"<!DOCTYPE html PUBLIC \\\"-//W3C//DTD XHTML 1.0 Transitional//EN\\\" \\\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\\\">\\n<html xmlns=\\\"http://www.w3.org/1999/xhtml\\\">\\n\\n<head>\\n    <meta http-equiv=\\\"Content-Type\\\" content=\\\"text/html; charset=UTF-8\\\">\\n    <meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\\n    <style type=\\\"text/css\\\">\\n        @font-face {\\n            font-family: 'FabricMDL2Icons';\\n            src: url('https://appsforoffice.microsoft.com/fabric/fonts/icons/FabricMDL2Icons.woff') format('woff'), url('https://appsforoffice.microsoft.com/fabric/fonts/icons/FabricMDL2Icons.ttf') format('truetype');\\n            font-weight: normal;\\n            font-style: normal;\\n        }\\n\\n        @font-face {\\n            font-family: \\\"Segoe UI\\\";\\n            src: local(\\\"Segoe UI Light\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Light.woff2\\\") format(\\\"woff2\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Light.woff\\\") format(\\\"woff\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Light.ttf\\\") format(\\\"truetype\\\");\\n            font-weight: 100;\\n            font-style: normal;\\n        }\\n\\n        @font-face {\\n            font-family: \\\"Segoe UI\\\";\\n            src: local(\\\"Segoe UI\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Regular.woff2\\\") format(\\\"woff2\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Regular.woff\\\") format(\\\"woff\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Regular.ttf\\\") format(\\\"truetype\\\");\\n            font-weight: 400;\\n            font-style: normal;\\n        }\\n\\n        @font-face {\\n            font-family: \\\"Segoe UI\\\";\\n            src: local(\\\"Segoe UI Semibold\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Semibold.woff2\\\") format(\\\"woff2\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Semibold.woff\\\") format(\\\"woff\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Semibold.ttf\\\") format(\\\"truetype\\\");\\n            font-weight: 600;\\n            font-style: normal;\\n        }\\n\\n        @font-face {\\n            font-family: \\\"Segoe UI WestEuropean\\\";\\n            src: local(\\\"Segoe UI Semilight\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Semilight.woff2\\\") format(\\\"woff2\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Semilight.woff\\\") format(\\\"woff\\\"), url(\\\"https://appsforoffice.microsoft.com/fabric/fonts/SegoeUI-WestEuropean/SegoeUI-Semilight.ttf\\\") format(\\\"truetype\\\");\\n            font-weight: 200;\\n            font-style: normal;\\n        }\\n\\n        < !--[if gte mso 9]>body {\\n            mso-line-height-rule: exactly;\\n        }\\n\\n        table {\\n            mso-table-lspace: 0pt;\\n            mso-table-rspace: 0pt;\\n        }\\n\\n        tr {\\n            mso-line-height-rule: exactly;\\n        }\\n\\n        td {\\n            mso-line-height-rule: exactly;\\n        }\\n\\n        < !--< ![endif]-->< !--[if gte mso 15]>body {\\n            line-height: 0;\\n            mso-line-height-rule: exactly;\\n        }\\n\\n        table {\\n            mso-table-lspace: 0pt;\\n            mso-table-rspace: 0pt;\\n        }\\n\\n        tr {\\n            mso-line-height-alt: 0px;\\n            mso-margin-top-alt: 0px;\\n            mso-line-height-rule: exactly;\\n        }\\n\\n        td {\\n            mso-line-height-rule: exactly;\\n        }\\n\\n        < !--< ![endif]-->\\n    </style>\\n\\n    <style type=\\\"text/css\\\">\\n        @media only screen and (max-width: 660px) {\\n            /* Mobile only styles, using important to overpower the inlined styles */\\n            .OuterTable,\\n            .OuterContainer {\\n                width: 100% !important;\\n            }\\n        }\\n    </style>\\n\\n\\n\\n</head>\\n\\n<body style=\\\"-webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; margin: 0; padding: 0; background-color: #f2f2f2\\\">\\n    <!--[if mso]>\\n\\t<center>\\n\\t<table><tr><td width=\\\"640\\\">\\n<![endif]-->\\n\\n    <div class=\\\"OuterContainer\\\" width=\\\"640\\\" style=\\\"padding: 0; margin: 0 auto; width: 640px; background-color: #f2f2f2;\\\">\\n        <table class=\\\"OuterTable\\\" border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" style=\\\"border-collapse: collapse; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; border: 0; width: 640px; padding: 0; margin: 0 auto;\\\">\\n\\n\\n            <style type=\\\"text/css\\\">\\n                @media only screen and (max-width: 660px) {\\n                    .HeaderCell {\\n                        background: #ffffff !important;\\n                    }\\n                }\\n            </style>\\n\\n            <tr style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif;\\\">\\n                <td class=\\\"HeaderCell\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; padding: 15px 20px;\\\">\\n                    <img width=\\\"90\\\" height=\\\"17\\\" src=\\\"https://odsp-ext.azurewebsites.net/mention-email/sharepoint-logo.png\\\">\\n                </td>\\n            </tr>\\n\\n\\n            <style type=\\\"text/css\\\">\\n                @media only screen and (max-width: 660px) {\\n                    .GreetingParagraph {\\n                        font-size: 21px !important;\\n                        line-height: 28px !important;\\n                    }\\n                }\\n            </style>\\n\\n            <tr style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif;\\\">\\n                <td class=\\\"ContentCell\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif;\\\">\\n                    <table class=\\\"ContentTable\\\" bgcolor=\\\"#FFFFFF\\\" align=\\\"center\\\" border=\\\"0\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" width=\\\"100%\\\" style=\\\"border-collapse: collapse; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; border: 1px solid #dedede; width: 100%; padding: 0;\\\">\\n\\n                        <!-- greeting row -->\\n                        <tr style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif;\\\">\\n                            <td class=\\\"InnerHeaderCell\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; padding: 36px; text-align: center;\\\">\\n                                <img class=\\\"GreetingImage\\\" width=\\\"34\\\" height=\\\"34\\\" src=\\\"https://odsp-ext.azurewebsites.net/email/templates/flow-remind-me/icon-reminder.png\\\">\\n                                <p class=\\\"GreetingParagraph\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; padding: 0; margin: 20px auto 0 auto; color: #222222; font-size: 24px; font-weight: 600; line-height: 32px; max-width: 320px; text-align: center;\\\">@{body('Get_my_profile_(V2)')?['displayName']}, você pediu para ser lembrado @{outputs('Days_to_remind_me_in')} dia(s) antes de Alerta de vencimento para os seguintes itens:</p>\\n                            </td>\\n                        </tr>\\n\\n                        <!-- content row -->\\n                        <tr style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif;\\\">\\n                            <td class=\\\"InnerContentCell\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; padding: 30px; background-color: #f8f8f8; border-top: 1px solid #dedede;\\\">\\n                                 <table class=\\\"FileList\\\" style=\\\"border: 0; border-collapse: collapse; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; background: #fff; border-spacing: 0; width: 100%;\\\">\\n                                    @{variables('TableRows')}\\n                                </table>\\n                            </td>\\n                        </tr>\\n                    </table>\\n                </td>\\n            </tr>\\n        </table>\\n    </div>\\n\\n    <!--[if mso]>\\n</td></tr></table>\\n</center>\\n<![endif]-->\\n</body>\\n\\n</html>\"},\"path\":\"/sendEmailNotification\",\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Apply_to_each",
+      "parent_scope_id": "Condition",
+      "node_kind": "loop",
+      "title": "Apply to each",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Apply to each (builtin_foreach::Foreach) | Iterates over: @body('Get_items')?['value']",
+      "wdl_fragment_json": "{\"foreach\":\"@body('Get_items')?['value']\",\"actions\":{\"_nested_action_keys\":[\"Append_to_string_variable\"]},\"runAfter\":{},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Append_to_string_variable",
+      "parent_scope_id": "Apply_to_each",
+      "node_kind": "action",
+      "title": "Append to string variable",
+      "connector_id": "builtin_appendtostringvariable",
+      "operation_id": "AppendToStringVariable",
+      "summary": "[ACTION] Append to string variable (builtin_appendtostringvariable::AppendToStringVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"AppendToStringVariable\",\"inputs\":{\"name\":\"TableRows\",\"value\":\"<tr style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif;\\\"><td class=\\\"FileList-iconCell FileList-iconCell--last\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; border-bottom: 2px solid #eaeaea; padding: 20px 12px 20px 32px; white-space: nowrap;\\\"><img src=\\\"https://odsp-ext.azurewebsites.net/email/components/FileList/icon-task.png\\\" width=\\\"22\\\" height=\\\"22\\\"></td><td class=\\\"FileList-linkCell FileList-linkCell--last\\\" style=\\\"font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', sans-serif; border-bottom: 2px solid #eaeaea; padding-bottom: 4px; width: 100%;\\\"><a href=\\\"@{items('Apply_to_each')?['{Link}']}\\\" style=\\\"padding: 0; margin: 0; color: #0078d7; font-size: 17px; text-decoration: none;\\\">@{items('Apply_to_each')?['{Name}']}</a></td></tr>\"}}"
+    },
+    {
+      "node_id": "Get_list_name_by_HTTP_request",
+      "parent_scope_id": "Scope_to_get_items_due_in_1_day",
+      "node_kind": "action",
+      "title": "Get list name by HTTP request",
+      "connector_id": "builtin_apiconnection",
+      "operation_id": "post",
+      "summary": "[ACTION] Get list name by HTTP request (builtin_apiconnection::post)",
+      "wdl_fragment_json": "{\"runAfter\":{\"x_Days_+_1\":[\"Succeeded\"]},\"metadata\":{\"flowSystemMetadata\":{\"swaggerOperationId\":\"HttpRequest\"}},\"type\":\"ApiConnection\",\"inputs\":{\"host\":{\"connection\":{\"name\":\"@parameters('$connections')['shared_sharepointonline']['connectionId']\"}},\"method\":\"post\",\"body\":{\"method\":\"GET\",\"uri\":\"_api/web/lists/getById('@{encodeURIComponent(encodeURIComponent('292dbb8e-a224-4186-9c73-99f9fe16eea5'))}')?$select=Title\",\"headers\":{\"Accept\":\"application/json;odata=nometadata\"}},\"path\":\"/datasets/@{encodeURIComponent(encodeURIComponent('https://contoso-my.sharepoint.com/personal/usuario_corporativo'))}/httprequest\",\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Couldn't_send_a_reminder",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Couldn't send a reminder",
+      "connector_id": "builtin_apiconnection",
+      "operation_id": "post",
+      "summary": "[ACTION] Couldn't send a reminder (builtin_apiconnection::post)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Scope_to_get_items_due_in_1_day\":[\"Failed\",\"TimedOut\"]},\"metadata\":{\"flowSystemMetadata\":{\"swaggerOperationId\":\"SendEmailNotification\"}},\"type\":\"ApiConnection\",\"inputs\":{\"host\":{\"connection\":{\"name\":\"@parameters('$connections')['shared_flowpush']['connectionId']\"}},\"method\":\"post\",\"body\":{\"notificationSubject\":\"Sending reminder: Something failed\",\"notificationBody\":\"Sending reminder: Something failed\"},\"path\":\"/sendEmailNotification\",\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Days_to_remind_me_in",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Days to remind me in",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Days to remind me in (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Build_Table_Rows\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@'30'\"}"
+    },
+    {
+      "node_id": "Get_my_profile_(V2)",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Get my profile (V2)",
+      "connector_id": "builtin_apiconnection",
+      "operation_id": "get",
+      "summary": "[ACTION] Get my profile (V2) (builtin_apiconnection::get)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Days_to_remind_me_in\":[\"Succeeded\"]},\"metadata\":{\"flowSystemMetadata\":{\"swaggerOperationId\":\"MyProfile_V2\"}},\"type\":\"ApiConnection\",\"inputs\":{\"host\":{\"connection\":{\"name\":\"@parameters('$connections')['shared_office365users']['connectionId']\"}},\"method\":\"get\",\"path\":\"/codeless/v1.0/me\",\"authentication\":\"@parameters('$authentication')\"}}"
+    },
+    {
+      "node_id": "Build_Table_Rows",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Build Table Rows",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Build Table Rows (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"TableRows\",\"type\":\"String\"}]}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Get_my_profile__V2__to_Scope_to_get_items_due_in_1_day",
+      "source_node_id": "Get_my_profile_(V2)",
+      "target_node_id": "Scope_to_get_items_due_in_1_day",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Scope_to_get_items_due_in_1_day_to_Today___x_days",
+      "source_node_id": "Scope_to_get_items_due_in_1_day",
+      "target_node_id": "Today_+_x_days",
+      "run_after_status": "Succeeded",
+      "branch_label": "scope_body"
+    },
+    {
+      "edge_id": "edge_3_Today___x_days_to_x_Days___1",
+      "source_node_id": "Today_+_x_days",
+      "target_node_id": "x_Days_+_1",
+      "run_after_status": "Succeeded",
+      "branch_label": "scope_body"
+    },
+    {
+      "edge_id": "edge_4_Get_list_name_by_HTTP_request_to_Get_items",
+      "source_node_id": "Get_list_name_by_HTTP_request",
+      "target_node_id": "Get_items",
+      "run_after_status": "Succeeded",
+      "branch_label": "scope_body"
+    },
+    {
+      "edge_id": "edge_5_Get_items_to_Condition",
+      "source_node_id": "Get_items",
+      "target_node_id": "Condition",
+      "run_after_status": "Succeeded",
+      "branch_label": "scope_body"
+    },
+    {
+      "edge_id": "edge_6_Apply_to_each_to_Send_me_a_reminder_email",
+      "source_node_id": "Apply_to_each",
+      "target_node_id": "Send_me_a_reminder_email",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_7_Condition_to_Apply_to_each",
+      "source_node_id": "Condition",
+      "target_node_id": "Apply_to_each",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_8_Apply_to_each_to_Append_to_string_variable",
+      "source_node_id": "Apply_to_each",
+      "target_node_id": "Append_to_string_variable",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_9_x_Days___1_to_Get_list_name_by_HTTP_request",
+      "source_node_id": "x_Days_+_1",
+      "target_node_id": "Get_list_name_by_HTTP_request",
+      "run_after_status": "Succeeded",
+      "branch_label": "scope_body"
+    },
+    {
+      "edge_id": "edge_10_Scope_to_get_items_due_in_1_day_to_Couldn_t_send_a_reminder",
+      "source_node_id": "Scope_to_get_items_due_in_1_day",
+      "target_node_id": "Couldn't_send_a_reminder",
+      "run_after_status": "Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Build_Table_Rows_to_Days_to_remind_me_in",
+      "source_node_id": "Build_Table_Rows",
+      "target_node_id": "Days_to_remind_me_in",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Days_to_remind_me_in_to_Get_my_profile__V2_",
+      "source_node_id": "Days_to_remind_me_in",
+      "target_node_id": "Get_my_profile_(V2)",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_13_Recurrence_to_Build_Table_Rows",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Build_Table_Rows",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

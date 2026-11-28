@@ -1,0 +1,408 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000035",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-35-daily-teams-interactive-prompt-and-alert",
+  "display_name": "Aviso Diário Interativo no Microsoft Teams com Ação Rápida",
+  "state": "Started",
+  "category": "teams",
+  "complexity_tier": "large",
+  "node_count": 23,
+  "edge_count": 22,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:40:31Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-35-daily-teams-interactive-prompt-and-alert.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Compor_Datas_Referencia[\"Compor Datas Referencia (action)\"]\n  N_Compor_Config_Equipes[\"Compor Config Equipes (action)\"]\n  N_Consultar_Checklists_Recentes[\"Consultar Checklists Recentes (action)\"]\n  N_Consultar_Planos_Acao_Abertos[\"Consultar Planos Acao Abertos (action)\"]\n  N_Invocar_Agente_Concierge_Aviso_Diario[[\"Invocar Agente Concierge Aviso Diario (agent_node)\"]]\n  N_Sanitizar_Dica_Agente_Concierge[[\"Sanitizar Dica Agente Concierge (agent_node)\"]]\n  N_Aplicar_a_cada_Operador_unidade_op[\"Aplicar a cada Operador operacional (loop)\"]\n  N_Enviar_Aviso_Diario_Operador_Teams[\"Enviar Aviso Diario Operador Teams (action)\"]\n  N_Cond_Verificar_Resposta_Operador{\"Cond Verificar Resposta Operador (condition)\"}\n  N_Compor_Item_Maquina_Nao_Utilizada[\"Compor Item Maquina Nao Utilizada (action)\"]\n  N_Acumular_Registro_Ocioso[\"Acumular Registro Ocioso (action)\"]\n  N_Acumular_Maquina_Confirmada[\"Acumular Maquina Confirmada (action)\"]\n  N_Inicializar_Registros_Ociosos[\"Inicializar Registros Ociosos (action)\"]\n  N_Inicializar_Maquinas_Confirmadas[\"Inicializar Maquinas Confirmadas (action)\"]\n  N_Inicializar_Chaves_Gravadas[\"Inicializar Chaves Gravadas (action)\"]\n  N_Consultar_Checklists_Hoje_SharePoint[\"Consultar Checklists Hoje SharePoint (action)\"]\n  N_Selecionar_Chaves_Existentes_Hoje[\"Selecionar Chaves Existentes Hoje (action)\"]\n  N_Definir_Chaves_Ja_Tratadas[\"Definir Chaves Ja Tratadas (action)\"]\n  N_Aplicar_a_cada_Registro_Ocioso_Unico[\"Aplicar a cada Registro Ocioso Unico (loop)\"]\n  N_Cond_Maquina_Turno_Ainda_Nao_Registrado{\"Cond Maquina Turno Ainda Nao Registrado (condition)\"}\n  N_Registrar_Maquina_Nao_Utilizada_SharePoint[\"Registrar Maquina Nao Utilizada SharePoint (action)\"]\n  N_Adicionar_Chave_Gravada[\"Adicionar Chave Gravada (action)\"]\n  N_Recurrence --> N_Compor_Datas_Referencia\n  N_Compor_Datas_Referencia --> N_Compor_Config_Equipes\n  N_Compor_Config_Equipes --> N_Consultar_Checklists_Recentes\n  N_Consultar_Checklists_Recentes --> N_Consultar_Planos_Acao_Abertos\n  N_Consultar_Planos_Acao_Abertos --> N_Invocar_Agente_Concierge_Aviso_Diario\n  N_Invocar_Agente_Concierge_Aviso_Diario -->|\"Succeeded,Failed,TimedOut\"| N_Sanitizar_Dica_Agente_Concierge\n  N_Inicializar_Chaves_Gravadas --> N_Aplicar_a_cada_Operador_unidade_op\n  N_Aplicar_a_cada_Operador_unidade_op -->|\"loop_body\"| N_Enviar_Aviso_Diario_Operador_Teams\n  N_Enviar_Aviso_Diario_Operador_Teams -->|\"loop_body\"| N_Cond_Verificar_Resposta_Operador\n  N_Cond_Verificar_Resposta_Operador -->|\"true\"| N_Compor_Item_Maquina_Nao_Utilizada\n  N_Compor_Item_Maquina_Nao_Utilizada -->|\"true\"| N_Acumular_Registro_Ocioso\n  N_Cond_Verificar_Resposta_Operador -->|\"false\"| N_Acumular_Maquina_Confirmada\n  N_Sanitizar_Dica_Agente_Concierge --> N_Inicializar_Registros_Ociosos\n  N_Inicializar_Registros_Ociosos --> N_Inicializar_Maquinas_Confirmadas\n  N_Inicializar_Maquinas_Confirmadas --> N_Inicializar_Chaves_Gravadas\n  N_Aplicar_a_cada_Operador_unidade_op --> N_Consultar_Checklists_Hoje_SharePoint\n  N_Consultar_Checklists_Hoje_SharePoint --> N_Selecionar_Chaves_Existentes_Hoje\n  N_Selecionar_Chaves_Existentes_Hoje --> N_Definir_Chaves_Ja_Tratadas\n  N_Definir_Chaves_Ja_Tratadas --> N_Aplicar_a_cada_Registro_Ocioso_Unico\n  N_Aplicar_a_cada_Registro_Ocioso_Unico -->|\"loop_body\"| N_Cond_Maquina_Turno_Ainda_Nao_Registrado\n  N_Cond_Maquina_Turno_Ainda_Nao_Registrado -->|\"true\"| N_Registrar_Maquina_Nao_Utilizada_SharePoint\n  N_Registrar_Maquina_Nao_Utilizada_SharePoint -->|\"true\"| N_Adicionar_Chave_Gravada",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Week",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Week\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"weekDays\":[\"Monday\",\"Tuesday\",\"Wednesday\",\"Thursday\",\"Friday\"],\"hours\":[\"7\"],\"minutes\":[0]}},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Datas_Referencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Datas Referencia",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Datas Referencia (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"HojeData\":\"@formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd')\",\"DataHoraBR\":\"@formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'dd/MM/yyyy HH:mm')\"}}"
+    },
+    {
+      "node_id": "Compor_Config_Equipes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Equipes",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Equipes (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Datas_Referencia\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"ModoPiloto\":false,\"EmailPiloto\":\"notificacoes@empresa.com.br\",\"EmailSegurancaSST\":\"notificacoes@empresa.com.br\",\"GrupoOperadoresEmail\":\"notificacoes@empresa.com.br\",\"GrupoOperadoresId\":\"db81296a-f588-4cc9-89bb-c42e86e0f690\",\"UrlFormsChecklist\":\"https://forms.office.com/Pages/ResponsePage.aspx?id=FORM_TEMPLATE_ID_PLACEHOLDER\",\"Operadoresunidade_op\":[{\"Nome\":\"Jarbas Oliveira Marinho\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"1º Turno\",\"FrotaPadrao\":\"1 - A975Y07127H\"},{\"Nome\":\"Marcone Lopes da Silva\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"1º Turno\",\"FrotaPadrao\":\"2 - A975Y05533G\"},{\"Nome\":\"Bruno Alves dos Santos\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"1º Turno\",\"FrotaPadrao\":\"1 - A975Y07127H\"},{\"Nome\":\"Aldenir Araujo dos Santos\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"1º Turno\",\"FrotaPadrao\":\"2 - A975Y05533G\"},{\"Nome\":\"Jarbas Murilo dos Reis Marinho\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"2º Turno\",\"FrotaPadrao\":\"1 - A975Y07127H\"},{\"Nome\":\"Antonio Pedro Barbosa Pinto\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"2º Turno\",\"FrotaPadrao\":\"2 - A975Y05533G\"},{\"Nome\":\"Renato Chaves de Sousa\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"2º Turno\",\"FrotaPadrao\":\"1 - A975Y07127H\"},{\"Nome\":\"Rafael dos Santos Augustinho\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"2º Turno\",\"FrotaPadrao\":\"2 - A975Y05533G\"},{\"Nome\":\"Alan Lima Freitas\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"1º Turno\",\"FrotaPadrao\":\"1 - A975Y07127H\"},{\"Nome\":\"Erick Marcos\",\"Email\":\"notificacoes@empresa.com.br\",\"Turno\":\"1º Turno\",\"FrotaPadrao\":\"1 - A975Y07127H\"}]}}"
+    },
+    {
+      "node_id": "Consultar_Checklists_Recentes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Consultar Checklists Recentes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Consultar Checklists Recentes (shared_sharepointonline::GetItems) | Table/List: 32e2e372-46e5-4251-ad93-6fdf7622c5ac",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Equipes\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"32e2e372-46e5-4251-ad93-6fdf7622c5ac\",\"$top\":50,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Consultar_Planos_Acao_Abertos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Consultar Planos Acao Abertos",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Consultar Planos Acao Abertos (shared_sharepointonline::GetItems) | Table/List: 2a6d3ac7-1942-42bc-bc1d-6a073e93d628",
+      "wdl_fragment_json": "{\"runAfter\":{\"Consultar_Checklists_Recentes\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"2a6d3ac7-1942-42bc-bc1d-6a073e93d628\",\"$top\":50,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Invocar_Agente_Concierge_Aviso_Diario",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Invocar Agente Concierge Aviso Diario",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Invocar Agente Concierge Aviso Diario (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Consultar_Planos_Acao_Abertos\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: MODO_AVISO_DIARIO\\nData: @{outputs('Compor_Datas_Referencia')?['HojeData']}\\nUnidade: Base operacional (operacional)\\nGrupo: notificacoes@empresa.com.br\\nFrota Princomitel: 1 - A975Y07127H\\nTotal Checklists Registrados: @{string(length(coalesce(body('Consultar_Checklists_Recentes')?['value'], json('[]'))))}\\nTotal Planos de Acao / Desvios: @{string(length(coalesce(body('Consultar_Planos_Acao_Abertos')?['value'], json('[]'))))}\\n\\nGere APENAS UMA orientacao curta de seguranca operacional NR-11 (maximo 240 caracteres, em texto corrido sem quebras de linha, sem tags HTML e sem aspas duplas) orientando o operador a preencher os 31 itens do procedimento 040.010.060.0757.IT caso va operar a operacional, lembrando que se nao for utilizada em ate 1 hora a maquina constara como nao utilizada no turno.\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Dica_Agente_Concierge",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Sanitizar Dica Agente Concierge",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Dica Agente Concierge (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Invocar_Agente_Concierge_Aviso_Diario\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(coalesce(body('Invocar_Agente_Concierge_Aviso_Diario')?['result'], body('Invocar_Agente_Concierge_Aviso_Diario')?['message'], 'Inspecione rigorosamente os 13 itens Muito Criticos (Freios, Extintor, Cinto, Direcao, Alarme de Re e Correntes) no Microsoft Forms antes de operar a operacional 1 - A975Y07127H.'), '\\\"', ''), '\\r', ' '), '\\n', ' '), '```', ''), '  ', ' ')\"}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Operador_unidade_op",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Aplicar a cada Operador operacional",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Operador operacional (builtin_foreach::Foreach) | Iterates over: @if(outputs('Compor_Config_Equipes')?['ModoPiloto'], take(outputs('Compor_Config_Equipes')?['Operado",
+      "wdl_fragment_json": "{\"foreach\":\"@if(outputs('Compor_Config_Equipes')?['ModoPiloto'], take(outputs('Compor_Config_Equipes')?['Operadoresunidade_op'], 1), outputs('Compor_Config_Equipes')?['Operadoresunidade_op'])\",\"actions\":{\"_nested_action_keys\":[\"Enviar_Aviso_Diario_Operador_Teams\",\"Cond_Verificar_Resposta_Operador\"]},\"runAfter\":{\"Inicializar_Chaves_Gravadas\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":20}}}"
+    },
+    {
+      "node_id": "Enviar_Aviso_Diario_Operador_Teams",
+      "parent_scope_id": "Aplicar_a_cada_Operador_unidade_op",
+      "node_kind": "action",
+      "title": "Enviar Aviso Diario Operador Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardAndWaitForResponse",
+      "summary": "[ACTION] Enviar Aviso Diario Operador Teams (shared_teams::PostCardAndWaitForResponse)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"limit\":{\"timeout\":\"PT1H\"},\"type\":\"OpenApiConnectionWebhook\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/body/recipient/to\":\"@if(outputs('Compor_Config_Equipes')?['ModoPiloto'], outputs('Compor_Config_Equipes')?['EmailPiloto'], items('Aplicar_a_cada_Operador_unidade_op')?['Email'])\",\"body/body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\ude9c Aviso Di\\\\u00e1rio \\\\u2014 Checklist Pr\\\\u00e9-Uso de operacional (040.010.060.0757.IT)\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Ol\\\\u00e1 **@{items('Aplicar_a_cada_Operador_unidade_op')?['Nome']}**! Antes de iniciar a opera\\\\u00e7\\\\u00e3o da operacional na **Base operacional (operacional)**, realize a inspe\\\\u00e7\\\\u00e3o pr\\\\u00e9-uso dos **31 itens do procedimento 040.010.060.0757.IT (NR-11)** no Microsoft Forms oficial:\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"Unidade / Site:\\\", \\\"value\\\": \\\"Base operacional (corpunidade_op)\\\"}, {\\\"title\\\": \\\"Grupo Operadores:\\\", \\\"value\\\": \\\"notificacoes@empresa.com.br\\\"}, {\\\"title\\\": \\\"Frota / TAG Padr\\\\u00e3o:\\\", \\\"value\\\": \\\"@{items('Aplicar_a_cada_Operador_unidade_op')?['FrotaPadrao']}\\\"}, {\\\"title\\\": \\\"Data / Turno:\\\", \\\"value\\\": \\\"@{outputs('Compor_Datas_Referencia')?['HojeData']} (@{items('Aplicar_a_cada_Operador_unidade_op')?['Turno']})\\\"}, {\\\"title\\\": \\\"Tempo de Resposta:\\\", \\\"value\\\": \\\"\\\\u23f1\\\\ufe0f At\\\\u00e9 1 hora (se n\\\\u00e3o respondido, considera m\\\\u00e1quina n\\\\u00e3o utilizada)\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"style\\\": \\\"emphasis\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83e\\\\udd16 **Orienta\\\\u00e7\\\\u00e3o Di\\\\u00e1ria do Agente Concierge (`new_EnterpriseCopilotAgent`):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Sanitizar_Dica_Agente_Concierge')}\\\", \\\"wrap\\\": true, \\\"isSubtle\\\": true}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\u2139\\\\ufe0f **INSTRU\\\\u00c7\\\\u00d5ES OPERACIONAIS (NR-11 / 040.010.060.0757.IT):**\\\\n1. Caso v\\\\u00e1 operar a operacional neste turno, clique em **\\\\ud83d\\\\udccb Preencher Checklist no Microsoft Forms** e confirme abaixo antes de iniciar.\\\\n2. Caso a m\\\\u00e1quina **n\\\\u00e3o v\\\\u00e1 ser utilizada** neste turno, clique em **\\\\ud83d\\\\udeab N\\\\u00e3o Utilizarei a operacional** ou simplesmente aguarde 1 hora (tempo limite de resposta) para que o sistema registre a operacional como **N\\\\u00e3o Utilizada no Turno**.\\\", \\\"wrap\\\": true, \\\"color\\\": \\\"Default\\\"}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"tag_equipamento\\\", \\\"label\\\": \\\"Frota / TAG da operacional:\\\", \\\"value\\\": \\\"1 - A975Y07127H\\\", \\\"choices\\\": [{\\\"title\\\": \\\"1 - A975Y07127H\\\", \\\"value\\\": \\\"1 - A975Y07127H\\\"}, {\\\"title\\\": \\\"2 - A975Y05533G\\\", \\\"value\\\": \\\"2 - A975Y05533G\\\"}]}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"justificativa_operador\\\", \\\"label\\\": \\\"Observa\\\\u00e7\\\\u00e3o (opcional):\\\", \\\"placeholder\\\": \\\"Ex.: M\\\\u00e1quina n\\\\u00e3o ser\\\\u00e1 operada hoje / Outra observa\\\\u00e7\\\\u00e3o (opcional)\\\"}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udccb Preencher Checklist no Microsoft Forms (31 Itens)\\\", \\\"url\\\": \\\"https://forms.office.com/Pages/ResponsePage.aspx?id=FORM_TEMPLATE_ID_PLACEHOLDER\\\"}, {\\\"type\\\": \\\"Action.Submit\\\", \\\"title\\\": \\\"\\\\u2705 Confirmar Preenchimento do Forms\\\", \\\"data\\\": {\\\"acao\\\": \\\"CONFIRMAR_FORMS\\\"}}, {\\\"type\\\": \\\"Action.Submit\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udeab N\\\\u00e3o Utilizarei a operacional\\\", \\\"data\\\": {\\\"acao\\\": \\\"NAO_UTILIZADA\\\"}}]}\",\"body/body/updateMessage\":\"Resposta registrada pelo Agente Concierge de equipamentos operacional!\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardAndWaitForResponse\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Cond_Verificar_Resposta_Operador",
+      "parent_scope_id": "Aplicar_a_cada_Operador_unidade_op",
+      "node_kind": "condition",
+      "title": "Cond Verificar Resposta Operador",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Verificar Resposta Operador (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['acao'",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Compor_Item_Maquina_Nao_Utilizada\",\"Acumular_Registro_Ocioso\"]},\"runAfter\":{\"Enviar_Aviso_Diario_Operador_Teams\":[\"Succeeded\",\"TimedOut\",\"Failed\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Acumular_Maquina_Confirmada\"]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['acao'], 'TIMEOUT_1H')\",\"CONFIRMAR_FORMS\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Compor_Item_Maquina_Nao_Utilizada",
+      "parent_scope_id": "Cond_Verificar_Resposta_Operador",
+      "node_kind": "action",
+      "title": "Compor Item Maquina Nao Utilizada",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Item Maquina Nao Utilizada (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"Title\":\"@coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['tag_equipamento'], items('Aplicar_a_cada_Operador_unidade_op')?['FrotaPadrao'], '1 - A975Y07127H')\",\"DataHoraPreenchimento\":\"@outputs('Compor_Datas_Referencia')?['HojeData']\",\"OperadorNome\":\"@if(equals(coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['acao'], 'TIMEOUT_1H'), 'NAO_UTILIZADA'), items('Aplicar_a_cada_Operador_unidade_op')?['Nome'], concat('Equipe ', items('Aplicar_a_cada_Operador_unidade_op')?['Turno'], ' (Sem Operação)'))\",\"OperadorEmail\":\"@items('Aplicar_a_cada_Operador_unidade_op')?['Email']\",\"Turno\":\"@items('Aplicar_a_cada_Operador_unidade_op')?['Turno']\",\"Horimetro\":\"N/A (Não Utilizada)\",\"StatusGeral\":\"Máquina Não Utilizada no Turno\",\"MaquinaBloqueada\":\"NÃO\",\"QtdNaoConformes\":0,\"ResumoItensNC\":\"Nenhum (Máquina Ociosa / Não Utilizada)\",\"OrigemRegistro\":\"@if(equals(coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['acao'], 'TIMEOUT_1H'), 'NAO_UTILIZADA'), 'Informado pelo Operador (Não Utilizada)', 'Sem Resposta em 1h (Máquina Não Utilizada)')\",\"ParecerAgenteIA\":\"Equipamento não utilizado neste turno. Conforme procedimento 040.010.060.0757.IT e NR-11, a inspeção pré-uso é obrigatória exclusivamente antes da movimentação de carga.\",\"ObservacoesOperador\":\"@coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['justificativa_operador'], 'Máquina não utilizada neste turno / Tempo limite de 1 hora esgotado.')\"}}"
+    },
+    {
+      "node_id": "Acumular_Registro_Ocioso",
+      "parent_scope_id": "Cond_Verificar_Resposta_Operador",
+      "node_kind": "action",
+      "title": "Acumular Registro Ocioso",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Acumular Registro Ocioso (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Item_Maquina_Nao_Utilizada\":[\"Succeeded\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varRegistrosOciosos\",\"value\":\"@outputs('Compor_Item_Maquina_Nao_Utilizada')\"}}"
+    },
+    {
+      "node_id": "Acumular_Maquina_Confirmada",
+      "parent_scope_id": "Cond_Verificar_Resposta_Operador",
+      "node_kind": "action",
+      "title": "Acumular Maquina Confirmada",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Acumular Maquina Confirmada (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varMaquinasConfirmadas\",\"value\":\"@concat(coalesce(actions('Enviar_Aviso_Diario_Operador_Teams')?['outputs']?['body']?['data']?['tag_equipamento'], items('Aplicar_a_cada_Operador_unidade_op')?['FrotaPadrao'], '1 - A975Y07127H'), '|', items('Aplicar_a_cada_Operador_unidade_op')?['Turno'])\"}}"
+    },
+    {
+      "node_id": "Inicializar_Registros_Ociosos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar Registros Ociosos",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar Registros Ociosos (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Dica_Agente_Concierge\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varRegistrosOciosos\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Inicializar_Maquinas_Confirmadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar Maquinas Confirmadas",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar Maquinas Confirmadas (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_Registros_Ociosos\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varMaquinasConfirmadas\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Inicializar_Chaves_Gravadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar Chaves Gravadas",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar Chaves Gravadas (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Inicializar_Maquinas_Confirmadas\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varChavesGravadas\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Consultar_Checklists_Hoje_SharePoint",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Consultar Checklists Hoje SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar Checklists Hoje SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aplicar_a_cada_Operador_unidade_op\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"GET\",\"parameters/uri\":\"@concat('_api/web/lists(guid''32e2e372-46e5-4251-ad93-6fdf7622c5ac'')/items?$filter=DataHoraPreenchimento eq ''', outputs('Compor_Datas_Referencia')?['HojeData'], '''&$top=500')\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Chaves_Existentes_Hoje",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Chaves Existentes Hoje",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Chaves Existentes Hoje (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Consultar_Checklists_Hoje_SharePoint\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@coalesce(body('Consultar_Checklists_Hoje_SharePoint')?['value'], json('[]'))\",\"select\":\"@concat(coalesce(item()?['Title'], ''), '|', coalesce(item()?['Turno'], ''))\"}}"
+    },
+    {
+      "node_id": "Definir_Chaves_Ja_Tratadas",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Definir Chaves Ja Tratadas",
+      "connector_id": "builtin_setvariable",
+      "operation_id": "SetVariable",
+      "summary": "[ACTION] Definir Chaves Ja Tratadas (builtin_setvariable::SetVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Chaves_Existentes_Hoje\":[\"Succeeded\"]},\"type\":\"SetVariable\",\"inputs\":{\"name\":\"varChavesGravadas\",\"value\":\"@union(body('Selecionar_Chaves_Existentes_Hoje'), variables('varMaquinasConfirmadas'))\"}}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Registro_Ocioso_Unico",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Aplicar a cada Registro Ocioso Unico",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Registro Ocioso Unico (builtin_foreach::Foreach) | Iterates over: @variables('varRegistrosOciosos')",
+      "wdl_fragment_json": "{\"foreach\":\"@variables('varRegistrosOciosos')\",\"actions\":{\"_nested_action_keys\":[\"Cond_Maquina_Turno_Ainda_Nao_Registrado\"]},\"runAfter\":{\"Definir_Chaves_Ja_Tratadas\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Cond_Maquina_Turno_Ainda_Nao_Registrado",
+      "parent_scope_id": "Aplicar_a_cada_Registro_Ocioso_Unico",
+      "node_kind": "condition",
+      "title": "Cond Maquina Turno Ainda Nao Registrado",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Maquina Turno Ainda Nao Registrado (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"contains\":[\"@variables('varChavesGravadas')\",\"@concat(items('Aplicar_a_cada_Registro_Ocioso_Unico')?['T",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Registrar_Maquina_Nao_Utilizada_SharePoint\",\"Adicionar_Chave_Gravada\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"contains\":[\"@variables('varChavesGravadas')\",\"@concat(items('Aplicar_a_cada_Registro_Ocioso_Unico')?['Title'], '|', items('Aplicar_a_cada_Registro_Ocioso_Unico')?['Turno'])\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Registrar_Maquina_Nao_Utilizada_SharePoint",
+      "parent_scope_id": "Cond_Maquina_Turno_Ainda_Nao_Registrado",
+      "node_kind": "action",
+      "title": "Registrar Maquina Nao Utilizada SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Registrar Maquina Nao Utilizada SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'32e2e372-46e5-4251-ad93-6fdf7622c5ac')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(items('Aplicar_a_cada_Registro_Ocioso_Unico'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Adicionar_Chave_Gravada",
+      "parent_scope_id": "Cond_Maquina_Turno_Ainda_Nao_Registrado",
+      "node_kind": "action",
+      "title": "Adicionar Chave Gravada",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Adicionar Chave Gravada (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Registrar_Maquina_Nao_Utilizada_SharePoint\":[\"Succeeded\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varChavesGravadas\",\"value\":\"@concat(items('Aplicar_a_cada_Registro_Ocioso_Unico')?['Title'], '|', items('Aplicar_a_cada_Registro_Ocioso_Unico')?['Turno'])\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_to_Compor_Datas_Referencia",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Datas_Referencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Datas_Referencia_to_Compor_Config_Equipes",
+      "source_node_id": "Compor_Datas_Referencia",
+      "target_node_id": "Compor_Config_Equipes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Compor_Config_Equipes_to_Consultar_Checklists_Recentes",
+      "source_node_id": "Compor_Config_Equipes",
+      "target_node_id": "Consultar_Checklists_Recentes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Consultar_Checklists_Recentes_to_Consultar_Planos_Acao_Abertos",
+      "source_node_id": "Consultar_Checklists_Recentes",
+      "target_node_id": "Consultar_Planos_Acao_Abertos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Consultar_Planos_Acao_Abertos_to_Invocar_Agente_Concierge_Aviso_Diario",
+      "source_node_id": "Consultar_Planos_Acao_Abertos",
+      "target_node_id": "Invocar_Agente_Concierge_Aviso_Diario",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Invocar_Agente_Concierge_Aviso_Diario_to_Sanitizar_Dica_Agente_Concierge",
+      "source_node_id": "Invocar_Agente_Concierge_Aviso_Diario",
+      "target_node_id": "Sanitizar_Dica_Agente_Concierge",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Inicializar_Chaves_Gravadas_to_Aplicar_a_cada_Operador_unidade_op",
+      "source_node_id": "Inicializar_Chaves_Gravadas",
+      "target_node_id": "Aplicar_a_cada_Operador_unidade_op",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Aplicar_a_cada_Operador_unidade_op_to_Enviar_Aviso_Diario_Operador_Teams",
+      "source_node_id": "Aplicar_a_cada_Operador_unidade_op",
+      "target_node_id": "Enviar_Aviso_Diario_Operador_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_9_Enviar_Aviso_Diario_Operador_Teams_to_Cond_Verificar_Resposta_Operador",
+      "source_node_id": "Enviar_Aviso_Diario_Operador_Teams",
+      "target_node_id": "Cond_Verificar_Resposta_Operador",
+      "run_after_status": "Succeeded,TimedOut,Failed",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_10_Cond_Verificar_Resposta_Operador_to_Compor_Item_Maquina_Nao_Utilizada",
+      "source_node_id": "Cond_Verificar_Resposta_Operador",
+      "target_node_id": "Compor_Item_Maquina_Nao_Utilizada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Compor_Item_Maquina_Nao_Utilizada_to_Acumular_Registro_Ocioso",
+      "source_node_id": "Compor_Item_Maquina_Nao_Utilizada",
+      "target_node_id": "Acumular_Registro_Ocioso",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Cond_Verificar_Resposta_Operador_to_Acumular_Maquina_Confirmada",
+      "source_node_id": "Cond_Verificar_Resposta_Operador",
+      "target_node_id": "Acumular_Maquina_Confirmada",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_13_Sanitizar_Dica_Agente_Concierge_to_Inicializar_Registros_Ociosos",
+      "source_node_id": "Sanitizar_Dica_Agente_Concierge",
+      "target_node_id": "Inicializar_Registros_Ociosos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_14_Inicializar_Registros_Ociosos_to_Inicializar_Maquinas_Confirmadas",
+      "source_node_id": "Inicializar_Registros_Ociosos",
+      "target_node_id": "Inicializar_Maquinas_Confirmadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Inicializar_Maquinas_Confirmadas_to_Inicializar_Chaves_Gravadas",
+      "source_node_id": "Inicializar_Maquinas_Confirmadas",
+      "target_node_id": "Inicializar_Chaves_Gravadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Aplicar_a_cada_Operador_unidade_op_to_Consultar_Checklists_Hoje_SharePoint",
+      "source_node_id": "Aplicar_a_cada_Operador_unidade_op",
+      "target_node_id": "Consultar_Checklists_Hoje_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_17_Consultar_Checklists_Hoje_SharePoint_to_Selecionar_Chaves_Existentes_Hoje",
+      "source_node_id": "Consultar_Checklists_Hoje_SharePoint",
+      "target_node_id": "Selecionar_Chaves_Existentes_Hoje",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Selecionar_Chaves_Existentes_Hoje_to_Definir_Chaves_Ja_Tratadas",
+      "source_node_id": "Selecionar_Chaves_Existentes_Hoje",
+      "target_node_id": "Definir_Chaves_Ja_Tratadas",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_19_Definir_Chaves_Ja_Tratadas_to_Aplicar_a_cada_Registro_Ocioso_Unico",
+      "source_node_id": "Definir_Chaves_Ja_Tratadas",
+      "target_node_id": "Aplicar_a_cada_Registro_Ocioso_Unico",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_20_Aplicar_a_cada_Registro_Ocioso_Unico_to_Cond_Maquina_Turno_Ainda_Nao_Registrado",
+      "source_node_id": "Aplicar_a_cada_Registro_Ocioso_Unico",
+      "target_node_id": "Cond_Maquina_Turno_Ainda_Nao_Registrado",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_21_Cond_Maquina_Turno_Ainda_Nao_Registrado_to_Registrar_Maquina_Nao_Utilizada_SharePoint",
+      "source_node_id": "Cond_Maquina_Turno_Ainda_Nao_Registrado",
+      "target_node_id": "Registrar_Maquina_Nao_Utilizada_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_Registrar_Maquina_Nao_Utilizada_SharePoint_to_Adicionar_Chave_Gravada",
+      "source_node_id": "Registrar_Maquina_Nao_Utilizada_SharePoint",
+      "target_node_id": "Adicionar_Chave_Gravada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}

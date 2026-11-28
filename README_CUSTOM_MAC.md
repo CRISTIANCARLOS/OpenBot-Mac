@@ -1,0 +1,112 @@
+# OpenBot macOS (`v1.3.0`) — Custom Zero-Telemetry, 100% Local SQLite, Hybrid Gemma 4 Router, WhatsApp Super-Copilot 2.1, Shared Memory Bus & Local Webhooks (`arm64`)
+
+Este repositório contém o fork customizado do **OpenBot Desktop (`v1.3.0`)** para macOS Apple Silicon (`darwin-arm64`), configurado para operar com **Zero Telemetria**, **Persistência 100% SQLite Local**, **Roteador Híbrido Gemma 4 Local (`TurboFieldfare` `127.0.0.1:8080` + LGPD Redaction)**, **WhatsApp Super-Copilot 2.1 (Envio 0ms, 3 Quick-Replies, Memória por Contato, Modo Foco/VIP, Reações Rápidas `❤️/👍`, Áudio/Foto/PDF/Sticker)**, **Dynamic Island 2.1 (Hotkeys Globais `⌥1/⌥2/⌥3/⌥Esc`, Detecção Nativa do Notch via `koffi`, Lazy Helper Surface & Haptics Nativos)**, **Barramento de Memória Compartilhada Entre Agentes (`/v1/memories/shared`)**, **Webhooks Locais (`POST /v1/webhooks/:routeId`)**, **Arquitetura Lazy On-Demand Skill Loading (-65.000 tokens/turno + Cache BM25 em RAM `< 1ms`)** e **Super CLI (`openbot-cli`) Always-On com Controle Administrativo Total**.
+
+---
+
+## 1. Localização dos Arquivos
+
+| Item | Caminho |
+| :--- | :--- |
+| **Repositório / Código-Fonte** | `~/openbot` |
+| **Aplicativo Instalado (macOS)** | `/Applications/OpenBot.app` |
+| **Super CLI (`openbot-cli`) no PATH** | `/opt/homebrew/bin/openbot-cli` & `~/.bun/bin/openbot-cli` |
+| **Código-Fonte do Super CLI** | `resources/cli/openbot-cli.mjs` |
+| **Catálogo de Skills Sob Demanda (450+ skills)** | `~/.agents/skills-library/index.json` |
+| **Skill Leve de Índice Ativa** | `~/.agents/skills/` (`on-demand-skills`) |
+| **Servidor Local de Automação (`Always-On`)** | `~/Library/Application Support/OpenBot/automation/` |
+| **Diretório de Dados Locais (macOS)** | `~/Library/Application Support/OpenBot/` |
+| **Banco Principal SQLite (WAL)** | `~/Library/Application Support/OpenBot/openbot.db` *(apenas local, nunca enviado ao Git)* |
+| **Identidades & Instruções Locais de Agentes** | `~/OpenBot/Agents/<agent-id>/AGENTS.md` *(apenas local, nunca enviado ao Git)* |
+| **Banco de Dados Compartilhado de Agentes** | `~/OpenBot/Shared/Data/agent-data.db` *(apenas local, nunca enviado ao Git)* |
+| **Script de Build & Empacotamento** | `./build_openbot_mac.sh` |
+| **Cache de Binários Nativos Extraídos** | `.harvested-app/` *(ignorado pelo Git)* |
+| **Suíte de Testes Zero-Telemetria** | `src/main/zero-telemetry.test.ts` |
+| **Suíte de Testes SQLite Local & Auth** | `src/main/local-sqlite-auth.test.ts` |
+| **Suíte de Testes Super CLI, Memória & Webhooks** | `src/main/automation-cli-admin.test.ts` |
+| **Suíte de Testes WhatsApp Copilot 2.1 & Modo Foco** | `src/backend/messaging/whatsapp/whatsapp-copilot-antiloop.test.ts` |
+| **Suíte de Testes Roteador Gemma 4 & Segurança** | `src/backend/agent/hybrid-gemma-router.test.ts` |
+| **Suíte de Testes Lazy Skills** | `src/main/lazy-skills-and-linkedin.test.ts` |
+
+---
+
+## 2. Isolamento de Privacidade: Agentes e Identidade de Chat 100% Locais
+
+Nenhuma configuração pessoal de chat, histórico de mensagens, números de telefone ou perfis de agentes do usuário é versionada no Git:
+- **Perfis e Conversas de Agentes**: Ficam exclusivamente no banco SQLite local `~/Library/Application Support/OpenBot/openbot.db`.
+- **Identidade Linguística e Instruções Customizadas (`AGENTS.md`)**: Carregadas dinamicamente em tempo de execução a partir de `~/OpenBot/Agents/<agent-id>/AGENTS.md` pelo `developerInstructions` (`src/backend/agent/developer-instructions.ts`), mantendo o repositório público 100% limpo e genérico.
+- **Memória por Contato do WhatsApp (`.whatsapp-contact-memory.json`)**: Armazenada exclusivamente no workspace local do agente (`~/OpenBot/Agents/<agent-id>/.whatsapp-contact-memory.json`, ignorada pelo `.gitignore`).
+
+---
+
+## 3. Arquitetura Lazy On-Demand Skill Loading (-65.000 Tokens/Turno + Cache BM25 `< 1ms`)
+
+1. **Biblioteca Indexada Fora do Prefill Automático (`~/.agents/skills-library/`)**
+   - As **450+ skills especializadas** ficam em `~/.agents/skills-library/` e são indexadas em `~/.agents/skills-library/index.json` com cache em memória validado por `mtimeMs` e ranking **BM25** em `src/main/automation-server.ts`.
+   - O diretório ativo `~/.agents/skills/` mantém apenas a skill leve `on-demand-skills`, reduzindo drasticamente a latência e o consumo de contexto em todos os modelos.
+
+2. **Comandos de Busca e Leitura Sob Demanda**
+   ```bash
+   openbot-cli skill search <termo> [--json]
+   openbot-cli skill read <skill-id> [--json]
+   ```
+
+---
+
+## 4. Novidades da Versão `v1.3.0`
+
+### A. Dynamic Island 2.1: Hotkeys Globais (`⌥1`, `⌥2`, `⌥3`, `⌥Esc`) & Detecção Nativa do Notch via `koffi`
+- **Hotkeys Globais Temporárias (`src/main/dynamic-island-window.ts`)**: Quando um card de pergunta ou aprovação está expandido na Dynamic Island, o OpenBot registra temporariamente `Alt+1`, `Alt+2`, `Alt+3` e `Alt+Escape` no macOS. Pressionar **`⌥1`**, **`⌥2`** ou **`⌥3`** envia imediatamente a opção correspondente em `0ms` sem tirar o foco da sua IDE ou navegador atual, e desregistra os atalhos assim que o card fecha.
+- **Geometria Nativa do Notch (`NSScreen.safeAreaInsets`)**: Consulta `[[NSScreen mainScreen] safeAreaInsets].top` via `koffi` (`libobjc.A.dylib`) para detectar o notch físico do MacBook em qualquer resolução escalonada.
+- **Haptics Nativos em Objective-C (`src/main/mac-haptic-feedback.ts`)**: Aciona `NSHapticFeedbackManager` diretamente via `koffi` sem subprocessos `osascript`.
+
+### B. WhatsApp Super-Copilot 2.1: Modo Foco / Reunião (Filtro VIP) & Reações Rápidas (`❤️`/`👍`)
+- **Modo Foco com Bypass VIP (`src/backend/messaging/messaging-service.ts`)**:
+  - Quando ativado (`openbot-cli focus on`), contatos VIP passam imediatamente para o card interativo na Dynamic Island;
+  - Contatos não-VIP são agrupados silenciosamente em um `digest` (sem interromper sua tela) e podem receber um aviso único configurável (`--auto-reply`).
+- **Reações Rápidas (`react_heart` / `react_thumbsup`)**: Suporte a reagir diretamente à última mensagem recebida com `❤️` ou `👍` via `addEmoji`.
+- **Mídia Completa & Memória por Contato**: Transcrição de áudio PTT, descrição de fotos, resumo de PDFs de até 10 MB, suporte a figurinhas (`sticker.webp`) e aprendizado contínuo de estilo por contato (`.whatsapp-contact-memory.json`).
+
+### C. Barramento de Memória Compartilhada Entre Agentes (`/v1/memories/shared`) & Webhooks Locais (`/v1/webhooks/:routeId`)
+- **Shared Cross-Agent Memory Bus (`src/main/automation-server.ts`)**: Permite que todos os agentes locais compartilhem fatos, decisões e contexto na tabela `shared_agent_memories` do `openbot.db`:
+  ```bash
+  openbot-cli memory add "Reunião de arquitetura sexta às 15h" --tags agenda,arquitetura [--json]
+  openbot-cli memory list [--query arquitetura] [--json]
+  openbot-cli memory search "reunião" [--json]
+  ```
+- **Local Webhooks Ingress (`POST /v1/webhooks/:routeId`)**: Permite que **Apple Shortcuts**, **GitHub**, **Power Automate** ou scripts locais disparem qualquer agente com filtros JSON-Pointer (`src/backend/webhook-trigger.ts`):
+  ```bash
+  openbot-cli webhook trigger "<agent-name-or-id>" "deploy.completed" --instruction "Verifique o status" --data '{"env":"prod"}' [--json]
+  ```
+- **Controle de Modo Foco via CLI**:
+  ```bash
+  openbot-cli focus status [--json]
+  openbot-cli focus on --vip "Amor" [--auto-reply "Estou em reunião, já retorno"] [--json]
+  openbot-cli focus off --clear-digest [--json]
+  ```
+
+### D. Roteador Híbrido `Gemma 4 Local` (`TurboFieldfare`), Emagrecimento do Bundle & Build Incremental
+- **Hybrid Local Gemma 4 Router (`src/backend/agent/hybrid-gemma-router.ts`)**: Roteia tarefas rápidas (`title`, `compaction`, `triage`) e fallback offline/rate-limit (`429`) para `http://127.0.0.1:8080/v1` (`turbofieldfare/gemma-4-26b-a4b-it`) com anonimização automática LGPD.
+- **Bundle Slimming & Build Incremental (`build_openbot_mac.sh`)**: Remove tarballs de código-fonte desnecessários e licenças duplicadas no `.app`, mantém cache incremental em `/tmp/openbot-asar-cache` e assina com `build/entitlements.adhoc.mac.plist` (`allow-jit` + TCC).
+
+---
+
+## 5. Como Recompilar e Executar as Suítes de Testes
+
+```bash
+cd ~/openbot
+
+# Executar as suítes principais de verificação
+~/.bun/bin/bunx vitest run \
+  src/backend/agent/hybrid-gemma-router.test.ts \
+  src/main/mac-haptic-feedback.test.ts \
+  src/main/local-servers/local-servers-redaction.test.ts \
+  src/backend/messaging/whatsapp/whatsapp-copilot-antiloop.test.ts \
+  src/main/lazy-skills-and-linkedin.test.ts \
+  src/main/automation-cli-admin.test.ts \
+  src/main/zero-telemetry.test.ts \
+  src/main/local-sqlite-auth.test.ts
+
+# Recompilar, assinar e instalar /Applications/OpenBot.app + symlinks CLI
+./build_openbot_mac.sh
+```
