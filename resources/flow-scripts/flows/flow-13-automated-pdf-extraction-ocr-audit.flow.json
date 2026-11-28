@@ -1,0 +1,716 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000013",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-13-automated-pdf-extraction-ocr-audit",
+  "display_name": "Leitura e Auditoria Automática de Documentos PDF via OCR",
+  "state": "Started",
+  "category": "ocr",
+  "complexity_tier": "large",
+  "node_count": 41,
+  "edge_count": 40,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_commondataserviceforapps",
+    "shared_planner",
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-25T16:44:36Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-13-automated-pdf-extraction-ocr-audit.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Quando_um_arquivo_e_criado_somente_propriedades([\"Quando um arquivo e criado somente propriedades (trigger)\"])\n  N_Compor_Config_Fluxo[\"Compor Config Fluxo (action)\"]\n  N_Filtrar_PDF_Pasta_Auditoria_PT{\"Filtrar PDF Pasta Auditoria PT (condition)\"}\n  N_Obter_Conteudo_PDF[\"Obter Conteudo PDF (action)\"]\n  N_Extrair_Texto_PDF_AI_Builder[[\"Extrair Texto PDF AI Builder (agent_node)\"]]\n  N_Compor_Texto_Extraido_PDF[[\"Compor Texto Extraido PDF (agent_node)\"]]\n  N_Analisar_Anexo_U_Agente_PT[[\"Analisar Template Padrão Agente PT (agent_node)\"]]\n  N_Limpar_JSON_Agente[[\"Limpar JSON Agente (agent_node)\"]]\n  N_Parse_JSON_Anexo_U[\"Parse JSON Template Padrão (action)\"]\n  N_Sanitizar_Resumo_IA_PDF[[\"Sanitizar Resumo IA PDF (agent_node)\"]]\n  N_Verificar_Extracao_Valida_IA{\"Verificar Extracao Valida IA (condition)\"}\n  N_Copiar_PDF_Processado[\"Copiar PDF Processado (action)\"]\n  N_Compor_Link_PDF_Seguro[\"Compor Link PDF Seguro (action)\"]\n  N_Registrar_Auditoria_PT_SharePoint[[\"Registrar Auditoria PT SharePoint (agent_node)\"]]\n  N_Aplicar_a_cada_Desvio_Anexo_U[\"Aplicar a cada Desvio Template Padrão (loop)\"]\n  N_Compor_Payload_Plano_Acao_PT[\"Compor Payload Plano Acao PT (action)\"]\n  N_Criar_Compliance_Matrix[\"Criar Plano Acao Compliance (action)\"]\n  N_Compor_Payload_Desvio_PT[\"Compor Payload Desvio PT (action)\"]\n  N_Registrar_Desvio_Auditoria_PT[[\"Registrar Desvio Auditoria PT (agent_node)\"]]\n  N_Criar_Tarefa_Plano_Acao_Planner[\"Criar Tarefa Plano Acao Planner (action)\"]\n  N_Atualizar_Detalhes_Tarefa_Planner[\"Atualizar Detalhes Tarefa Planner (action)\"]\n  N_Excluir_PDF_Pasta_Entrada[\"Excluir PDF Pasta Entrada (action)\"]\n  N_Notificar_Resultado_Auditoria_Teams[[\"Notificar Resultado Auditoria Teams (agent_node)\"]]\n  N_Cond_Notificar_Copia_SST{\"Cond Notificar Copia Compliance (condition)\"}\n  N_Enviar_Copia_Monitoramento_corp_Teams[[\"Enviar Copia Monitoramento Compliance Teams (agent_node)\"]]\n  N_Compor_Checklist_20_Itens[\"Compor Checklist 20 Itens (action)\"]\n  N_Compor_Payload_Auditoria_PT[[\"Compor Payload Auditoria PT (agent_node)\"]]\n  N_Compor_Data_Auditoria_ISO[[\"Compor Data Auditoria ISO (agent_node)\"]]\n  N_Selecionar_Codigos_Desvios[\"Selecionar Codigos Desvios (action)\"]\n  N_Selecionar_Severidades_Desvios[\"Selecionar Severidades Desvios (action)\"]\n  N_Compor_Listas_Resumo_Legado[\"Compor Listas Resumo Legado (action)\"]\n  N_Compor_Lista_Respostas_20[\"Compor Lista Respostas 20 (action)\"]\n  N_Filtrar_Itens_SIM[\"Filtrar Itens SIM (action)\"]\n  N_Filtrar_Itens_NAO[\"Filtrar Itens NAO (action)\"]\n  N_Filtrar_Itens_NA[\"Filtrar Itens NA (action)\"]\n  N_Compor_Placar_Deterministico[\"Compor Placar Deterministico (action)\"]\n  N_Notificar_Falha_Leitura_PDF_Teams[\"Notificar Falha Leitura PDF Teams (action)\"]\n  N_Selecionar_Linhas_Pag1[[\"Selecionar Linhas Pag1 (agent_node)\"]]\n  N_Selecionar_Linhas_Pag2[[\"Selecionar Linhas Pag2 (agent_node)\"]]\n  N_Obter_propriedades_atuais[\"Obter propriedades atuais (action)\"]\n  N_Compor_Dados_Normalizados_Anexo_U[\"Compor Dados Normalizados Template Padrão (action)\"]\n  N_Quando_um_arquivo_e_criado_somente_propriedades --> N_Compor_Config_Fluxo\n  N_Compor_Config_Fluxo --> N_Filtrar_PDF_Pasta_Auditoria_PT\n  N_Obter_propriedades_atuais -->|\"true\"| N_Obter_Conteudo_PDF\n  N_Obter_Conteudo_PDF -->|\"true\"| N_Extrair_Texto_PDF_AI_Builder\n  N_Selecionar_Linhas_Pag2 -->|\"true\"| N_Compor_Texto_Extraido_PDF\n  N_Compor_Texto_Extraido_PDF -->|\"true\"| N_Analisar_Anexo_U_Agente_PT\n  N_Analisar_Anexo_U_Agente_PT -->|\"true\"| N_Limpar_JSON_Agente\n  N_Limpar_JSON_Agente -->|\"true\"| N_Parse_JSON_Anexo_U\n  N_Compor_Dados_Normalizados_Anexo_U -->|\"true\"| N_Sanitizar_Resumo_IA_PDF\n  N_Sanitizar_Resumo_IA_PDF -->|\"true\"| N_Verificar_Extracao_Valida_IA\n  N_Verificar_Extracao_Valida_IA -->|\"true\"| N_Copiar_PDF_Processado\n  N_Copiar_PDF_Processado -->|\"true\"| N_Compor_Link_PDF_Seguro\n  N_Compor_Payload_Auditoria_PT -->|\"true\"| N_Registrar_Auditoria_PT_SharePoint\n  N_Registrar_Auditoria_PT_SharePoint -->|\"true\"| N_Aplicar_a_cada_Desvio_Anexo_U\n  N_Aplicar_a_cada_Desvio_Anexo_U -->|\"loop_body\"| N_Compor_Payload_Plano_Acao_PT\n  N_Compor_Payload_Plano_Acao_PT -->|\"loop_body\"| N_Criar_Compliance_Matrix\n  N_Criar_Compliance_Matrix -->|\"loop_body\"| N_Compor_Payload_Desvio_PT\n  N_Compor_Payload_Desvio_PT -->|\"loop_body\"| N_Registrar_Desvio_Auditoria_PT\n  N_Registrar_Desvio_Auditoria_PT -->|\"loop_body\"| N_Criar_Tarefa_Plano_Acao_Planner\n  N_Criar_Tarefa_Plano_Acao_Planner -->|\"loop_body\"| N_Atualizar_Detalhes_Tarefa_Planner\n  N_Aplicar_a_cada_Desvio_Anexo_U -->|\"true\"| N_Excluir_PDF_Pasta_Entrada\n  N_Excluir_PDF_Pasta_Entrada -->|\"true\"| N_Notificar_Resultado_Auditoria_Teams\n  N_Notificar_Resultado_Auditoria_Teams -->|\"true\"| N_Cond_Notificar_Copia_SST\n  N_Cond_Notificar_Copia_SST -->|\"true\"| N_Enviar_Copia_Monitoramento_corp_Teams\n  N_Compor_Listas_Resumo_Legado -->|\"true\"| N_Compor_Checklist_20_Itens\n  N_Compor_Data_Auditoria_ISO -->|\"true\"| N_Compor_Payload_Auditoria_PT\n  N_Compor_Placar_Deterministico -->|\"true\"| N_Compor_Data_Auditoria_ISO\n  N_Compor_Link_PDF_Seguro -->|\"true\"| N_Selecionar_Codigos_Desvios\n  N_Selecionar_Codigos_Desvios -->|\"true\"| N_Selecionar_Severidades_Desvios\n  N_Selecionar_Severidades_Desvios -->|\"true\"| N_Compor_Listas_Resumo_Legado\n  N_Compor_Checklist_20_Itens -->|\"true\"| N_Compor_Lista_Respostas_20\n  N_Compor_Lista_Respostas_20 -->|\"true\"| N_Filtrar_Itens_SIM\n  N_Filtrar_Itens_SIM -->|\"true\"| N_Filtrar_Itens_NAO\n  N_Filtrar_Itens_NAO -->|\"true\"| N_Filtrar_Itens_NA\n  N_Filtrar_Itens_NA -->|\"true\"| N_Compor_Placar_Deterministico\n  N_Verificar_Extracao_Valida_IA -->|\"false\"| N_Notificar_Falha_Leitura_PDF_Teams\n  N_Extrair_Texto_PDF_AI_Builder -->|\"true\"| N_Selecionar_Linhas_Pag1\n  N_Selecionar_Linhas_Pag1 -->|\"true\"| N_Selecionar_Linhas_Pag2\n  N_Filtrar_PDF_Pasta_Auditoria_PT -->|\"true\"| N_Obter_propriedades_atuais\n  N_Parse_JSON_Anexo_U -->|\"true\"| N_Compor_Dados_Normalizados_Anexo_U",
+  "nodes": [
+    {
+      "node_id": "Quando_um_arquivo_e_criado_somente_propriedades",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Quando um arquivo e criado somente propriedades",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetOnNewFileItems",
+      "summary": "[TRIGGER] Quando um arquivo e criado somente propriedades (shared_sharepointonline::GetOnNewFileItems) | Schedule: every 1 Minute | Table/List: f01d1795-93bc-491c-b352-3e69283fc89e",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Minute\",\"interval\":1},\"splitOn\":\"@triggerOutputs()?['body/value']\",\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"f01d1795-93bc-491c-b352-3e69283fc89e\",\"folderPath\":\"/corp_Entrada_Documentos/Auditoria_PT\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetOnNewFileItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Compor_Config_Fluxo",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Fluxo",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Fluxo (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"ModoPiloto\":false,\"EmailPiloto\":\"notificacoes@empresa.com.br\",\"ProcedimentoRef\":\"040.010.040.025.PR\",\"UrlModeloDocuSign\":\"https://apps.docusign.com/send/templates/details/06815bc2-6a2c-4e74-a987-aef9815e3a22\"}}"
+    },
+    {
+      "node_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Filtrar PDF Pasta Auditoria PT",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Filtrar PDF Pasta Auditoria PT (builtin_if::If) | Condition: {\"and\":[{\"contains\":[\"@toLower(coalesce(triggerOutputs()?['body/{Path}'], ''))\",\"auditoria_pt\"]},{\"endsWith\":[\"@toLower(",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Obter_Conteudo_PDF\",\"Extrair_Texto_PDF_AI_Builder\",\"Compor_Texto_Extraido_PDF\",\"Analisar_Anexo_U_Agente_PT\",\"Limpar_JSON_Agente\",\"Parse_JSON_Anexo_U\",\"Sanitizar_Resumo_IA_PDF\",\"Verificar_Extracao_Valida_IA\",\"Selecionar_Linhas_Pag1\",\"Selecionar_Linhas_Pag2\",\"Obter_propriedades_atuais\",\"Compor_Dados_Normalizados_Anexo_U\"]},\"runAfter\":{\"Compor_Config_Fluxo\":[\"Succeeded\"]},\"expression\":{\"and\":[{\"contains\":[\"@toLower(coalesce(triggerOutputs()?['body/{Path}'], ''))\",\"auditoria_pt\"]},{\"endsWith\":[\"@toLower(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'], ''))\",\".pdf\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Obter_Conteudo_PDF",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "action",
+      "title": "Obter Conteudo PDF",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContent",
+      "summary": "[ACTION] Obter Conteudo PDF (shared_sharepointonline::GetFileContent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_propriedades_atuais\":[\"Succeeded\",\"Failed\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@coalesce(body('Obter_propriedades_atuais')?['{Identifier}'], triggerOutputs()?['body/{Identifier}'])\",\"inferContentType\":true},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetFileContent\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Extrair_Texto_PDF_AI_Builder",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Extrair Texto PDF AI Builder",
+      "connector_id": "providers/Microsoft.ProcessSimple/operationGroups/aibuilder",
+      "operation_id": "aibuilderpredict_textrecognition",
+      "summary": "[AGENT_NODE] Extrair Texto PDF AI Builder (providers/Microsoft.ProcessSimple/operationGroups/aibuilder::aibuilderpredict_textrecognition)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Conteudo_PDF\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"recordId\":\"86419a67-205a-454f-b6fc-601394f2786d\",\"item/requestv2/base64Encoded\":\"@base64(body('Obter_Conteudo_PDF'))\"},\"host\":{\"apiId\":\"providers/Microsoft.ProcessSimple/operationGroups/aibuilder\",\"operationId\":\"aibuilderpredict_textrecognition\",\"connectionName\":\"shared_commondataserviceforapps\"}}}"
+    },
+    {
+      "node_id": "Compor_Texto_Extraido_PDF",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Compor Texto Extraido PDF",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Texto Extraido PDF (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Linhas_Pag2\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"=== MAPA ESPACIAL DE LINHAS E MARCACOES (PAGINA 1 - ITENS 1 A 14) ===\\n@{join(body('Selecionar_Linhas_Pag1'), '\\n')}\\n\\n=== MAPA ESPACIAL DE LINHAS E MARCACOES (PAGINA 2 - ITENS 15 A 20 E ASSINATURAS) ===\\n@{join(body('Selecionar_Linhas_Pag2'), '\\n')}\\n\\n=== TEXTO INTEGRAL EXTRAIDO (INCLUINDO CERTIFICADO DOCUSIGN) ===\\n@{take(coalesce(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/fullText'], ''), 8000)}\"}"
+    },
+    {
+      "node_id": "Analisar_Anexo_U_Agente_PT",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Analisar Template Padrão Agente PT",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Analisar Template Padrão Agente PT (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Texto_Extraido_PDF\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: AUDITORIA_PDF_ANEXO_U\\nData de hoje (BRT): @{formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd')}\\nArquivo enviado: @{triggerOutputs()?['body/{FilenameWithExtension}']}\\nAutor do Upload no SharePoint: @{triggerOutputs()?['body/Author/DisplayName']} (@{triggerOutputs()?['body/Author/Email']})\\nProcedimento de Referencia: 040.010.040.025.PR (Item 6.5.2 - Template Padrão / Modelo DocuSign 06815bc2-6a2c-4e74-a987-aef9815e3a22)\\n\\nAnalise o texto extraido abaixo do Formulario de Auditoria de PT (Template Padrão - 20 itens oficiais Q01 a Q20 do 040.010.040.025.PR).\\nREGRAS OBRIGATORIAS DE SAIDA:\\n1. Retorne EXCLUSIVAMENTE um objeto JSON puro valido (sem texto antes/depois e sem blocos markdown ```).\\n2. Use EXATAMENTE as seguintes chaves de topo:\\n   - \\\"numero_pt\\\": string com o numero da PT/formulario (ex: numero proximo ao cabecalho AUDITORIA DE PT, como \\\"69681\\\").\\n   - \\\"data_auditoria\\\": string no formato \\\"YYYY-MM-DD\\\" (extraida da assinatura/certificado ou data de hoje).\\n   - \\\"unidade\\\": string (ex: \\\"operacional - Base operacional\\\").\\n   - \\\"area_setor\\\": string ou null.\\n   - \\\"auditor_nome\\\": string (nome completo do Auditor 1).\\n   - \\\"auditor_email\\\": string (e-mail do Auditor 1).\\n   - \\\"papel_auditor\\\": string (cargo/funcao do Auditor 1, ex: \\\"Tecnico de Seguranca do Trabalho Sr\\\").\\n   - \\\"emitente_nome\\\": string ou null.\\n   - \\\"emitente_email\\\": string ou null.\\n   - \\\"requisitante_presente\\\": string (\\\"Sim\\\" ou \\\"Nao\\\").\\n   - \\\"requisitante_nome\\\": string ou null.\\n   - \\\"empresa_executante\\\": string (ex: \\\"Empresa Corporativa\\\").\\n   - \\\"respostas\\\": objeto com as 20 chaves exatas \\\"Q01\\\" ate \\\"Q20\\\", cada uma com valor exato \\\"SIM\\\", \\\"NAO\\\" ou \\\"NA\\\" conforme o MARCACAO_COLUNA=.\\n   - \\\"qtd_itens_conformes\\\": numero inteiro (contagem exata de \\\"SIM\\\").\\n   - \\\"qtd_nao_conformidades\\\": numero inteiro (contagem exata de \\\"NAO\\\").\\n   - \\\"qtd_itens_na\\\": numero inteiro (contagem exata de \\\"NA\\\").\\n   - \\\"status_conformidade\\\": \\\"Conforme\\\" (se 0 NAO) ou \\\"Nao Conforme\\\" (se >= 1 NAO).\\n   - \\\"resumo_executivo_ia\\\": string com parecer tecnico objetivo incluindo numero da PT, envelope DocuSign, placar (SIM/NAO/NA) e sintese dos desvios.\\n   - \\\"desvios_identificados\\\": array de objetos (um item para CADA pergunta marcada como \\\"NAO\\\" entre Q01 e Q20), contendo: codigo_pergunta (ex: \\\"Q04\\\"), pergunta (texto exato do Template Padrão), descricao_desvio, severidade (\\\"Critica\\\", \\\"Alta\\\", \\\"Media\\\" ou \\\"Baixa\\\"), referencia_normativa (item exato do 040.010.040.025.PR), prazo_dias (numero inteiro: Critica=2, Alta=5, Media=7, Baixa=15 ou conforme item), criterio_prazo, acao_imediata e recomendacao_plano_acao.\\n\\n@{outputs('Compor_Texto_Extraido_PDF')}\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Limpar_JSON_Agente",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Limpar JSON Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Limpar JSON Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Analisar_Anexo_U_Agente_PT\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@if(and(greaterOrEquals(indexOf(coalesce(actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['result'], actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['message'], ''), '{'), 0), greater(lastIndexOf(coalesce(actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['result'], actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['message'], ''), '}'), indexOf(coalesce(actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['result'], actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['message'], ''), '{'))), slice(coalesce(actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['result'], actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['message'], ''), indexOf(coalesce(actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['result'], actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['message'], ''), '{'), add(lastIndexOf(coalesce(actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['result'], actions('Analisar_Anexo_U_Agente_PT')?['outputs']?['body']?['message'], ''), '}'), 1)), '{}')\"}"
+    },
+    {
+      "node_id": "Parse_JSON_Anexo_U",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "action",
+      "title": "Parse JSON Template Padrão",
+      "connector_id": "builtin_parsejson",
+      "operation_id": "ParseJson",
+      "summary": "[ACTION] Parse JSON Template Padrão (builtin_parsejson::ParseJson)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Limpar_JSON_Agente\":[\"Succeeded\"]},\"type\":\"ParseJson\",\"inputs\":{\"content\":\"@outputs('Limpar_JSON_Agente')\",\"schema\":{\"type\":\"object\",\"properties\":{\"Q01_PT_Emitida\":{\"type\":[\"string\",\"null\"]},\"Q02_PT_Local\":{\"type\":[\"string\",\"null\"]},\"Q03_Escopo_Correto\":{\"type\":[\"string\",\"null\"]},\"Q04_Conhecimento_Riscos\":{\"type\":[\"string\",\"null\"]},\"Q05_Condicoes_Local\":{\"type\":[\"string\",\"null\"]},\"Q06_Isolamento_Energia\":{\"type\":[\"string\",\"null\"]},\"Q07_Testes_Atmosfera\":{\"type\":[\"string\",\"null\"]},\"Q08_EPI_EPC\":{\"type\":[\"string\",\"null\"]},\"Q09_Ferramentas_Equip\":{\"type\":[\"string\",\"null\"]},\"Q10_Analise_Risco\":{\"type\":[\"string\",\"null\"]},\"Q11_Pessoas_Autorizadas\":{\"type\":[\"string\",\"null\"]},\"Q12_Co_Emitentes\":{\"type\":[\"string\",\"null\"]},\"Q13_Permissoes_Especiais\":{\"type\":[\"string\",\"null\"]},\"Q14_Sinalizacao_Isolamento\":{\"type\":[\"string\",\"null\"]},\"Q15_Condicoes_Climaticas\":{\"type\":[\"string\",\"null\"]},\"Q16_Emergencia_Resgate\":{\"type\":[\"string\",\"null\"]},\"Q17_Mudanca_Condicao\":{\"type\":[\"string\",\"null\"]},\"Q18_Sem_Rasuras\":{\"type\":[\"string\",\"null\"]},\"Q19_Revalidacao_Assinaturas\":{\"type\":[\"string\",\"null\"]},\"Q20_Encerramento_Limpeza\":{\"type\":[\"string\",\"null\"]},\"area_setor\":{\"type\":[\"string\",\"null\"]},\"auditor_email\":{\"type\":[\"string\",\"null\"]},\"auditor_nome\":{\"type\":[\"string\",\"null\"]},\"data_auditoria\":{\"type\":[\"string\",\"null\"]},\"desvios_identificados\":{\"items\":{\"properties\":{\"acao_corretiva_recomendada\":{\"type\":[\"string\",\"null\"]},\"acao_imediata\":{\"type\":[\"string\",\"null\"]},\"codigo_pergunta\":{\"type\":[\"string\",\"null\"]},\"criterio_prazo\":{\"type\":[\"string\",\"null\"]},\"descricao_desvio\":{\"type\":[\"string\",\"null\"]},\"pergunta\":{\"type\":[\"string\",\"null\"]},\"prazo_dias\":{},\"recomendacao_plano_acao\":{\"type\":[\"string\",\"null\"]},\"referencia_normativa\":{\"type\":[\"string\",\"null\"]},\"severidade\":{\"type\":[\"string\",\"null\"]}},\"type\":\"object\"},\"type\":[\"array\",\"null\"]},\"emitente_email\":{\"type\":[\"string\",\"null\"]},\"emitente_nome\":{\"type\":[\"string\",\"null\"]},\"empresa_executante\":{\"type\":[\"string\",\"null\"]},\"metadados\":{\"type\":[\"object\",\"null\"]},\"metadados_auditoria\":{\"type\":[\"object\",\"null\"]},\"numero_pt\":{\"type\":[\"string\",\"null\"]},\"papel_auditor\":{\"type\":[\"string\",\"null\"]},\"qtd_itens_conformes\":{},\"qtd_itens_na\":{},\"qtd_nao_conformidades\":{},\"requisitante_nome\":{\"type\":[\"string\",\"null\"]},\"requisitante_presente\":{\"type\":[\"string\",\"boolean\",\"null\"]},\"respostas\":{\"type\":[\"object\",\"null\"]},\"resumo_executivo_ia\":{\"type\":[\"string\",\"null\"]},\"resumo_respostas\":{\"type\":[\"object\",\"null\"]},\"status_conformidade\":{\"type\":[\"string\",\"null\"]},\"total_desvios\":{},\"total_desvios_identificados\":{},\"unidade\":{\"type\":[\"string\",\"null\"]}}}}}"
+    },
+    {
+      "node_id": "Sanitizar_Resumo_IA_PDF",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Sanitizar Resumo IA PDF",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Resumo IA PDF (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Dados_Normalizados_Anexo_U\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['resumo_executivo_ia'], 'Auditoria registrada na lista oficial Processed_Audits.'), '\\\"', ''), '\\n', ' '), '\\n', ' '), '  ', ' ')\"}"
+    },
+    {
+      "node_id": "Verificar_Extracao_Valida_IA",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "condition",
+      "title": "Verificar Extracao Valida IA",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Verificar Extracao Valida IA (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@outputs('Limpar_JSON_Agente')\",\"{}\"]}},{\"greater\":[\"@length(coalesce(outputs('Compor_Texto_E",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Copiar_PDF_Processado\",\"Compor_Link_PDF_Seguro\",\"Registrar_Auditoria_PT_SharePoint\",\"Aplicar_a_cada_Desvio_Anexo_U\",\"Excluir_PDF_Pasta_Entrada\",\"Notificar_Resultado_Auditoria_Teams\",\"Cond_Notificar_Copia_SST\",\"Compor_Checklist_20_Itens\",\"Compor_Payload_Auditoria_PT\",\"Compor_Data_Auditoria_ISO\",\"Selecionar_Codigos_Desvios\",\"Selecionar_Severidades_Desvios\",\"Compor_Listas_Resumo_Legado\",\"Compor_Lista_Respostas_20\",\"Filtrar_Itens_SIM\",\"Filtrar_Itens_NAO\",\"Filtrar_Itens_NA\",\"Compor_Placar_Deterministico\"]},\"runAfter\":{\"Sanitizar_Resumo_IA_PDF\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Notificar_Falha_Leitura_PDF_Teams\"]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@outputs('Limpar_JSON_Agente')\",\"{}\"]}},{\"greater\":[\"@length(coalesce(outputs('Compor_Texto_Extraido_PDF'), ''))\",10]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Copiar_PDF_Processado",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Copiar PDF Processado",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CopyFileAsync",
+      "summary": "[ACTION] Copiar PDF Processado (shared_sharepointonline::CopyFileAsync)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/sourceFileId\":\"@coalesce(body('Obter_propriedades_atuais')?['{Identifier}'], triggerOutputs()?['body/{Identifier}'])\",\"parameters/destinationDataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/destinationFolderPath\":\"/corp_Biblioteca_Oficial/Processed_Audits\",\"parameters/nameConflictBehavior\":1},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"CopyFileAsync\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Compor_Link_PDF_Seguro",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Compor Link PDF Seguro",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Link PDF Seguro (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Copiar_PDF_Processado\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(lessOrEquals(length(concat('https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/corp_Biblioteca_Oficial/Processed_Audits/', encodeUriComponent(coalesce(outputs('Copiar_PDF_Processado')?['body/Name'], triggerOutputs()?['body/{FilenameWithExtension}'])))), 250), concat('https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/corp_Biblioteca_Oficial/Processed_Audits/', encodeUriComponent(coalesce(outputs('Copiar_PDF_Processado')?['body/Name'], triggerOutputs()?['body/{FilenameWithExtension}']))), 'https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/corp_Biblioteca_Oficial/Processed_Audits')\"}"
+    },
+    {
+      "node_id": "Registrar_Auditoria_PT_SharePoint",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "agent_node",
+      "title": "Registrar Auditoria PT SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[AGENT_NODE] Registrar Auditoria PT SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Payload_Auditoria_PT\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'c80e94c7-b7d8-4130-95f0-e665abe13499')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Payload_Auditoria_PT'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "loop",
+      "title": "Aplicar a cada Desvio Template Padrão",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Desvio Template Padrão (builtin_foreach::Foreach) | Iterates over: @coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]'))",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Compor_Payload_Plano_Acao_PT\",\"Criar_Compliance_Matrix\",\"Compor_Payload_Desvio_PT\",\"Registrar_Desvio_Auditoria_PT\",\"Criar_Tarefa_Plano_Acao_Planner\",\"Atualizar_Detalhes_Tarefa_Planner\"]},\"runAfter\":{\"Registrar_Auditoria_PT_SharePoint\":[\"Succeeded\"]},\"type\":\"Foreach\"}"
+    },
+    {
+      "node_id": "Compor_Payload_Plano_Acao_PT",
+      "parent_scope_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "node_kind": "action",
+      "title": "Compor Payload Plano Acao PT",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Payload Plano Acao PT (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"AcaoRecomendada\":\"@concat(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['recomendacao_plano_acao'], items('Aplicar_a_cada_Desvio_Anexo_U')?['acao_corretiva_recomendada'], items('Aplicar_a_cada_Desvio_Anexo_U')?['acao_imediata'], 'Interromper a atividade imediatamente conforme Item 6.5.2.c do procedimento 040.010.040.025.PR, restabelecer a barreira de controle exigida na PT/AST e comprovar a regularizacao junto ao Emitente e Compliance.'), ' | Prazo de Atendimento: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['criterio_prazo'], concat(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], 2)), ' dias corridos conforme Criticidade e 040.010.040.025.PR')))\",\"ChaveDocumento\":\"@concat('AUD-PT-', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '-', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], 'NAO'))\",\"Criticidade\":\"@if(or(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Alta')), 'Critica', 'NaoCritica')\",\"DocumentoOrigem\":\"@take(coalesce(triggerOutputs()?['body/{FilenameWithExtension}'], 'Template Padrão - Formulario Auditoria de PT.pdf'), 250)\",\"Empresa\":\"@take(outputs('Compor_Dados_Normalizados_Anexo_U')?['empresa_executante'], 250)\",\"EvidenciaObservada\":\"@coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['descricao_desvio'], 'Resposta NAO registrada no formulario Template Padrão de Auditoria de PT.')\",\"Funcionario\":\"@take(outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome'], 250)\",\"IdControleSST\":\"@concat('PT-', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'])\",\"IdExecucao\":\"@workflow()?['run']?['name']\",\"ItemNaoConforme\":\"@concat(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], ''), ' - ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['pergunta'], ''))\",\"JustificativaCriticidade\":\"@concat('Regra de Ouro do Template Padrão (040.010.040.025.PR - Item 6.5.2): Resposta NAO obriga abertura de Plano de Acao. Severidade avaliada: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), '. Criterio de Prazo: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['criterio_prazo'], concat(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), 2, if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Alta'), 5, 7)))), ' dias corridos (Definido pela IA conforme Criticidade ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), ' e Item 6.5.2.c do 040.010.040.025.PR)')))\",\"OrigemAnalise\":\"Agente Auditor de PT - operacional\",\"PrazoRegularizacao\":\"@addDays(convertFromUtc(utcNow(), 'E. South America Standard Time'), int(if(empty(trim(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], '')))), if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), '2', if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Alta'), '5', if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Baixa'), '15', '7'))), trim(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], '7'))))), 'yyyy-MM-dd')\",\"ReferenciaNormativa\":\"@take(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['referencia_normativa'], '040.010.040.025.PR (Itens 6.4.5, 6.5.2 e Template Padrão)'), 250)\",\"StatusAcao\":\"Aberto\",\"Title\":\"@take(toUpper(concat('[AUDITORIA PT ', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '] ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], 'ITEM NAO'), ' - ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['pergunta'], ''))), 250)\"}}"
+    },
+    {
+      "node_id": "Criar_Compliance_Matrix",
+      "parent_scope_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "node_kind": "action",
+      "title": "Criar Plano Acao Compliance",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Criar Plano Acao Compliance (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Payload_Plano_Acao_PT\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'aec8ff88-b661-43b0-9a5b-f0d14ef50b47')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Payload_Plano_Acao_PT'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Compor_Payload_Desvio_PT",
+      "parent_scope_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "node_kind": "action",
+      "title": "Compor Payload Desvio PT",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Payload Desvio PT (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Compliance_Matrix\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"AuditorEmail\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_email']\",\"AuditorNome\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome']\",\"ChaveAuditoria\":\"@concat('PT-', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '-', string(coalesce(body('Registrar_Auditoria_PT_SharePoint')?['Id'], body('Registrar_Auditoria_PT_SharePoint')?['ID'], '1')))\",\"Criticidade\":\"@coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica')\",\"DataOcorrencia\":\"@outputs('Compor_Data_Auditoria_ISO')\",\"DescricaoDesvio\":\"@coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['descricao_desvio'], '')\",\"EmitenteEmail\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['emitente_email']\",\"EmitenteNome\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['emitente_nome']\",\"GrupoAuditor\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['papel_auditor']\",\"MesAno\":\"@take(outputs('Compor_Data_Auditoria_ISO'), 7)\",\"NumeroPT\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt']\",\"NumeroPerguntaAnexoU\":\"@take(concat(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], ''), ' - ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['pergunta'], '')), 250)\",\"PlanoAcaoRecomendado\":\"@concat(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['recomendacao_plano_acao'], items('Aplicar_a_cada_Desvio_Anexo_U')?['acao_corretiva_recomendada'], items('Aplicar_a_cada_Desvio_Anexo_U')?['acao_imediata'], 'Interromper a atividade imediatamente conforme Item 6.5.2.c do procedimento 040.010.040.025.PR, restabelecer a barreira de controle exigida na PT/AST e comprovar a regularizacao junto ao Emitente e Compliance.'), ' | Prazo de Atendimento: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['criterio_prazo'], concat(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], 2)), ' dias corridos conforme Criticidade e 040.010.040.025.PR')))\",\"PrazoRegularizacao\":\"@addDays(convertFromUtc(utcNow(), 'E. South America Standard Time'), int(if(empty(trim(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], '')))), if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), '2', if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Alta'), '5', if(equals(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Baixa'), '15', '7'))), trim(string(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['prazo_dias'], '7'))))), 'yyyy-MM-dd')\",\"ReferenciaNormativa\":\"@take(coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['referencia_normativa'], '040.010.040.025.PR (Itens 6.4.5, 6.5.2 e Template Padrão)'), 250)\",\"ResponsavelAcao\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome']\",\"StatusPlanoAcao\":\"Aberto\",\"TipoDesvio\":\"Nao Conformidade Template Padrão (Item NAO)\",\"Title\":\"@take(toUpper(concat('DESVIO-PT-', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '-', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], 'NAO'))), 250)\"}}"
+    },
+    {
+      "node_id": "Registrar_Desvio_Auditoria_PT",
+      "parent_scope_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "node_kind": "agent_node",
+      "title": "Registrar Desvio Auditoria PT",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[AGENT_NODE] Registrar Desvio Auditoria PT (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Payload_Desvio_PT\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'3d5a254d-5e70-43e2-9bdf-1a0b5490e6cc')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@string(outputs('Compor_Payload_Desvio_PT'))\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"HttpRequest\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Criar_Tarefa_Plano_Acao_Planner",
+      "parent_scope_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "node_kind": "action",
+      "title": "Criar Tarefa Plano Acao Planner",
+      "connector_id": "shared_planner",
+      "operation_id": "CreateTask_V3",
+      "summary": "[ACTION] Criar Tarefa Plano Acao Planner (shared_planner::CreateTask_V3)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Registrar_Desvio_Auditoria_PT\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"CreateTask_V3\"},\"parameters\":{\"body/groupId\":\"4d74af3f-f87c-4ccd-8e2a-860afcf0a98f\",\"body/planId\":\"db-ARPGbu0Wuq3_Z_1P7n2QAA_LJ\",\"body/bucketId\":\"oteOX9hHmkGluX1oZaOHd2QAOlZ6\",\"body/title\":\"@take(toUpper(concat('[AUDITORIA PT • ', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '] ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], 'ITEM'), ' - ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['pergunta'], items('Aplicar_a_cada_Desvio_Anexo_U')?['descricao_desvio'], 'Plano de Acao'))), 250)\",\"body/startDateTime\":\"@utcNow()\",\"body/dueDateTime\":\"@concat(outputs('Compor_Payload_Plano_Acao_PT')?['PrazoRegularizacao'], 'T18:00:00Z')\",\"body/assignments\":\"notificacoes@empresa.com.br\"}}}"
+    },
+    {
+      "node_id": "Atualizar_Detalhes_Tarefa_Planner",
+      "parent_scope_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "node_kind": "action",
+      "title": "Atualizar Detalhes Tarefa Planner",
+      "connector_id": "shared_planner",
+      "operation_id": "UpdateTaskDetails_V2",
+      "summary": "[ACTION] Atualizar Detalhes Tarefa Planner (shared_planner::UpdateTaskDetails_V2)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tarefa_Plano_Acao_Planner\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_planner\",\"connectionName\":\"shared_planner\",\"operationId\":\"UpdateTaskDetails_V2\"},\"parameters\":{\"id\":\"@body('Criar_Tarefa_Plano_Acao_Planner')?['id']\",\"body/description\":\"@concat('=== PLANO DE AÇÃO - AUDITORIA DE PT (operacional) ===', decodeUriComponent('%0A'), 'Número da PT: ', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], decodeUriComponent('%0A'), 'Data da Auditoria: ', outputs('Compor_Data_Auditoria_ISO'), decodeUriComponent('%0A'), 'Auditor: ', outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome'], decodeUriComponent('%0A'), 'Empresa Executante: ', outputs('Compor_Dados_Normalizados_Anexo_U')?['empresa_executante'], decodeUriComponent('%0A'), 'Item Não Conforme: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['codigo_pergunta'], 'Item'), ' - ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['pergunta'], ''), decodeUriComponent('%0A'), 'Severidade: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['severidade'], 'Critica'), decodeUriComponent('%0A'), 'Evidência Observada: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['descricao_desvio'], 'Resposta NÃO no formulário Template Padrão'), decodeUriComponent('%0A'), 'Ação Recomendada: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['recomendacao_plano_acao'], items('Aplicar_a_cada_Desvio_Anexo_U')?['acao_corretiva_recomendada'], items('Aplicar_a_cada_Desvio_Anexo_U')?['acao_imediata'], '-'), decodeUriComponent('%0A'), 'Prazo de Regularização: ', outputs('Compor_Payload_Plano_Acao_PT')?['PrazoRegularizacao'], decodeUriComponent('%0A'), 'Referência Normativa: ', coalesce(items('Aplicar_a_cada_Desvio_Anexo_U')?['referencia_normativa'], '040.010.040.025.PR'))\"}}}"
+    },
+    {
+      "node_id": "Excluir_PDF_Pasta_Entrada",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Excluir PDF Pasta Entrada",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "DeleteFile",
+      "summary": "[ACTION] Excluir PDF Pasta Entrada (shared_sharepointonline::DeleteFile)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aplicar_a_cada_Desvio_Anexo_U\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"id\":\"@coalesce(body('Obter_propriedades_atuais')?['{Identifier}'], triggerOutputs()?['body/{Identifier}'])\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"DeleteFile\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Notificar_Resultado_Auditoria_Teams",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "agent_node",
+      "title": "Notificar Resultado Auditoria Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[AGENT_NODE] Notificar Resultado Auditoria Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Excluir_PDF_Pasta_Entrada\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udccb Auditoria de PT (Template Padrão / DocuSign) Processada \\\\u2014 operacional\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Procedimento de Refer\\\\u00eancia: **040.010.040.025.PR (Item 6.5.2)** | Governan\\\\u00e7a Oficial em Produ\\\\u00e7\\\\u00e3o\\\", \\\"isSubtle\\\": true, \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"N\\\\u00ba da PT:\\\", \\\"value\\\": \\\"@{outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt']}\\\"}, {\\\"title\\\": \\\"Data da Auditoria:\\\", \\\"value\\\": \\\"@{outputs('Compor_Data_Auditoria_ISO')}\\\"}, {\\\"title\\\": \\\"Auditor Respons\\\\u00e1vel:\\\", \\\"value\\\": \\\"@{outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome']} (@{outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_email']})\\\"}, {\\\"title\\\": \\\"Assinatura Digital:\\\", \\\"value\\\": \\\"SIM (Validada via DocuSign)\\\"}, {\\\"title\\\": \\\"Status Geral:\\\", \\\"value\\\": \\\"@{outputs('Compor_Placar_Deterministico')?['StatusConformidade']}\\\"}, {\\\"title\\\": \\\"Placar Template Padrão (20 itens):\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Placar_Deterministico')?['TotalSim'])} SIM | @{string(outputs('Compor_Placar_Deterministico')?['TotalNao'])} N\\\\u00c3O | @{string(outputs('Compor_Placar_Deterministico')?['TotalNA'])} N/A\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Parecer T\\\\u00e9cnico do Agente IA (`new_EnterpriseCopilotAgent`):**\\\\n@{outputs('Sanitizar_Resumo_IA_PDF')}\\\", \\\"wrap\\\": true}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udcca Abrir Lista Processed_Audits\\\", \\\"url\\\": \\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Processed_Audits\\\"}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\u26a0\\\\ufe0f Abrir Operational_Deviations\\\", \\\"url\\\": \\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Operational_Deviations\\\"}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\u270d\\\\ufe0f Modelo Template Padrão (DocuSign)\\\", \\\"url\\\": \\\"https://apps.docusign.com/send/templates/details/06815bc2-6a2c-4e74-a987-aef9815e3a22\\\"}]}\",\"body/recipient\":\"@if(outputs('Compor_Config_Fluxo')?['ModoPiloto'], outputs('Compor_Config_Fluxo')?['EmailPiloto'], outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_email'])\",\"location\":\"Chat with Flow bot\",\"poster\":\"Flow bot\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Cond_Notificar_Copia_SST",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "condition",
+      "title": "Cond Notificar Copia Compliance",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Notificar Copia Compliance (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('Compor_Config_Fluxo')?['ModoPiloto']\",false]},{\"not\":{\"equals\":[\"@outputs('Compor_Dados_No",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Enviar_Copia_Monitoramento_corp_Teams\"]},\"runAfter\":{\"Notificar_Resultado_Auditoria_Teams\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('Compor_Config_Fluxo')?['ModoPiloto']\",false]},{\"not\":{\"equals\":[\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_email']\",\"@toLower(outputs('Compor_Config_Fluxo')?['EmailPiloto'])\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Enviar_Copia_Monitoramento_corp_Teams",
+      "parent_scope_id": "Cond_Notificar_Copia_SST",
+      "node_kind": "agent_node",
+      "title": "Enviar Copia Monitoramento Compliance Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardToConversation",
+      "summary": "[AGENT_NODE] Enviar Copia Monitoramento Compliance Teams (shared_teams::PostCardToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/messageBody\":\"{\\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\", \\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udccb Auditoria de PT (Template Padrão / DocuSign) Processada \\\\u2014 operacional\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Procedimento de Refer\\\\u00eancia: **040.010.040.025.PR (Item 6.5.2)** | Governan\\\\u00e7a Oficial em Produ\\\\u00e7\\\\u00e3o\\\", \\\"isSubtle\\\": true, \\\"wrap\\\": true}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"N\\\\u00ba da PT:\\\", \\\"value\\\": \\\"@{outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt']}\\\"}, {\\\"title\\\": \\\"Data da Auditoria:\\\", \\\"value\\\": \\\"@{outputs('Compor_Data_Auditoria_ISO')}\\\"}, {\\\"title\\\": \\\"Auditor Respons\\\\u00e1vel:\\\", \\\"value\\\": \\\"@{outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome']} (@{outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_email']})\\\"}, {\\\"title\\\": \\\"Assinatura Digital:\\\", \\\"value\\\": \\\"SIM (Validada via DocuSign)\\\"}, {\\\"title\\\": \\\"Status Geral:\\\", \\\"value\\\": \\\"@{outputs('Compor_Placar_Deterministico')?['StatusConformidade']}\\\"}, {\\\"title\\\": \\\"Placar Template Padrão (20 itens):\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Placar_Deterministico')?['TotalSim'])} SIM | @{string(outputs('Compor_Placar_Deterministico')?['TotalNao'])} N\\\\u00c3O | @{string(outputs('Compor_Placar_Deterministico')?['TotalNA'])} N/A\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Parecer T\\\\u00e9cnico do Agente IA (`new_EnterpriseCopilotAgent`):**\\\\n@{outputs('Sanitizar_Resumo_IA_PDF')}\\\", \\\"wrap\\\": true}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udcca Abrir Lista Processed_Audits\\\", \\\"url\\\": \\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Processed_Audits\\\"}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\u26a0\\\\ufe0f Abrir Operational_Deviations\\\", \\\"url\\\": \\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Operational_Deviations\\\"}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\u270d\\\\ufe0f Modelo Template Padrão (DocuSign)\\\", \\\"url\\\": \\\"https://apps.docusign.com/send/templates/details/06815bc2-6a2c-4e74-a987-aef9815e3a22\\\"}]}\",\"body/recipient\":\"@outputs('Compor_Config_Fluxo')?['EmailPiloto']\",\"location\":\"Chat with Flow bot\",\"poster\":\"Flow bot\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostCardToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Compor_Checklist_20_Itens",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Compor Checklist 20 Itens",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Checklist 20 Itens (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Listas_Resumo_Legado\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"Q01\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q01'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q01'], body('Parse_JSON_Anexo_U')?['Q01'], body('Parse_JSON_Anexo_U')?['Q01_PT_Emitida'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q01'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q01'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q01'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q02\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q02'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q02'], body('Parse_JSON_Anexo_U')?['Q02'], body('Parse_JSON_Anexo_U')?['Q02_PT_Local'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q02'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q02'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q02'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q03\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q03'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q03'], body('Parse_JSON_Anexo_U')?['Q03'], body('Parse_JSON_Anexo_U')?['Q03_Escopo_Correto'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q03'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q03'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q03'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q04\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q04'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q04'], body('Parse_JSON_Anexo_U')?['Q04'], body('Parse_JSON_Anexo_U')?['Q04_Conhecimento_Riscos'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q04'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q04'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q04'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q05\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q05'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q05'], body('Parse_JSON_Anexo_U')?['Q05'], body('Parse_JSON_Anexo_U')?['Q05_Condicoes_Local'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q05'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q05'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q05'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q06\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q06'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q06'], body('Parse_JSON_Anexo_U')?['Q06'], body('Parse_JSON_Anexo_U')?['Q06_Isolamento_Energia'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q06'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q06'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q06'), 'NA', 'NA'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q07\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q07'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q07'], body('Parse_JSON_Anexo_U')?['Q07'], body('Parse_JSON_Anexo_U')?['Q07_Testes_Atmosfera'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q07'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q07'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q07'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q08\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q08'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q08'], body('Parse_JSON_Anexo_U')?['Q08'], body('Parse_JSON_Anexo_U')?['Q08_EPI_EPC'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q08'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q08'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q08'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q09\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q09'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q09'], body('Parse_JSON_Anexo_U')?['Q09'], body('Parse_JSON_Anexo_U')?['Q09_Ferramentas_Equip'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q09'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q09'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q09'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q10\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q10'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q10'], body('Parse_JSON_Anexo_U')?['Q10'], body('Parse_JSON_Anexo_U')?['Q10_Analise_Risco'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q10'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q10'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q10'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q11\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q11'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q11'], body('Parse_JSON_Anexo_U')?['Q11'], body('Parse_JSON_Anexo_U')?['Q11_Pessoas_Autorizadas'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q11'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q11'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q11'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q12\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q12'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q12'], body('Parse_JSON_Anexo_U')?['Q12'], body('Parse_JSON_Anexo_U')?['Q12_Co_Emitentes'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q12'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q12'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q12'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q13\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q13'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q13'], body('Parse_JSON_Anexo_U')?['Q13'], body('Parse_JSON_Anexo_U')?['Q13_Permissoes_Especiais'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q13'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q13'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q13'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q14\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q14'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q14'], body('Parse_JSON_Anexo_U')?['Q14'], body('Parse_JSON_Anexo_U')?['Q14_Sinalizacao_Isolamento'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q14'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q14'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q14'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q15\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q15'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q15'], body('Parse_JSON_Anexo_U')?['Q15'], body('Parse_JSON_Anexo_U')?['Q15_Condicoes_Climaticas'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q15'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q15'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q15'), 'NA', 'NA'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q16\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q16'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q16'], body('Parse_JSON_Anexo_U')?['Q16'], body('Parse_JSON_Anexo_U')?['Q16_Emergencia_Resgate'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q16'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q16'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q16'), 'NA', 'NA'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q17\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q17'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q17'], body('Parse_JSON_Anexo_U')?['Q17'], body('Parse_JSON_Anexo_U')?['Q17_Mudanca_Condicao'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q17'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q17'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q17'), 'NA', 'NA'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q18\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q18'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q18'], body('Parse_JSON_Anexo_U')?['Q18'], body('Parse_JSON_Anexo_U')?['Q18_Sem_Rasuras'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q18'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q18'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q18'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q19\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q19'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q19'], body('Parse_JSON_Anexo_U')?['Q19'], body('Parse_JSON_Anexo_U')?['Q19_Revalidacao_Assinaturas'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q19'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q19'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q19'), 'NA', 'NA'))))))), 'N/A', 'NA'), 'Ã', 'A'))\",\"Q20\":\"@if(contains(body('Selecionar_Codigos_Desvios'), 'Q20'), 'NAO', replace(replace(toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['respostas']?['Q20'], body('Parse_JSON_Anexo_U')?['Q20'], body('Parse_JSON_Anexo_U')?['Q20_Encerramento_Limpeza'], if(contains(outputs('Compor_Listas_Resumo_Legado')?['nao'], 'Q20'), 'NAO', if(contains(outputs('Compor_Listas_Resumo_Legado')?['sim'], 'Q20'), 'SIM', if(contains(outputs('Compor_Listas_Resumo_Legado')?['na'], 'Q20'), 'NA', 'SIM'))))))), 'N/A', 'NA'), 'Ã', 'A'))\"}}"
+    },
+    {
+      "node_id": "Compor_Payload_Auditoria_PT",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "agent_node",
+      "title": "Compor Payload Auditoria PT",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Payload Auditoria PT (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Data_Auditoria_ISO\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"AssinaturaValidada\":\"SIM (DocuSign)\",\"Auditor1Nome\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_nome']\",\"Auditor2Nome\":\"\",\"AuditorEmail\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['auditor_email']\",\"ChaveDocumento\":\"@concat('PT-', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '-', workflow()?['run']?['name'])\",\"Checklist20ItensJSON\":\"@string(outputs('Compor_Checklist_20_Itens'))\",\"CriticidadeGeral\":\"@outputs('Compor_Placar_Deterministico')?['CriticidadeGeral']\",\"DataAuditoria\":\"@outputs('Compor_Data_Auditoria_ISO')\",\"DescricaoServico\":\"Auditoria de Permissao para Trabalho em Campo (Template Padrão / DocuSign)\",\"EmitenteEmail\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['emitente_email']\",\"EmitenteNome\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['emitente_nome']\",\"EmpresaExecutante\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['empresa_executante']\",\"FuncaoAuditor\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['papel_auditor']\",\"LinkArquivoPDF\":\"@outputs('Compor_Link_PDF_Seguro')\",\"LocalArea\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['area_setor']\",\"MesAno\":\"@take(outputs('Compor_Data_Auditoria_ISO'), 7)\",\"NumeroPT\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt']\",\"PlanosAcaoResumo\":\"@if(greater(outputs('Compor_Placar_Deterministico')?['TotalNao'], 0), concat(string(outputs('Compor_Placar_Deterministico')?['TotalNao']), ' Plano(s) de Acao aberto(s) automaticamente em Compliance_Matrix'), 'Sem desvios (0 NAO)')\",\"QuantidadePTsAbrangidas\":1,\"RequisitantePresente\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['requisitante_presente']\",\"ResultadoAuditoria\":\"@outputs('Compor_Placar_Deterministico')?['StatusConformidade']\",\"ResumoExecutivoIA\":\"@outputs('Compor_Dados_Normalizados_Anexo_U')?['resumo_executivo_ia']\",\"TipoTrabalho\":\"Auditoria de PT (Template Padrão - 040.010.040.025.PR)\",\"Title\":\"@toUpper(concat('AUD-PT-', outputs('Compor_Dados_Normalizados_Anexo_U')?['numero_pt'], '-', outputs('Compor_Data_Auditoria_ISO')))\",\"TotalItensNA\":\"@outputs('Compor_Placar_Deterministico')?['TotalNA']\",\"TotalItensNao\":\"@outputs('Compor_Placar_Deterministico')?['TotalNao']\",\"TotalItensSim\":\"@outputs('Compor_Placar_Deterministico')?['TotalSim']\"}}"
+    },
+    {
+      "node_id": "Compor_Data_Auditoria_ISO",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "agent_node",
+      "title": "Compor Data Auditoria ISO",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Compor Data Auditoria ISO (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Placar_Deterministico\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(empty(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10)), formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd'), if(and(equals(length(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10)), 10), equals(length(split(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '/')), 3)), if(startsWith(coalesce(split(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '/')?[2], ''), '20'), concat(split(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '/')?[2], '-', split(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '/')?[1], '-', split(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '/')?[0]), formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd')), if(and(equals(length(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10)), 10), startsWith(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '20'), equals(length(split(take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), '-')), 3)), take(trim(string(coalesce(outputs('Compor_Dados_Normalizados_Anexo_U')?['data_auditoria'], ''))), 10), formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd'))))\"}"
+    },
+    {
+      "node_id": "Selecionar_Codigos_Desvios",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Selecionar Codigos Desvios",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Codigos Desvios (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Link_PDF_Seguro\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]'))\",\"select\":\"@if(equals(length(toUpper(trim(string(coalesce(item()?['codigo_pergunta'], ''))))), 2), concat('Q0', substring(toUpper(trim(string(coalesce(item()?['codigo_pergunta'], '')))), 1, 1)), toUpper(trim(string(coalesce(item()?['codigo_pergunta'], '')))))\"}}"
+    },
+    {
+      "node_id": "Selecionar_Severidades_Desvios",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Selecionar Severidades Desvios",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Severidades Desvios (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Codigos_Desvios\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]'))\",\"select\":\"@replace(toLower(trim(string(coalesce(item()?['severidade'], 'critica')))), 'í', 'i')\"}}"
+    },
+    {
+      "node_id": "Compor_Listas_Resumo_Legado",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Compor Listas Resumo Legado",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Listas Resumo Legado (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Severidades_Desvios\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"na\":\"@coalesce(body('Parse_JSON_Anexo_U')?['resumo_respostas']?['questoes_na'], json('[]'))\",\"nao\":\"@coalesce(body('Parse_JSON_Anexo_U')?['resumo_respostas']?['questoes_nao'], json('[]'))\",\"sim\":\"@coalesce(body('Parse_JSON_Anexo_U')?['resumo_respostas']?['questoes_sim'], json('[]'))\"}}"
+    },
+    {
+      "node_id": "Compor_Lista_Respostas_20",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Compor Lista Respostas 20",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Lista Respostas 20 (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Checklist_20_Itens\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":[\"@outputs('Compor_Checklist_20_Itens')?['Q01']\",\"@outputs('Compor_Checklist_20_Itens')?['Q02']\",\"@outputs('Compor_Checklist_20_Itens')?['Q03']\",\"@outputs('Compor_Checklist_20_Itens')?['Q04']\",\"@outputs('Compor_Checklist_20_Itens')?['Q05']\",\"@outputs('Compor_Checklist_20_Itens')?['Q06']\",\"@outputs('Compor_Checklist_20_Itens')?['Q07']\",\"@outputs('Compor_Checklist_20_Itens')?['Q08']\",\"@outputs('Compor_Checklist_20_Itens')?['Q09']\",\"@outputs('Compor_Checklist_20_Itens')?['Q10']\",\"@outputs('Compor_Checklist_20_Itens')?['Q11']\",\"@outputs('Compor_Checklist_20_Itens')?['Q12']\",\"@outputs('Compor_Checklist_20_Itens')?['Q13']\",\"@outputs('Compor_Checklist_20_Itens')?['Q14']\",\"@outputs('Compor_Checklist_20_Itens')?['Q15']\",\"@outputs('Compor_Checklist_20_Itens')?['Q16']\",\"@outputs('Compor_Checklist_20_Itens')?['Q17']\",\"@outputs('Compor_Checklist_20_Itens')?['Q18']\",\"@outputs('Compor_Checklist_20_Itens')?['Q19']\",\"@outputs('Compor_Checklist_20_Itens')?['Q20']\"]}"
+    },
+    {
+      "node_id": "Filtrar_Itens_SIM",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Filtrar Itens SIM",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Itens SIM (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Lista_Respostas_20\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Compor_Lista_Respostas_20')\",\"where\":\"@equals(toUpper(coalesce(item(), '')), 'SIM')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Itens_NAO",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Filtrar Itens NAO",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Itens NAO (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Itens_SIM\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Compor_Lista_Respostas_20')\",\"where\":\"@equals(toUpper(coalesce(item(), '')), 'NAO')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Itens_NA",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Filtrar Itens NA",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Itens NA (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Itens_NAO\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@outputs('Compor_Lista_Respostas_20')\",\"where\":\"@or(equals(toUpper(coalesce(item(), '')), 'NA'), equals(toUpper(coalesce(item(), '')), 'N/A'))\"}}"
+    },
+    {
+      "node_id": "Compor_Placar_Deterministico",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Compor Placar Deterministico",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Placar Deterministico (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Itens_NA\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"CriticidadeGeral\":\"@if(greater(max(length(body('Filtrar_Itens_NAO')), length(coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]')))), 0), if(contains(body('Selecionar_Severidades_Desvios'), 'critica'), 'Critica', if(contains(body('Selecionar_Severidades_Desvios'), 'alta'), 'Alta', if(contains(body('Selecionar_Severidades_Desvios'), 'media'), 'Media', 'Critica'))), 'Nenhuma')\",\"StatusConformidade\":\"@if(greater(max(length(body('Filtrar_Itens_NAO')), length(coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]')))), 0), 'Nao Conforme', 'Conforme')\",\"TotalNA\":\"@length(body('Filtrar_Itens_NA'))\",\"TotalNao\":\"@max(length(body('Filtrar_Itens_NAO')), length(coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]'))))\",\"TotalSim\":\"@length(body('Filtrar_Itens_SIM'))\"}}"
+    },
+    {
+      "node_id": "Notificar_Falha_Leitura_PDF_Teams",
+      "parent_scope_id": "Verificar_Extracao_Valida_IA",
+      "node_kind": "action",
+      "title": "Notificar Falha Leitura PDF Teams",
+      "connector_id": "shared_teams",
+      "operation_id": "PostMessageToConversation",
+      "summary": "[ACTION] Notificar Falha Leitura PDF Teams (shared_teams::PostMessageToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@if(outputs('Compor_Config_Fluxo')?['ModoPiloto'], outputs('Compor_Config_Fluxo')?['EmailPiloto'], coalesce(triggerOutputs()?['body/Author/Email'], 'notificacoes@empresa.com.br'))\",\"body/messageBody\":\"<div></div>⚠️ <b>Alerta de Contingência — Leitura Automática de PDF (Template Padrão - operacional)</b><br><br>O arquivo <b>@{triggerOutputs()?['body/{FilenameWithExtension}']}</b> enviado por <b>@{triggerOutputs()?['body/Author/DisplayName']}</b> não pôde ser estruturado automaticamente pelo OCR/Agente IA nesta tentativa.<br><br>🛡️ <b>Proteção de Dados Ativa:</b> O arquivo original <b>foi preservado</b> na pasta de entrada (<code>/corp_Entrada_Documentos/Auditoria_PT</code>) e nenhum registro falso foi gravado na lista oficial. Verifique se o PDF está legível.\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"operationId\":\"PostMessageToConversation\",\"connectionName\":\"shared_teams\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Linhas_Pag1",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Selecionar Linhas Pag1",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[AGENT_NODE] Selecionar Linhas Pag1 (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_Texto_PDF_AI_Builder\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@coalesce(first(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/results'])?['lines'], json('[]'))\",\"select\":\"@concat('[Y=', substring(string(item()?['boundingBox']?['top']), 0, if(greaterOrEquals(length(string(item()?['boundingBox']?['top'])), 5), 5, length(string(item()?['boundingBox']?['top'])))), ' | X=', substring(string(item()?['boundingBox']?['left']), 0, if(greaterOrEquals(length(string(item()?['boundingBox']?['left'])), 5), 5, length(string(item()?['boundingBox']?['left'])))), if(or(equals(trim(item()?['text']), 'X'), equals(trim(item()?['text']), 'x')), if(and(greaterOrEquals(float(item()?['boundingBox']?['left']), 0.65), less(float(item()?['boundingBox']?['left']), 0.745)), ' -> MARCACAO_COLUNA=SIM', if(and(greaterOrEquals(float(item()?['boundingBox']?['left']), 0.745), less(float(item()?['boundingBox']?['left']), 0.832)), ' -> MARCACAO_COLUNA=NAO', if(greaterOrEquals(float(item()?['boundingBox']?['left']), 0.832), ' -> MARCACAO_COLUNA=NA', ''))), ''), '] ', item()?['text'])\"}}"
+    },
+    {
+      "node_id": "Selecionar_Linhas_Pag2",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "agent_node",
+      "title": "Selecionar Linhas Pag2",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[AGENT_NODE] Selecionar Linhas Pag2 (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Linhas_Pag1\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@if(greater(length(coalesce(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/results'], json('[]'))), 1), coalesce(outputs('Extrair_Texto_PDF_AI_Builder')?['body/responsev2/predictionOutput/results']?[1]?['lines'], json('[]')), json('[]'))\",\"select\":\"@concat('[Y=', substring(string(item()?['boundingBox']?['top']), 0, if(greaterOrEquals(length(string(item()?['boundingBox']?['top'])), 5), 5, length(string(item()?['boundingBox']?['top'])))), ' | X=', substring(string(item()?['boundingBox']?['left']), 0, if(greaterOrEquals(length(string(item()?['boundingBox']?['left'])), 5), 5, length(string(item()?['boundingBox']?['left'])))), if(or(equals(trim(item()?['text']), 'X'), equals(trim(item()?['text']), 'x')), if(and(greaterOrEquals(float(item()?['boundingBox']?['left']), 0.65), less(float(item()?['boundingBox']?['left']), 0.745)), ' -> MARCACAO_COLUNA=SIM', if(and(greaterOrEquals(float(item()?['boundingBox']?['left']), 0.745), less(float(item()?['boundingBox']?['left']), 0.832)), ' -> MARCACAO_COLUNA=NAO', if(greaterOrEquals(float(item()?['boundingBox']?['left']), 0.832), ' -> MARCACAO_COLUNA=NA', ''))), ''), '] ', item()?['text'])\"}}"
+    },
+    {
+      "node_id": "Obter_propriedades_atuais",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "action",
+      "title": "Obter propriedades atuais",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileItem",
+      "summary": "[ACTION] Obter propriedades atuais (shared_sharepointonline::GetFileItem) | Table/List: f01d1795-93bc-491c-b352-3e69283fc89e",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"f01d1795-93bc-491c-b352-3e69283fc89e\",\"id\":\"@triggerOutputs()?['body/ID']\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetFileItem\"}}}"
+    },
+    {
+      "node_id": "Compor_Dados_Normalizados_Anexo_U",
+      "parent_scope_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "node_kind": "action",
+      "title": "Compor Dados Normalizados Template Padrão",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Dados Normalizados Template Padrão (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Parse_JSON_Anexo_U\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"area_setor\":\"@coalesce(body('Parse_JSON_Anexo_U')?['area_setor'], 'operacional')\",\"auditor_email\":\"@toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['auditor_email'], body('Parse_JSON_Anexo_U')?['metadados']?['email_autor'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['email_auditor'], triggerOutputs()?['body/Author/Email'], 'notificacoes@empresa.com.br'))))\",\"auditor_nome\":\"@coalesce(body('Parse_JSON_Anexo_U')?['auditor_nome'], body('Parse_JSON_Anexo_U')?['metadados']?['auditor'], body('Parse_JSON_Anexo_U')?['metadados']?['autor_upload'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['auditor_1'], triggerOutputs()?['body/Author/DisplayName'])\",\"data_auditoria\":\"@coalesce(body('Parse_JSON_Anexo_U')?['data_auditoria'], body('Parse_JSON_Anexo_U')?['metadados']?['data_analise'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['data_assinatura'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['data_analise'], formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd'))\",\"emitente_email\":\"@toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['emitente_email'], ''))))\",\"emitente_nome\":\"@if(empty(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['emitente_nome'], '')))), 'Nao Informado', trim(string(body('Parse_JSON_Anexo_U')?['emitente_nome'])))\",\"empresa_executante\":\"@coalesce(body('Parse_JSON_Anexo_U')?['empresa_executante'], 'Empresa Corporativa')\",\"numero_pt\":\"@if(empty(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['id_documento'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['id_documento'], '')))), 'PT-AUDITADA', toUpper(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['id_documento'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['id_documento'], '')))))\",\"papel_auditor\":\"@coalesce(body('Parse_JSON_Anexo_U')?['papel_auditor'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['cargo_auditor'], 'Tecnico de Seguranca / Auditor de PT')\",\"requisitante_presente\":\"@if(or(equals(toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['requisitante_presente'], body('Parse_JSON_Anexo_U')?['metadados']?['requisitante_presente'], '')))), 'false'), equals(toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['requisitante_presente'], body('Parse_JSON_Anexo_U')?['metadados']?['requisitante_presente'], '')))), 'nao'), equals(toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['requisitante_presente'], body('Parse_JSON_Anexo_U')?['metadados']?['requisitante_presente'], '')))), 'não')), 'Nao', if(or(equals(toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['requisitante_presente'], body('Parse_JSON_Anexo_U')?['metadados']?['requisitante_presente'], '')))), 'true'), equals(toLower(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['requisitante_presente'], body('Parse_JSON_Anexo_U')?['metadados']?['requisitante_presente'], '')))), 'sim')), 'Sim', coalesce(body('Parse_JSON_Anexo_U')?['requisitante_nome'], 'Nao Informado')))\",\"resumo_executivo_ia\":\"@if(empty(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['resumo_executivo_ia'], '')))), concat('Auditoria de PT ', if(empty(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['id_documento'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['id_documento'], '')))), 'PT-AUDITADA', trim(string(coalesce(body('Parse_JSON_Anexo_U')?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados']?['id_documento'], body('Parse_JSON_Anexo_U')?['metadados']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_pt'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['numero_formulario'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['id_documento'], '')))), ' processada para ', coalesce(body('Parse_JSON_Anexo_U')?['auditor_nome'], body('Parse_JSON_Anexo_U')?['metadados']?['auditor'], body('Parse_JSON_Anexo_U')?['metadados']?['autor_upload'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['auditor_1'], triggerOutputs()?['body/Author/DisplayName']), '. Desvios identificados: ', string(length(coalesce(body('Parse_JSON_Anexo_U')?['desvios_identificados'], json('[]')))), if(empty(trim(string(coalesce(body('Parse_JSON_Anexo_U')?['metadados']?['desvios_campo_livre'], '')))), '.', concat('. Observacao de campo: ', trim(string(body('Parse_JSON_Anexo_U')?['metadados']?['desvios_campo_livre']))))), trim(string(body('Parse_JSON_Anexo_U')?['resumo_executivo_ia'])))\",\"unidade\":\"@coalesce(body('Parse_JSON_Anexo_U')?['unidade'], body('Parse_JSON_Anexo_U')?['metadados_auditoria']?['unidade'], 'operacional')\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Quando_um_arquivo_e_criado_somente_propriedades_to_Compor_Config_Fluxo",
+      "source_node_id": "Quando_um_arquivo_e_criado_somente_propriedades",
+      "target_node_id": "Compor_Config_Fluxo",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Config_Fluxo_to_Filtrar_PDF_Pasta_Auditoria_PT",
+      "source_node_id": "Compor_Config_Fluxo",
+      "target_node_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Obter_propriedades_atuais_to_Obter_Conteudo_PDF",
+      "source_node_id": "Obter_propriedades_atuais",
+      "target_node_id": "Obter_Conteudo_PDF",
+      "run_after_status": "Succeeded,Failed",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Obter_Conteudo_PDF_to_Extrair_Texto_PDF_AI_Builder",
+      "source_node_id": "Obter_Conteudo_PDF",
+      "target_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Selecionar_Linhas_Pag2_to_Compor_Texto_Extraido_PDF",
+      "source_node_id": "Selecionar_Linhas_Pag2",
+      "target_node_id": "Compor_Texto_Extraido_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Compor_Texto_Extraido_PDF_to_Analisar_Anexo_U_Agente_PT",
+      "source_node_id": "Compor_Texto_Extraido_PDF",
+      "target_node_id": "Analisar_Anexo_U_Agente_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Analisar_Anexo_U_Agente_PT_to_Limpar_JSON_Agente",
+      "source_node_id": "Analisar_Anexo_U_Agente_PT",
+      "target_node_id": "Limpar_JSON_Agente",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Limpar_JSON_Agente_to_Parse_JSON_Anexo_U",
+      "source_node_id": "Limpar_JSON_Agente",
+      "target_node_id": "Parse_JSON_Anexo_U",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Compor_Dados_Normalizados_Anexo_U_to_Sanitizar_Resumo_IA_PDF",
+      "source_node_id": "Compor_Dados_Normalizados_Anexo_U",
+      "target_node_id": "Sanitizar_Resumo_IA_PDF",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Sanitizar_Resumo_IA_PDF_to_Verificar_Extracao_Valida_IA",
+      "source_node_id": "Sanitizar_Resumo_IA_PDF",
+      "target_node_id": "Verificar_Extracao_Valida_IA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Verificar_Extracao_Valida_IA_to_Copiar_PDF_Processado",
+      "source_node_id": "Verificar_Extracao_Valida_IA",
+      "target_node_id": "Copiar_PDF_Processado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Copiar_PDF_Processado_to_Compor_Link_PDF_Seguro",
+      "source_node_id": "Copiar_PDF_Processado",
+      "target_node_id": "Compor_Link_PDF_Seguro",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_13_Compor_Payload_Auditoria_PT_to_Registrar_Auditoria_PT_SharePoint",
+      "source_node_id": "Compor_Payload_Auditoria_PT",
+      "target_node_id": "Registrar_Auditoria_PT_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_Registrar_Auditoria_PT_SharePoint_to_Aplicar_a_cada_Desvio_Anexo_U",
+      "source_node_id": "Registrar_Auditoria_PT_SharePoint",
+      "target_node_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_Aplicar_a_cada_Desvio_Anexo_U_to_Compor_Payload_Plano_Acao_PT",
+      "source_node_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "target_node_id": "Compor_Payload_Plano_Acao_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_16_Compor_Payload_Plano_Acao_PT_to_Criar_Compliance_Matrix",
+      "source_node_id": "Compor_Payload_Plano_Acao_PT",
+      "target_node_id": "Criar_Compliance_Matrix",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_17_Criar_Plano_Acao_corp_to_Compor_Payload_Desvio_PT",
+      "source_node_id": "Criar_Compliance_Matrix",
+      "target_node_id": "Compor_Payload_Desvio_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_18_Compor_Payload_Desvio_PT_to_Registrar_Desvio_Auditoria_PT",
+      "source_node_id": "Compor_Payload_Desvio_PT",
+      "target_node_id": "Registrar_Desvio_Auditoria_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_19_Registrar_Desvio_Auditoria_PT_to_Criar_Tarefa_Plano_Acao_Planner",
+      "source_node_id": "Registrar_Desvio_Auditoria_PT",
+      "target_node_id": "Criar_Tarefa_Plano_Acao_Planner",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_20_Criar_Tarefa_Plano_Acao_Planner_to_Atualizar_Detalhes_Tarefa_Planner",
+      "source_node_id": "Criar_Tarefa_Plano_Acao_Planner",
+      "target_node_id": "Atualizar_Detalhes_Tarefa_Planner",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_21_Aplicar_a_cada_Desvio_Anexo_U_to_Excluir_PDF_Pasta_Entrada",
+      "source_node_id": "Aplicar_a_cada_Desvio_Anexo_U",
+      "target_node_id": "Excluir_PDF_Pasta_Entrada",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_22_Excluir_PDF_Pasta_Entrada_to_Notificar_Resultado_Auditoria_Teams",
+      "source_node_id": "Excluir_PDF_Pasta_Entrada",
+      "target_node_id": "Notificar_Resultado_Auditoria_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_23_Notificar_Resultado_Auditoria_Teams_to_Cond_Notificar_Copia_SST",
+      "source_node_id": "Notificar_Resultado_Auditoria_Teams",
+      "target_node_id": "Cond_Notificar_Copia_SST",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_24_Cond_Notificar_Copia_corp_to_Enviar_Copia_Monitoramento_SST_Teams",
+      "source_node_id": "Cond_Notificar_Copia_SST",
+      "target_node_id": "Enviar_Copia_Monitoramento_corp_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_25_Compor_Listas_Resumo_Legado_to_Compor_Checklist_20_Itens",
+      "source_node_id": "Compor_Listas_Resumo_Legado",
+      "target_node_id": "Compor_Checklist_20_Itens",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_26_Compor_Data_Auditoria_ISO_to_Compor_Payload_Auditoria_PT",
+      "source_node_id": "Compor_Data_Auditoria_ISO",
+      "target_node_id": "Compor_Payload_Auditoria_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_27_Compor_Placar_Deterministico_to_Compor_Data_Auditoria_ISO",
+      "source_node_id": "Compor_Placar_Deterministico",
+      "target_node_id": "Compor_Data_Auditoria_ISO",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_28_Compor_Link_PDF_Seguro_to_Selecionar_Codigos_Desvios",
+      "source_node_id": "Compor_Link_PDF_Seguro",
+      "target_node_id": "Selecionar_Codigos_Desvios",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_29_Selecionar_Codigos_Desvios_to_Selecionar_Severidades_Desvios",
+      "source_node_id": "Selecionar_Codigos_Desvios",
+      "target_node_id": "Selecionar_Severidades_Desvios",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_30_Selecionar_Severidades_Desvios_to_Compor_Listas_Resumo_Legado",
+      "source_node_id": "Selecionar_Severidades_Desvios",
+      "target_node_id": "Compor_Listas_Resumo_Legado",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_31_Compor_Checklist_20_Itens_to_Compor_Lista_Respostas_20",
+      "source_node_id": "Compor_Checklist_20_Itens",
+      "target_node_id": "Compor_Lista_Respostas_20",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_32_Compor_Lista_Respostas_20_to_Filtrar_Itens_SIM",
+      "source_node_id": "Compor_Lista_Respostas_20",
+      "target_node_id": "Filtrar_Itens_SIM",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_33_Filtrar_Itens_SIM_to_Filtrar_Itens_NAO",
+      "source_node_id": "Filtrar_Itens_SIM",
+      "target_node_id": "Filtrar_Itens_NAO",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_34_Filtrar_Itens_NAO_to_Filtrar_Itens_NA",
+      "source_node_id": "Filtrar_Itens_NAO",
+      "target_node_id": "Filtrar_Itens_NA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_35_Filtrar_Itens_NA_to_Compor_Placar_Deterministico",
+      "source_node_id": "Filtrar_Itens_NA",
+      "target_node_id": "Compor_Placar_Deterministico",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_36_Verificar_Extracao_Valida_IA_to_Notificar_Falha_Leitura_PDF_Teams",
+      "source_node_id": "Verificar_Extracao_Valida_IA",
+      "target_node_id": "Notificar_Falha_Leitura_PDF_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_37_Extrair_Texto_PDF_AI_Builder_to_Selecionar_Linhas_Pag1",
+      "source_node_id": "Extrair_Texto_PDF_AI_Builder",
+      "target_node_id": "Selecionar_Linhas_Pag1",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_38_Selecionar_Linhas_Pag1_to_Selecionar_Linhas_Pag2",
+      "source_node_id": "Selecionar_Linhas_Pag1",
+      "target_node_id": "Selecionar_Linhas_Pag2",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_39_Filtrar_PDF_Pasta_Auditoria_PT_to_Obter_propriedades_atuais",
+      "source_node_id": "Filtrar_PDF_Pasta_Auditoria_PT",
+      "target_node_id": "Obter_propriedades_atuais",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_40_Parse_JSON_Anexo_U_to_Compor_Dados_Normalizados_Anexo_U",
+      "source_node_id": "Parse_JSON_Anexo_U",
+      "target_node_id": "Compor_Dados_Normalizados_Anexo_U",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}

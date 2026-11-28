@@ -1,0 +1,542 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000031",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-31-weekly-dashboard-and-followup-alerts",
+  "display_name": "Cobrança Automática e Atualização de Painel Semanal",
+  "state": "Started",
+  "category": "avisos",
+  "complexity_tier": "large",
+  "node_count": 30,
+  "edge_count": 31,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_office365",
+    "shared_sharepointonline",
+    "shared_teams"
+  ],
+  "last_modified_time": "2026-11-23T09:41:18Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-31-weekly-dashboard-and-followup-alerts.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Aplicar_a_cada_Auditor[\"Aplicar a cada Auditor (loop)\"]\n  N_Compor_Status_Auditor[\"Compor Status Auditor (action)\"]\n  N_Cond_Possui_Pendencia_Meta{\"Cond Possui Pendencia Meta (condition)\"}\n  N_Postar_Card_Concierge_Auditor[\"Postar Card Concierge Auditor (action)\"]\n  N_Interpretar_Resposta_Card[\"Interpretar Resposta Card (action)\"]\n  N_Criar_Auditoria_Mestre[[\"Criar Auditoria Mestre (agent_node)\"]]\n  N_Criar_Equipe_Auditora[\"Criar Equipe Auditora (action)\"]\n  N_Cond_Registrar_Desvio{\"Cond Registrar Desvio (condition)\"}\n  N_Criar_Desvio_Comportamental[\"Criar Desvio Comportamental (action)\"]\n  N_Cond_Registrar_Reconhecimento{\"Cond Registrar Reconhecimento (condition)\"}\n  N_Criar_Informacoes_Adicionais[\"Criar Informacoes Adicionais (action)\"]\n  N_Notificar_Confirmacao_Registro[\"Notificar Confirmacao Registro (action)\"]\n  N_Registrar_Desfecho_Auditor[\"Registrar Desfecho Auditor (action)\"]\n  N_Registrar_Desvio_Omissao_SharePoint[\"Registrar Desvio Omissao SharePoint (action)\"]\n  N_Filtrar_Auditorias_Do_Auditor_No_Mes[\"Filtrar Auditorias Do Auditor No Mes (action)\"]\n  N_Compactar_Desvios_Recentes[\"Compactar Desvios Recentes (action)\"]\n  N_Compactar_Particomitecoes_unidade_central[\"Compactar Particomitecoes operacional (action)\"]\n  N_Compor_Config_Equipes[\"Compor Config Equipes (action)\"]\n  N_Compor_Datas_Referencia[\"Compor Datas Referencia (action)\"]\n  N_Filtrar_Particomitecoes_unidade_central[\"Filtrar Particomitecoes operacional (action)\"]\n  N_Filtrar_Particomitecoes_Mes_Atual[\"Filtrar Particomitecoes Mes Atual (action)\"]\n  N_IA_Gerar_Foco_Semanal_Auditor[[\"IA Gerar Foco Semanal Auditor (agent_node)\"]]\n  N_IA_Gerar_Painel_Executivo_Lideranca[[\"IA Gerar Painel Executivo Lideranca (agent_node)\"]]\n  N_Obter_Desvios_Recentes[\"Obter Desvios Recentes (action)\"]\n  N_Obter_Equipe_Auditora_Recentes[\"Obter Equipe Auditora Recentes (action)\"]\n  N_Sanitizar_Foco_IA[[\"Sanitizar Foco IA (agent_node)\"]]\n  N_Sanitizar_Painel_Executivo_Teams[\"Sanitizar Painel Executivo Teams (action)\"]\n  N_Compor_Email_Painel_Executivo_Enterprise[\"Compor Email Painel Executivo Enterprise (action)\"]\n  N_Enviar_Email_Painel_Executivo_Enterprise[\"Enviar Email Painel Executivo Enterprise (action)\"]\n  N_Sanitizar_Foco_IA --> N_Aplicar_a_cada_Auditor\n  N_Filtrar_Auditorias_Do_Auditor_No_Mes -->|\"loop_body\"| N_Compor_Status_Auditor\n  N_Compor_Status_Auditor -->|\"loop_body\"| N_Cond_Possui_Pendencia_Meta\n  N_Cond_Possui_Pendencia_Meta -->|\"true\"| N_Postar_Card_Concierge_Auditor\n  N_Postar_Card_Concierge_Auditor -->|\"true\"| N_Interpretar_Resposta_Card\n  N_Interpretar_Resposta_Card -->|\"true\"| N_Criar_Auditoria_Mestre\n  N_Criar_Auditoria_Mestre -->|\"true\"| N_Criar_Equipe_Auditora\n  N_Criar_Equipe_Auditora -->|\"true\"| N_Cond_Registrar_Desvio\n  N_Cond_Registrar_Desvio -->|\"true\"| N_Criar_Desvio_Comportamental\n  N_Cond_Registrar_Desvio -->|\"true\"| N_Cond_Registrar_Reconhecimento\n  N_Cond_Registrar_Reconhecimento -->|\"true\"| N_Criar_Informacoes_Adicionais\n  N_Cond_Registrar_Reconhecimento -->|\"true\"| N_Notificar_Confirmacao_Registro\n  N_Notificar_Confirmacao_Registro -->|\"true\"| N_Registrar_Desfecho_Auditor\n  N_Registrar_Desvio_Omissao_SharePoint -->|\"true\"| N_Registrar_Desfecho_Auditor\n  N_Postar_Card_Concierge_Auditor -->|\"true\"| N_Registrar_Desvio_Omissao_SharePoint\n  N_Aplicar_a_cada_Auditor -->|\"loop_body\"| N_Filtrar_Auditorias_Do_Auditor_No_Mes\n  N_Obter_Desvios_Recentes --> N_Compactar_Desvios_Recentes\n  N_Filtrar_Particomitecoes_unidade_central --> N_Compactar_Particomitecoes_unidade_central\n  N_Recurrence --> N_Compor_Config_Equipes\n  N_Compor_Config_Equipes --> N_Compor_Datas_Referencia\n  N_Obter_Equipe_Auditora_Recentes --> N_Filtrar_Particomitecoes_unidade_central\n  N_Compactar_Particomitecoes_unidade_central --> N_Filtrar_Particomitecoes_Mes_Atual\n  N_Compactar_Desvios_Recentes --> N_IA_Gerar_Foco_Semanal_Auditor\n  N_Filtrar_Particomitecoes_Mes_Atual --> N_IA_Gerar_Foco_Semanal_Auditor\n  N_Sanitizar_Foco_IA --> N_IA_Gerar_Painel_Executivo_Lideranca\n  N_Compor_Datas_Referencia --> N_Obter_Desvios_Recentes\n  N_Compor_Datas_Referencia --> N_Obter_Equipe_Auditora_Recentes\n  N_IA_Gerar_Foco_Semanal_Auditor -->|\"Succeeded,Failed,TimedOut\"| N_Sanitizar_Foco_IA\n  N_IA_Gerar_Painel_Executivo_Lideranca -->|\"Succeeded,Failed,TimedOut\"| N_Sanitizar_Painel_Executivo_Teams\n  N_Sanitizar_Painel_Executivo_Teams --> N_Compor_Email_Painel_Executivo_Enterprise\n  N_Compor_Email_Painel_Executivo_Enterprise --> N_Enviar_Email_Painel_Executivo_Enterprise",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Week",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Week\",\"interval\":1,\"schedule\":{\"hours\":[9],\"minutes\":[30],\"weekDays\":[\"Wednesday\"]},\"startTime\":\"2026-10-17T09:30:00\",\"timeZone\":\"E. South America Standard Time\"},\"metadata\":{},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Auditor",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Aplicar a cada Auditor",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Auditor (builtin_foreach::Foreach) | Iterates over: @outputs('Compor_Config_Equipes')?['Auditores']",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('Compor_Config_Equipes')?['Auditores']\",\"actions\":{\"_nested_action_keys\":[\"Compor_Status_Auditor\",\"Cond_Possui_Pendencia_Meta\",\"Filtrar_Auditorias_Do_Auditor_No_Mes\"]},\"runAfter\":{\"Sanitizar_Foco_IA\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":20}}}"
+    },
+    {
+      "node_id": "Compor_Status_Auditor",
+      "parent_scope_id": "Aplicar_a_cada_Auditor",
+      "node_kind": "action",
+      "title": "Compor Status Auditor",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Status Auditor (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Auditorias_Do_Auditor_No_Mes\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"DestinatarioEnvio\":\"@if(equals(outputs('Compor_Config_Equipes')?['ModoPiloto'], true), outputs('Compor_Config_Equipes')?['EmailPiloto'], items('Aplicar_a_cada_Auditor')?['Email'])\",\"EmailOriginal\":\"@items('Aplicar_a_cada_Auditor')?['Email']\",\"MetaMensal\":\"@items('Aplicar_a_cada_Auditor')?['MetaMensal']\",\"Nome\":\"@items('Aplicar_a_cada_Auditor')?['Nome']\",\"PrefixoPiloto\":\"@if(equals(outputs('Compor_Config_Equipes')?['ModoPiloto'], true), concat('🧪 [MODO PILOTO - Simulação p/ ', items('Aplicar_a_cada_Auditor')?['Nome'], ']'), '🛡️ Concierge Compliance — Auditoria Comportamental (Base operacional)')\",\"RealizadasMes\":\"@length(body('Filtrar_Auditorias_Do_Auditor_No_Mes'))\",\"SaldoPendente\":\"@if(greater(sub(items('Aplicar_a_cada_Auditor')?['MetaMensal'], length(body('Filtrar_Auditorias_Do_Auditor_No_Mes'))), 0), sub(items('Aplicar_a_cada_Auditor')?['MetaMensal'], length(body('Filtrar_Auditorias_Do_Auditor_No_Mes'))), 0)\"}}"
+    },
+    {
+      "node_id": "Cond_Possui_Pendencia_Meta",
+      "parent_scope_id": "Aplicar_a_cada_Auditor",
+      "node_kind": "condition",
+      "title": "Cond Possui Pendencia Meta",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Possui Pendencia Meta (builtin_if::If) | Condition: {\"and\":[{\"greater\":[\"@outputs('Compor_Status_Auditor')?['SaldoPendente']\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Postar_Card_Concierge_Auditor\",\"Interpretar_Resposta_Card\",\"Criar_Auditoria_Mestre\",\"Criar_Equipe_Auditora\",\"Cond_Registrar_Desvio\",\"Cond_Registrar_Reconhecimento\",\"Notificar_Confirmacao_Registro\",\"Registrar_Desfecho_Auditor\",\"Registrar_Desvio_Omissao_SharePoint\"]},\"runAfter\":{\"Compor_Status_Auditor\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"greater\":[\"@outputs('Compor_Status_Auditor')?['SaldoPendente']\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Postar_Card_Concierge_Auditor",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "action",
+      "title": "Postar Card Concierge Auditor",
+      "connector_id": "shared_teams",
+      "operation_id": "PostCardAndWaitForResponse",
+      "summary": "[ACTION] Postar Card Concierge Auditor (shared_teams::PostCardAndWaitForResponse)",
+      "wdl_fragment_json": "{\"limit\":{\"timeout\":\"P6D\"},\"type\":\"OpenApiConnectionWebhook\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostCardAndWaitForResponse\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/body/recipient/to\":\"@{outputs('Compor_Status_Auditor')?['DestinatarioEnvio']}\",\"body/body/messageBody\":\"{\\\"type\\\": \\\"AdaptiveCard\\\", \\\"version\\\": \\\"1.4\\\", \\\"body\\\": [{\\\"type\\\": \\\"Container\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Compor_Status_Auditor')?['PrefixoPiloto']}\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"size\\\": \\\"Medium\\\", \\\"color\\\": \\\"Accent\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Ol\\\\u00e1, **@{outputs('Compor_Status_Auditor')?['Nome']}**! Confira seu status semanal de Auditoria Comportamental na **Base operacional**:\\\", \\\"wrap\\\": true}]}, {\\\"type\\\": \\\"FactSet\\\", \\\"facts\\\": [{\\\"title\\\": \\\"Per\\\\u00edodo:\\\", \\\"value\\\": \\\"@{outputs('Compor_Datas_Referencia')?['MesAnoAtual']}\\\"}, {\\\"title\\\": \\\"Meta Mensal:\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Status_Auditor')?['MetaMensal'])} auditorias\\\"}, {\\\"title\\\": \\\"Realizadas no M\\\\u00eas:\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Status_Auditor')?['RealizadasMes'])} conclu\\\\u00edda(s)\\\"}, {\\\"title\\\": \\\"Saldo Pendente:\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Status_Auditor')?['SaldoPendente'])} auditoria(s)\\\"}, {\\\"title\\\": \\\"Prazo Restante:\\\", \\\"value\\\": \\\"@{string(outputs('Compor_Datas_Referencia')?['DiasRestantesMes'])} dias para o fechamento do m\\\\u00eas\\\"}]}, {\\\"type\\\": \\\"Container\\\", \\\"style\\\": \\\"emphasis\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83c\\\\udfaf **Foco de Risco da Semana (Agente IA Compliance):**\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"@{outputs('Sanitizar_Foco_IA')}\\\", \\\"wrap\\\": true, \\\"isSubtle\\\": true}]}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.ShowCard\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udcdd Registrar Nova Auditoria\\\", \\\"card\\\": {\\\"type\\\": \\\"AdaptiveCard\\\", \\\"body\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83d\\\\udccb **Nova Auditoria Comportamental \\\\u2014 Base operacional**\\\", \\\"size\\\": \\\"Medium\\\", \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"Preencha os dados da auditoria realizada. Os registros ser\\\\u00e3o gravados automaticamente nas listas oficiais do SharePoint.\\\", \\\"isSubtle\\\": true, \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Tipo de Auditoria:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"tipoAuditoria\\\", \\\"value\\\": \\\"Programada\\\", \\\"style\\\": \\\"expanded\\\", \\\"choices\\\": [{\\\"title\\\": \\\"Programada\\\", \\\"value\\\": \\\"Programada\\\"}, {\\\"title\\\": \\\"De oportunidade\\\", \\\"value\\\": \\\"De oportunidade\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Local da Base operacional:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"localId\\\", \\\"value\\\": \\\"2348\\\", \\\"style\\\": \\\"compact\\\", \\\"choices\\\": [{\\\"title\\\": \\\"PLECTs\\\", \\\"value\\\": \\\"2348\\\"}, {\\\"title\\\": \\\"Parque de Tancagens\\\", \\\"value\\\": \\\"2346\\\"}, {\\\"title\\\": \\\"Descargas de Claros\\\", \\\"value\\\": \\\"2344\\\"}, {\\\"title\\\": \\\"P\\\\u00e1tio de Bombas\\\", \\\"value\\\": \\\"2349\\\"}, {\\\"title\\\": \\\"CCO\\\", \\\"value\\\": \\\"2351\\\"}, {\\\"title\\\": \\\"Oficina de Manuten\\\\u00e7\\\\u00e3o\\\", \\\"value\\\": \\\"2345\\\"}, {\\\"title\\\": \\\"Sala de Manuten\\\\u00e7\\\\u00e3o\\\", \\\"value\\\": \\\"2352\\\"}, {\\\"title\\\": \\\"Sala de Motoristas\\\", \\\"value\\\": \\\"2353\\\"}, {\\\"title\\\": \\\"Portaria\\\", \\\"value\\\": \\\"2347\\\"}, {\\\"title\\\": \\\"Cabine Prim\\\\u00e1ria\\\", \\\"value\\\": \\\"2343\\\"}, {\\\"title\\\": \\\"Refeit\\\\u00f3rio\\\", \\\"value\\\": \\\"2350\\\"}, {\\\"title\\\": \\\"Campinho\\\", \\\"value\\\": \\\"2354\\\"}, {\\\"title\\\": \\\"Separador de \\\\u00c1gua e \\\\u00d3leo (SAO)\\\", \\\"value\\\": \\\"2355\\\"}, {\\\"title\\\": \\\"\\\\u00c1rea das Contratadas\\\", \\\"value\\\": \\\"2356\\\"}, {\\\"title\\\": \\\"\\\\u00c1rea de Res\\\\u00edduo\\\", \\\"value\\\": \\\"2357\\\"}, {\\\"title\\\": \\\"Central de Aditiva\\\\u00e7\\\\u00e3o\\\", \\\"value\\\": \\\"2985\\\"}, {\\\"title\\\": \\\"Laborat\\\\u00f3rio\\\", \\\"value\\\": \\\"2986\\\"}, {\\\"title\\\": \\\"Guarda de Amostras\\\", \\\"value\\\": \\\"2987\\\"}, {\\\"title\\\": \\\"\\\\u00c1rea da operacional\\\", \\\"value\\\": \\\"2988\\\"}, {\\\"title\\\": \\\"Pr\\\\u00e9dio ADM\\\", \\\"value\\\": \\\"2989\\\"}, {\\\"title\\\": \\\"\\\\u00c1rea do Gerador\\\", \\\"value\\\": \\\"2990\\\"}, {\\\"title\\\": \\\"Cisterna\\\", \\\"value\\\": \\\"2991\\\"}, {\\\"title\\\": \\\"RUA C\\\", \\\"value\\\": \\\"2341\\\"}, {\\\"title\\\": \\\"RUA D\\\", \\\"value\\\": \\\"3011\\\"}]}, {\\\"type\\\": \\\"ColumnSet\\\", \\\"columns\\\": [{\\\"type\\\": \\\"Column\\\", \\\"width\\\": \\\"stretch\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Data da Auditoria:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.Date\\\", \\\"id\\\": \\\"dataAuditoria\\\", \\\"value\\\": \\\"@{convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'yyyy-MM-dd')}\\\"}]}, {\\\"type\\\": \\\"Column\\\", \\\"width\\\": \\\"stretch\\\", \\\"items\\\": [{\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Hora In\\\\u00edcio / Fim:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.Time\\\", \\\"id\\\": \\\"horaInicial\\\", \\\"value\\\": \\\"09:00\\\"}, {\\\"type\\\": \\\"Input.Time\\\", \\\"id\\\": \\\"horaFinal\\\", \\\"value\\\": \\\"09:30\\\"}]}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Identificou Desvios Comportamentais?**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"possuiDesvios\\\", \\\"value\\\": \\\"Sem\\\", \\\"style\\\": \\\"expanded\\\", \\\"choices\\\": [{\\\"title\\\": \\\"\\\\ud83d\\\\udfe2 Sem Desvios (Tudo Conforme)\\\", \\\"value\\\": \\\"Sem\\\"}, {\\\"title\\\": \\\"\\\\u26a0\\\\ufe0f Com Desvios Comportamentais\\\", \\\"value\\\": \\\"Com\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"*(Preencha os campos abaixo apenas se selecionou 'Com Desvios'):*\\\", \\\"isSubtle\\\": true, \\\"wrap\\\": true}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Categoria do Desvio:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"categoriaId\\\", \\\"value\\\": \\\"1\\\", \\\"style\\\": \\\"compact\\\", \\\"choices\\\": [{\\\"title\\\": \\\"A - REA\\\\u00c7\\\\u00c3O DAS PESSOAS\\\", \\\"value\\\": \\\"1\\\"}, {\\\"title\\\": \\\"B - POSI\\\\u00c7\\\\u00c3O DAS PESSOAS\\\", \\\"value\\\": \\\"2\\\"}, {\\\"title\\\": \\\"C - EPI\\\", \\\"value\\\": \\\"3\\\"}, {\\\"title\\\": \\\"D - FERRAMENTAS E EQUIPAMENTOS\\\", \\\"value\\\": \\\"4\\\"}, {\\\"title\\\": \\\"E - PROCEDIMENTOS\\\", \\\"value\\\": \\\"5\\\"}, {\\\"title\\\": \\\"F - ORDEM, LIMPEZA E ARRUMA\\\\u00c7\\\\u00c3O\\\", \\\"value\\\": \\\"6\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Subcategoria do Desvio:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"subCategoriaId\\\", \\\"value\\\": \\\"3\\\", \\\"style\\\": \\\"compact\\\", \\\"choices\\\": [{\\\"title\\\": \\\"A.01 Mudando de posi\\\\u00e7\\\\u00e3o\\\", \\\"value\\\": \\\"3\\\"}, {\\\"title\\\": \\\"A.02 Parando o servi\\\\u00e7o\\\", \\\"value\\\": \\\"4\\\"}, {\\\"title\\\": \\\"A.03 Ajustando EPI\\\", \\\"value\\\": \\\"5\\\"}, {\\\"title\\\": \\\"A.04 Adequando o servi\\\\u00e7o\\\", \\\"value\\\": \\\"6\\\"}, {\\\"title\\\": \\\"B.01 Bater contra / ser atingido\\\", \\\"value\\\": \\\"1\\\"}, {\\\"title\\\": \\\"B.02 Ficar preso\\\", \\\"value\\\": \\\"2\\\"}, {\\\"title\\\": \\\"B.03 Risco de queda\\\", \\\"value\\\": \\\"7\\\"}, {\\\"title\\\": \\\"B.04 Risco de queimadura\\\", \\\"value\\\": \\\"8\\\"}, {\\\"title\\\": \\\"B.05 Risco de choque el\\\\u00e9trico\\\", \\\"value\\\": \\\"9\\\"}, {\\\"title\\\": \\\"B.06 Inalar contaminantes\\\", \\\"value\\\": \\\"10\\\"}, {\\\"title\\\": \\\"B.07 Absorver contaminantes\\\", \\\"value\\\": \\\"11\\\"}, {\\\"title\\\": \\\"B.08 Ingerir contaminantes\\\", \\\"value\\\": \\\"12\\\"}, {\\\"title\\\": \\\"B.09 Postura inadequada\\\", \\\"value\\\": \\\"13\\\"}, {\\\"title\\\": \\\"B.10 Esfor\\\\u00e7o inadequado\\\", \\\"value\\\": \\\"14\\\"}, {\\\"title\\\": \\\"C.1 Cabe\\\\u00e7a (Capacete)\\\", \\\"value\\\": \\\"16\\\"}, {\\\"title\\\": \\\"C.2 Sistema respirat\\\\u00f3rio (M\\\\u00e1scara)\\\", \\\"value\\\": \\\"17\\\"}, {\\\"title\\\": \\\"C.3 Olhos e rosto (\\\\u00d3culos)\\\", \\\"value\\\": \\\"18\\\"}, {\\\"title\\\": \\\"C.4 Ouvidos (Protetor auricular)\\\", \\\"value\\\": \\\"19\\\"}, {\\\"title\\\": \\\"C.5 M\\\\u00e3os e bra\\\\u00e7os (Luvas)\\\", \\\"value\\\": \\\"20\\\"}, {\\\"title\\\": \\\"C.6 Tronco\\\", \\\"value\\\": \\\"21\\\"}, {\\\"title\\\": \\\"C.7 P\\\\u00e9s e pernas (Botinas)\\\", \\\"value\\\": \\\"22\\\"}, {\\\"title\\\": \\\"D.1 Impr\\\\u00f3pria para o servi\\\\u00e7o\\\", \\\"value\\\": \\\"23\\\"}, {\\\"title\\\": \\\"D.2 Usados incorretamente\\\", \\\"value\\\": \\\"24\\\"}, {\\\"title\\\": \\\"D.3 Em condi\\\\u00e7\\\\u00f5es inseguras\\\", \\\"value\\\": \\\"25\\\"}, {\\\"title\\\": \\\"E.1 Procedimentos Inadequados\\\", \\\"value\\\": \\\"26\\\"}, {\\\"title\\\": \\\"E.2 N\\\\u00e3o existem procedimentos escritos\\\", \\\"value\\\": \\\"27\\\"}, {\\\"title\\\": \\\"E.3 Adequados e n\\\\u00e3o seguidos\\\", \\\"value\\\": \\\"28\\\"}, {\\\"title\\\": \\\"F.1 Local sujo\\\", \\\"value\\\": \\\"30\\\"}, {\\\"title\\\": \\\"F.2 Local desorganizado\\\", \\\"value\\\": \\\"31\\\"}, {\\\"title\\\": \\\"F.3 Local com vazamento / polui\\\\u00e7\\\\u00e3o\\\", \\\"value\\\": \\\"32\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Gravidade do Desvio:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"desvioCritico\\\", \\\"value\\\": \\\"N\\\\u00e3o\\\", \\\"style\\\": \\\"expanded\\\", \\\"choices\\\": [{\\\"title\\\": \\\"N\\\\u00e3o Cr\\\\u00edtico\\\", \\\"value\\\": \\\"N\\\\u00e3o\\\"}, {\\\"title\\\": \\\"\\\\u26a0\\\\ufe0f Potencialmente Cr\\\\u00edtico\\\", \\\"value\\\": \\\"Sim\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Empresa Envolvida:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.ChoiceSet\\\", \\\"id\\\": \\\"empresaId\\\", \\\"value\\\": \\\"35\\\", \\\"style\\\": \\\"compact\\\", \\\"choices\\\": [{\\\"title\\\": \\\"Empresa Corporativa\\\", \\\"value\\\": \\\"35\\\"}, {\\\"title\\\": \\\"V2T Solu\\\\u00e7\\\\u00f5es em Tecnologia Ltda\\\", \\\"value\\\": \\\"569\\\"}]}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**Descri\\\\u00e7\\\\u00e3o do Comportamento Observado:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"desvioDescricao\\\", \\\"isMultiline\\\": true, \\\"placeholder\\\": \\\"Descreva o comportamento ou condi\\\\u00e7\\\\u00e3o observada...\\\"}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"**A\\\\u00e7\\\\u00e3o / Recomenda\\\\u00e7\\\\u00e3o Acordada:**\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"acaoRecomendacao\\\", \\\"isMultiline\\\": true, \\\"placeholder\\\": \\\"Descreva a orienta\\\\u00e7\\\\u00e3o verbal e o alinhamento de conduta segura...\\\"}, {\\\"type\\\": \\\"TextBlock\\\", \\\"text\\\": \\\"\\\\ud83c\\\\udf1f **Informa\\\\u00e7\\\\u00f5es Adicionais / Reconhecimento Positivo (Opcional):**\\\", \\\"separator\\\": true, \\\"weight\\\": \\\"Bolder\\\", \\\"wrap\\\": true}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"observacaoReconhecimento\\\", \\\"isMultiline\\\": true, \\\"placeholder\\\": \\\"(Opcional) Destaque comportamentos seguros exemplares observados...\\\"}, {\\\"type\\\": \\\"Input.Text\\\", \\\"id\\\": \\\"funcionarioReconhecido\\\", \\\"placeholder\\\": \\\"(Opcional) Nome do colaborador reconhecido...\\\"}], \\\"actions\\\": [{\\\"type\\\": \\\"Action.Submit\\\", \\\"title\\\": \\\"\\\\u2705 Gravar Auditoria no SharePoint\\\"}]}}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udccb Ver Minhas Auditorias\\\", \\\"url\\\": \\\"@{outputs('Compor_Config_Equipes')?['LinkMinhasAuditorias']}\\\"}, {\\\"type\\\": \\\"Action.OpenUrl\\\", \\\"title\\\": \\\"\\\\ud83d\\\\udcac Justificar com Lideran\\\\u00e7a\\\", \\\"url\\\": \\\"@{outputs('Compor_Config_Equipes')?['LinkJustificarTeams']}\\\"}], \\\"$schema\\\": \\\"http://adaptivecards.io/schemas/adaptive-card.json\\\"}\",\"body/body/updateMessage\":\"✅ Sua auditoria comportamental foi submetida com sucesso! Gravando registros no SharePoint...\"}}}"
+    },
+    {
+      "node_id": "Interpretar_Resposta_Card",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "action",
+      "title": "Interpretar Resposta Card",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Interpretar Resposta Card (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Postar_Card_Concierge_Auditor\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"TipoAuditoria\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['tipoAuditoria'], 'Programada')\",\"LocalId\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['localId'], '2348')\",\"LocalNome\":\"@coalesce(outputs('Compor_Config_Equipes')?['MapaLocais']?[string(coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['localId'], '2348'))], 'PLECTs')\",\"DataAuditoria\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['dataAuditoria'], convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'yyyy-MM-dd'))\",\"HoraInicial\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['horaInicial'], '09:00')\",\"HoraFinal\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['horaFinal'], '09:30')\",\"PossuiDesvios\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['possuiDesvios'], 'Sem')\",\"CategoriaId\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['categoriaId'], '1')\",\"SubCategoriaId\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['subCategoriaId'], '3')\",\"DesvioCritico\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['desvioCritico'], 'Não')\",\"EmpresaId\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['empresaId'], '35')\",\"DesvioDescricao\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['desvioDescricao'], 'Desvio comportamental observado em campo')\",\"AcaoRecomendacao\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['acaoRecomendacao'], 'Orientação verbal realizada e alinhamento de conduta segura')\",\"ObservacaoReconhecimento\":\"@body('Postar_Card_Concierge_Auditor')?['data']?['observacaoReconhecimento']\",\"FuncionarioReconhecido\":\"@coalesce(body('Postar_Card_Concierge_Auditor')?['data']?['funcionarioReconhecido'], '')\"}}"
+    },
+    {
+      "node_id": "Criar_Auditoria_Mestre",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "agent_node",
+      "title": "Criar Auditoria Mestre",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[AGENT_NODE] Criar Auditoria Mestre (shared_sharepointonline::PostItem) | Table/List: e8af847f-ce2c-446f-868d-4eab7f458d8f",
+      "wdl_fragment_json": "{\"runAfter\":{\"Interpretar_Resposta_Card\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"e8af847f-ce2c-446f-868d-4eab7f458d8f\",\"item/Title\":\"Abrir\",\"item/Status\":\"Concluída\",\"item/tipoAuditoria/Value\":\"@outputs('Interpretar_Resposta_Card')?['TipoAuditoria']\",\"item/Data\":\"@outputs('Interpretar_Resposta_Card')?['DataAuditoria']\",\"item/Local/Id\":\"@int(outputs('Interpretar_Resposta_Card')?['LocalId'])\",\"item/Unidade/Id\":419,\"item/HoraInicial\":\"@concat(outputs('Interpretar_Resposta_Card')?['DataAuditoria'], 'T', outputs('Interpretar_Resposta_Card')?['HoraInicial'], ':00Z')\",\"item/HoraFinal\":\"@concat(outputs('Interpretar_Resposta_Card')?['DataAuditoria'], 'T', outputs('Interpretar_Resposta_Card')?['HoraFinal'], ':00Z')\",\"item/desvios/Value\":\"@outputs('Interpretar_Resposta_Card')?['PossuiDesvios']\",\"item/Auditor_x0020_de_x0020_Refer_x00\":\"@if(or(contains(outputs('Compor_Status_Auditor')?['EmailOriginal'], 'cristiancarlos'), contains(outputs('Compor_Status_Auditor')?['EmailOriginal'], 'lucianotadeu')), true, false)\",\"item/controleNotificacaoAuditoriaConc\":false}}}"
+    },
+    {
+      "node_id": "Criar_Equipe_Auditora",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "action",
+      "title": "Criar Equipe Auditora",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Equipe Auditora (shared_sharepointonline::PostItem) | Table/List: dfb03254-a47e-4c9c-b2c5-508a228c087a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Auditoria_Mestre\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"dfb03254-a47e-4c9c-b2c5-508a228c087a\",\"item/auditoria/Id\":\"@body('Criar_Auditoria_Mestre')?['ID']\",\"item/auditor/Claims\":\"@concat('i:0#.f|membership|', outputs('Compor_Status_Auditor')?['EmailOriginal'])\",\"item/Data_x0020_Auditoria\":\"@outputs('Interpretar_Resposta_Card')?['DataAuditoria']\",\"item/unidade\":\"Base operacional\",\"item/referencia\":\"@if(or(contains(outputs('Compor_Status_Auditor')?['EmailOriginal'], 'cristiancarlos'), contains(outputs('Compor_Status_Auditor')?['EmailOriginal'], 'lucianotadeu')), 'Sim', 'Não')\",\"item/MesAno\":\"@outputs('Compor_Datas_Referencia')?['MesAnoAtual']\"}}}"
+    },
+    {
+      "node_id": "Cond_Registrar_Desvio",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "condition",
+      "title": "Cond Registrar Desvio",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Registrar Desvio (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@outputs('Interpretar_Resposta_Card')?['PossuiDesvios']\",\"Com\"]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Desvio_Comportamental\"]},\"runAfter\":{\"Criar_Equipe_Auditora\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@outputs('Interpretar_Resposta_Card')?['PossuiDesvios']\",\"Com\"]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Desvio_Comportamental",
+      "parent_scope_id": "Cond_Registrar_Desvio",
+      "node_kind": "action",
+      "title": "Criar Desvio Comportamental",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Desvio Comportamental (shared_sharepointonline::PostItem) | Table/List: 235a459d-d142-4513-9f02-5bc8ed6283b5",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"235a459d-d142-4513-9f02-5bc8ed6283b5\",\"item/auditoria/Id\":\"@body('Criar_Auditoria_Mestre')?['ID']\",\"item/Unidade/Id\":419,\"item/categoria/Id\":\"@int(outputs('Interpretar_Resposta_Card')?['CategoriaId'])\",\"item/subCategoria/Id\":\"@int(outputs('Interpretar_Resposta_Card')?['SubCategoriaId'])\",\"item/desvioComportamental\":\"@outputs('Interpretar_Resposta_Card')?['DesvioDescricao']\",\"item/acao_x002d_Recomendacao\":\"@outputs('Interpretar_Resposta_Card')?['AcaoRecomendacao']\",\"item/qtde\":1,\"item/Empresa/Id\":\"@int(outputs('Interpretar_Resposta_Card')?['EmpresaId'])\",\"item/Status/Value\":\"Não Avaliado\",\"item/Pode_x0020_ser_x0020_cr_x00ed_ti/Value\":\"@outputs('Interpretar_Resposta_Card')?['DesvioCritico']\",\"item/Empresa_x0020_N_x00e3_o_x0020_Ca/Value\":\"Não\",\"item/Local\":\"@outputs('Interpretar_Resposta_Card')?['LocalNome']\",\"item/MesAno\":\"@outputs('Compor_Datas_Referencia')?['MesAnoAtual']\"}}}"
+    },
+    {
+      "node_id": "Cond_Registrar_Reconhecimento",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "condition",
+      "title": "Cond Registrar Reconhecimento",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Registrar Reconhecimento (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@coalesce(outputs('Interpretar_Resposta_Card')?['ObservacaoReconhecimento'], '')\",\"\"]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Criar_Informacoes_Adicionais\"]},\"runAfter\":{\"Cond_Registrar_Desvio\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@coalesce(outputs('Interpretar_Resposta_Card')?['ObservacaoReconhecimento'], '')\",\"\"]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Criar_Informacoes_Adicionais",
+      "parent_scope_id": "Cond_Registrar_Reconhecimento",
+      "node_kind": "action",
+      "title": "Criar Informacoes Adicionais",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Criar Informacoes Adicionais (shared_sharepointonline::PostItem) | Table/List: 1b60d4ea-d320-45c4-a121-3eaed7ebadd3",
+      "wdl_fragment_json": "{\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"1b60d4ea-d320-45c4-a121-3eaed7ebadd3\",\"item/Auditoria/Id\":\"@body('Criar_Auditoria_Mestre')?['ID']\",\"item/Unidades/Id\":419,\"item/Empresa/Id\":\"@int(outputs('Interpretar_Resposta_Card')?['EmpresaId'])\",\"item/Decri_x00e7__x00e3_o\":\"@outputs('Interpretar_Resposta_Card')?['ObservacaoReconhecimento']\",\"item/Funcion_x00e1_rio_x0020_reconhec\":\"@outputs('Interpretar_Resposta_Card')?['FuncionarioReconhecido']\"}}}"
+    },
+    {
+      "node_id": "Notificar_Confirmacao_Registro",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "action",
+      "title": "Notificar Confirmacao Registro",
+      "connector_id": "shared_teams",
+      "operation_id": "PostMessageToConversation",
+      "summary": "[ACTION] Notificar Confirmacao Registro (shared_teams::PostMessageToConversation)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Registrar_Reconhecimento\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_teams\",\"connectionName\":\"shared_teams\",\"operationId\":\"PostMessageToConversation\"},\"parameters\":{\"poster\":\"Flow bot\",\"location\":\"Chat with Flow bot\",\"body/recipient\":\"@outputs('Compor_Status_Auditor')?['DestinatarioEnvio']\",\"body/messageBody\":\"<div></div>🎉 <b>Auditoria Comportamental Registrada com Sucesso no SharePoint!</b><br><br><b>Protocolo Mestre:</b> #@{body('Criar_Auditoria_Mestre')?['ID']}<br><b>Auditor:</b> @{outputs('Compor_Status_Auditor')?['Nome']}<br><b>Unidade:</b> Base operacional<br><b>Data:</b> @{outputs('Interpretar_Resposta_Card')?['DataAuditoria']} (@{outputs('Interpretar_Resposta_Card')?['HoraInicial']} às @{outputs('Interpretar_Resposta_Card')?['HoraFinal']})<br><b>Local:</b> @{outputs('Interpretar_Resposta_Card')?['LocalNome']}<br><b>Tipo:</b> @{outputs('Interpretar_Resposta_Card')?['TipoAuditoria']}<br><b>Apontamentos:</b> @{outputs('Interpretar_Resposta_Card')?['PossuiDesvios']} desvios<br><br>🛡️ <i>Sua particomiteção já foi contabilizada na meta mensal da Base operacional. Parabéns pela liderança pelo exemplo em segurança!</i>\"}}}"
+    },
+    {
+      "node_id": "Registrar_Desfecho_Auditor",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "action",
+      "title": "Registrar Desfecho Auditor",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Registrar Desfecho Auditor (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Notificar_Confirmacao_Registro\":[\"Succeeded\",\"Skipped\"],\"Registrar_Desvio_Omissao_SharePoint\":[\"Succeeded\",\"Skipped\"]},\"type\":\"Compose\",\"inputs\":\"@if(equals(actions('Postar_Card_Concierge_Auditor')?['status'], 'Succeeded'), 'Auditoria registrada via Teams', 'Card não respondido no prazo de 6 dias')\"}"
+    },
+    {
+      "node_id": "Registrar_Desvio_Omissao_SharePoint",
+      "parent_scope_id": "Cond_Possui_Pendencia_Meta",
+      "node_kind": "action",
+      "title": "Registrar Desvio Omissao SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "PostItem",
+      "summary": "[ACTION] Registrar Desvio Omissao SharePoint (shared_sharepointonline::PostItem) | Table/List: 622b4a8e-a1e2-46ab-9a92-303e1f52aa8f",
+      "wdl_fragment_json": "{\"runAfter\":{\"Postar_Card_Concierge_Auditor\":[\"TimedOut\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"PostItem\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"622b4a8e-a1e2-46ab-9a92-303e1f52aa8f\",\"item/Title\":\"@concat('Omissão de Meta Semanal - ', outputs('Compor_Status_Auditor')?['Nome'], ' - ', outputs('Compor_Datas_Referencia')?['MesAnoAtual'])\",\"item/desvioComportamental\":\"@concat('Auditor não registrou a observação comportamental semanal programada após 6 dias do envio do Concierge Teams. Saldo pendente no mês: ', outputs('Compor_Status_Auditor')?['SaldoPendente'], ' de meta ', outputs('Compor_Status_Auditor')?['MetaMensal'], '. Registrado automaticamente pelo Concierge Compliance.')\",\"item/Local\":\"Base operacional (operacional)\",\"item/Status/Value\":\"Não Avaliado\",\"item/critico/Value\":\"Não\",\"item/Pode_x0020_ser_x0020_cr_x00ed_ti/Value\":\"Não\",\"item/Justificativa\":\"@concat('Timeout de 6 dias do Adaptive Card do Concierge Compliance sem preenchimento pelo auditor ', outputs('Compor_Status_Auditor')?['Nome'], ' (', outputs('Compor_Status_Auditor')?['EmailOriginal'], ').')\",\"item/acao_x002d_Recomendacao\":\"Alinhamento com a liderança de CORP e reprogramação da observação comportamental na semana seguinte.\",\"item/qtde\":1,\"item/Empresa_x0020_N_x00e3_o_x0020_Ca/Value\":\"Não\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Auditorias_Do_Auditor_No_Mes",
+      "parent_scope_id": "Aplicar_a_cada_Auditor",
+      "node_kind": "action",
+      "title": "Filtrar Auditorias Do Auditor No Mes",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Auditorias Do Auditor No Mes (builtin_query::Query)",
+      "wdl_fragment_json": "{\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Filtrar_Particomitecoes_Mes_Atual')\",\"where\":\"@equals(item()?['AuditorEmail'], toLower(items('Aplicar_a_cada_Auditor')?['Email']))\"}}"
+    },
+    {
+      "node_id": "Compactar_Desvios_Recentes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compactar Desvios Recentes",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compactar Desvios Recentes (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_Recentes\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@take(coalesce(body('Obter_Desvios_Recentes')?['value'], json('[]')), 25)\",\"select\":{\"Categoria\":\"@item()?['categoria/Value']\",\"Critico\":\"@coalesce(item()?['Pode_x0020_ser_x0020_cr_x00ed_ti/Value'], item()?['critico/Value'], 'Não')\",\"Desvio\":\"@slice(coalesce(item()?['desvioComportamental'], ''), 0, 80)\",\"ID\":\"@item()?['ID']\",\"Local\":\"@item()?['Local']\",\"MesAno\":\"@coalesce(item()?['MesAno'], item()?['Auditoria_x003a_M_x00ea_s_x002d_/Value'])\",\"Recomendacao\":\"@slice(coalesce(item()?['acao_x002d_Recomendacao'], ''), 0, 80)\",\"SubCategoria\":\"@item()?['subCategoria/Value']\",\"Unidade\":\"@item()?['Unidade/Value']\"}}}"
+    },
+    {
+      "node_id": "Compactar_Particomitecoes_unidade_central",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compactar Particomitecoes operacional",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Compactar Particomitecoes operacional (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Particomitecoes_unidade_central\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Particomitecoes_unidade_central')\",\"select\":{\"AuditorEmail\":\"@toLower(coalesce(item()?['auditor/Email'], ''))\",\"AuditorNome\":\"@item()?['auditor/DisplayName']\",\"AuditoriaId\":\"@item()?['auditoria/Id']\",\"DataAuditoria\":\"@coalesce(item()?['Data_x0020_Auditoria'], '')\",\"ID\":\"@item()?['ID']\",\"MesAno\":\"@coalesce(item()?['M_x00ea_s_x002d_Ano'], item()?['MesAno'])\",\"Referencia\":\"@item()?['referencia']\",\"Unidade\":\"@item()?['unidade']\"}}}"
+    },
+    {
+      "node_id": "Compor_Config_Equipes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Equipes",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Equipes (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"type\":\"Compose\",\"inputs\":{\"Auditores\":[{\"Email\":\"notificacoes@empresa.com.br\",\"MetaMensal\":4,\"Nome\":\"Joao da Silva\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaMensal\":4,\"Nome\":\"Leandro Batista dos Santos\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaMensal\":4,\"Nome\":\"Gustavo V. I.\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaMensal\":4,\"Nome\":\"Luciano Tadeu de Paula\"},{\"Email\":\"notificacoes@empresa.com.br\",\"MetaMensal\":4,\"Nome\":\"Márcio Henrique Serradilho\"}],\"EmailPiloto\":\"notificacoes@empresa.com.br\",\"LinkJustificarTeams\":\"https://teams.microsoft.com/l/chat/0/0?users=notificacoes@empresa.com.br\",\"LinkMinhasAuditorias\":\"https://contoso.sharepoint.com/sites/operational-audits/Lists/equipeauditora/AllItems.aspx\",\"LinkNovaAuditoria\":\"https://contoso.sharepoint.com/sites/operational-audits/Lists/auditoria/NewForm.aspx\",\"MetaPadraoMensal\":4,\"ModoPiloto\":false,\"UnidadeFoco\":\"Base operacional\",\"MapaLocais\":{\"2341\":\"RUA C\",\"2343\":\"Cabine Primária\",\"2344\":\"Descargas de Claros\",\"2345\":\"Oficina de Manutenção\",\"2346\":\"Parque de Tancagens\",\"2347\":\"Portaria\",\"2348\":\"PLECTs\",\"2349\":\"Pátio de Bombas\",\"2350\":\"Refeitório\",\"2351\":\"CCO\",\"2352\":\"Sala de Manutenção\",\"2353\":\"Sala de Motoristas\",\"2354\":\"Campinho\",\"2355\":\"Separador de Água e Óleo (SAO)\",\"2356\":\"Área das Contratadas\",\"2357\":\"Área de Resíduo\",\"2985\":\"Central de Aditivação\",\"2986\":\"Laboratório\",\"2987\":\"Guarda de Amostras\",\"2988\":\"Área da operacional\",\"2989\":\"Prédio ADM\",\"2990\":\"Área do Gerador\",\"2991\":\"Cisterna\",\"3011\":\"RUA D\"},\"DiasPorMes\":{\"10\":31,\"11\":30,\"12\":31,\"01\":31,\"02\":28,\"03\":31,\"04\":30,\"05\":31,\"06\":30,\"07\":31,\"08\":31,\"09\":30}}}"
+    },
+    {
+      "node_id": "Compor_Datas_Referencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Datas Referencia",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Datas Referencia (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Equipes\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":{\"DataHoje\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy')\",\"DiasRestantesMes\":\"@max(sub(int(formatDateTime(addDays(addToTime(concat(formatDateTime(utcNow(), 'yyyy-MM-01T00:00:00Z')), 1, 'Month'), -1), 'dd')), int(convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd'))), 0)\",\"MesAnoAtual\":\"@concat(string(int(convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'MM'))), '/', convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'yyyy'))\",\"PrefixoAnoMesISO\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'yyyy-MM')\",\"TotalDiasMes\":\"@int(formatDateTime(addDays(addToTime(concat(formatDateTime(utcNow(), 'yyyy-MM-01T00:00:00Z')), 1, 'Month'), -1), 'dd'))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Particomitecoes_unidade_central",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Particomitecoes operacional",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Particomitecoes operacional (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Equipe_Auditora_Recentes\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Equipe_Auditora_Recentes')?['value'], json('[]'))\",\"where\":\"@contains('notificacoes@empresa.com.br;notificacoes@empresa.com.br;notificacoes@empresa.com.br;notificacoes@empresa.com.br;notificacoes@empresa.com.br', toLower(coalesce(item()?['auditor/Email'], 'sem_email')))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Particomitecoes_Mes_Atual",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Particomitecoes Mes Atual",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Particomitecoes Mes Atual (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compactar_Particomitecoes_unidade_central\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Compactar_Particomitecoes_unidade_central')\",\"where\":\"@or(equals(item()?['MesAno'], outputs('Compor_Datas_Referencia')?['MesAnoAtual']), startsWith(coalesce(item()?['DataAuditoria'], ''), outputs('Compor_Datas_Referencia')?['PrefixoAnoMesISO']))\"}}"
+    },
+    {
+      "node_id": "IA_Gerar_Foco_Semanal_Auditor",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "IA Gerar Foco Semanal Auditor",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] IA Gerar Foco Semanal Auditor (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compactar_Desvios_Recentes\":[\"Succeeded\"],\"Filtrar_Particomitecoes_Mes_Atual\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: FOCO_SEMANAL_AUDITOR. Você é o Concierge de Segurança Comportamental (Compliance) da Empresa Corporativa (Base operacional). Analise a amostra abaixo dos desvios comportamentais recentes registrados no SharePoint e gere APENAS UMA RECOMENDAÇÃO CURTA (máximo 220 caracteres, em texto corrido sem quebras de linha, sem tags HTML e sem aspas duplas) indicando o Foco de Observação da Semana para os auditores em campo. DADOS_DESVIOS_RECENTES: @{string(take(body('Compactar_Desvios_Recentes'), 15))}\"}}}"
+    },
+    {
+      "node_id": "IA_Gerar_Painel_Executivo_Lideranca",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "IA Gerar Painel Executivo Lideranca",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] IA Gerar Painel Executivo Lideranca (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Foco_IA\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"connectionName\":\"shared_agentnode\",\"operationId\":\"InvokeAgent\"},\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: PAINEL_EXECUTIVO_HTML. Gere o Painel Gerencial Semanal em HTML limpo (compatível com Microsoft Teams: use <b>, <br>, <ul>, <li>, <table>, <tr>, <th>, <td> e <a href>) consolidando o status das Auditorias Comportamentais da equipe da Base operacional.\\nREGRAS OBRIGATÓRIAS:\\n1. Não use blocos markdown (não use ```html) e NÃO escreva nenhum texto, saudação ou rascunho de contagem antes do título — inicie sua resposta EXATAMENTE em 📊 PAINEL EXECUTIVO SEMANAL.\\n2. Indique no topo: 📊 PAINEL EXECUTIVO SEMANAL — AUDITORIA COMPORTAMENTAL (BASE operacional), a data de referência (@{outputs('Compor_Datas_Referencia')?['DataHoje']}), o Mês/Ano (@{outputs('Compor_Datas_Referencia')?['MesAnoAtual']}), os dias restantes no mês (@{outputs('Compor_Datas_Referencia')?['DiasRestantesMes']}) e destaque que o envio individual aos auditores está ATIVO em produção via chat Teams.\\n3. Apresente o Resumo de Adesão da Unidade no Mês Atual (Meta Total da Equipe = 20 auditorias, sendo 4 por auditor; total realizadas no mês atual; percentual de atingimento da base).\\n4. Apresente uma tabela estruturada com os 5 auditores da Base operacional (Joao da Silva, Leandro Batista dos Santos, Gustavo V. I., Luciano Tadeu de Paula, Márcio Henrique Serradilho), mostrando para cada um:\\n   - Meta Mensal (4)\\n   - Realizadas no Mês Atual (contadas a partir de PARTIcomiteCOES_MES_ATUAL)\\n   - Saldo Pendente no Mês\\n   - Última auditoria registrada na amostra histórica (a partir de HISTORICO_RECENTE_unidade_central)\\n   - Status (🟢 Meta Atingida, 🟡 Em Andamento, 🔴 Pendente de Registro no Mês).\\n5. Inclua a seção ⚠️ INTELIGÊNCIA DE DESVIOS E FOCO DA SEMANA, destacando o Foco da Semana enviado aos auditores (@{outputs('Sanitizar_Foco_IA')}) e os princomiteis padrões observados em DESVIOS_RECENTES.\\n6. Inclua ao final os links rápidos clicáveis (<a href=\\\"...\\\">):\\n   - Registrar Nova Auditoria: @{outputs('Compor_Config_Equipes')?['LinkNovaAuditoria']}\\n   - Consultar Equipe Auditora: @{outputs('Compor_Config_Equipes')?['LinkMinhasAuditorias']}\\n\\nDADOS PARA ANÁLISE:\\nEQUIPE_CONFIGURADA: @{string(outputs('Compor_Config_Equipes')?['Auditores'])}\\nPARTIcomiteCOES_MES_ATUAL: @{string(body('Filtrar_Particomitecoes_Mes_Atual'))}\\nHISTORICO_RECENTE_unidade_central: @{string(take(body('Compactar_Particomitecoes_unidade_central'), 25))}\\nDESVIOS_RECENTES: @{string(take(body('Compactar_Desvios_Recentes'), 20))}\"}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_Recentes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios Recentes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios Recentes (shared_sharepointonline::GetItems) | Table/List: 235a459d-d142-4513-9f02-5bc8ed6283b5 | OData Filter: UnidadeId eq 419",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Datas_Referencia\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$orderby\":\"ID desc\",\"$top\":40,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"235a459d-d142-4513-9f02-5bc8ed6283b5\",\"$filter\":\"UnidadeId eq 419\"}}}"
+    },
+    {
+      "node_id": "Obter_Equipe_Auditora_Recentes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Equipe Auditora Recentes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Equipe Auditora Recentes (shared_sharepointonline::GetItems) | Table/List: dfb03254-a47e-4c9c-b2c5-508a228c087a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Datas_Referencia\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetItems\"},\"parameters\":{\"$orderby\":\"ID desc\",\"$top\":600,\"dataset\":\"https://contoso.sharepoint.com/sites/operational-audits\",\"table\":\"dfb03254-a47e-4c9c-b2c5-508a228c087a\"}}}"
+    },
+    {
+      "node_id": "Sanitizar_Foco_IA",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Sanitizar Foco IA",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Sanitizar Foco IA (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"IA_Gerar_Foco_Semanal_Auditor\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(coalesce(body('IA_Gerar_Foco_Semanal_Auditor')?['result'], body('IA_Gerar_Foco_Semanal_Auditor')?['message'], 'Reforçar a observação das Regras de Ouro, uso correto de EPIs e procedimentos operacionais padrão.'), '\\\"', ''), '\\n', ' '), '  ', ' '), '  ', ' ')\"}"
+    },
+    {
+      "node_id": "Sanitizar_Painel_Executivo_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Sanitizar Painel Executivo Teams",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Sanitizar Painel Executivo Teams (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"IA_Gerar_Painel_Executivo_Lideranca\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@if(contains(string(coalesce(body('IA_Gerar_Painel_Executivo_Lideranca')?['result'], '')), '📊'), slice(body('IA_Gerar_Painel_Executivo_Lideranca')?['result'], indexOf(body('IA_Gerar_Painel_Executivo_Lideranca')?['result'], '📊')), coalesce(body('IA_Gerar_Painel_Executivo_Lideranca')?['result'], '📊 **PAINEL SEMANAL DE AUDITORIA COMPORTAMENTAL - BASE operacional**\\n\\nO Agente Copilot Studio não retornou o resumo automático nesta execução. Por favor, consulte o acompanhamento direto no SharePoint.'))\"}"
+    },
+    {
+      "node_id": "Compor_Email_Painel_Executivo_Enterprise",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Email Painel Executivo Enterprise",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Email Painel Executivo Enterprise (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Painel_Executivo_Teams\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<!DOCTYPE html><html lang=\\\"pt-BR\\\"><head><meta charset=\\\"UTF-8\\\"></head><body bgcolor=\\\"#071510\\\" style=\\\"margin:0;padding:0;background-color:#071510;font-family:'Segoe UI',Arial,sans-serif;color:#f4f9f6;\\\"><table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#071510\\\" style=\\\"background-color:#071510;width:100%;margin:0;padding:24px 0;\\\"><tr><td align=\\\"center\\\"><table width=\\\"860\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0d221a\\\" style=\\\"width:860px;max-width:860px;background-color:#0d221a;border:1px solid #1f4736;border-collapse:collapse;\\\"><tr><td height=\\\"6\\\" bgcolor=\\\"#ffd60a\\\" style=\\\"background-color:#ffd60a;font-size:1px;line-height:6px;\\\">&nbsp;</td></tr><tr><td bgcolor=\\\"#004b2b\\\" style=\\\"background-color:#004b2b;padding:20px 28px;border-bottom:2px solid #007a3d;\\\"><div style=\\\"font-size:11px;font-weight:700;color:#ffd60a;letter-spacing:1.5px;\\\">Empresa Corporativa • GERÊNCIA DE OPERAÇÕES operacional • Compliance</div><div style=\\\"font-size:21px;font-weight:800;color:#ffffff;margin-top:4px;\\\">📊 PAINEL EXECUTIVO SEMANAL — AUDITORIA COMPORTAMENTAL (CORP)</div></td></tr><tr><td bgcolor=\\\"#112c21\\\" style=\\\"background-color:#112c21;padding:20px 28px;color:#e6f4ed;font-size:13px;line-height:1.6;\\\">@{outputs('Sanitizar_Painel_Executivo_Teams')}</td></tr><tr><td bgcolor=\\\"#081610\\\" style=\\\"background-color:#081610;padding:14px 28px;border-top:1px solid #1f4736;text-align:center;\\\"><a href=\\\"@{outputs('Compor_Config_Equipes')?['LinkMinhasAuditorias']}\\\" style=\\\"background-color:#00a859;color:#ffffff;padding:8px 14px;font-size:11px;font-weight:700;text-decoration:none;display:inline-block;margin:2px;\\\">📂 Acompanhamento CORP SharePoint</a></td></tr></table></td></tr></table></body></html>\"}"
+    },
+    {
+      "node_id": "Enviar_Email_Painel_Executivo_Enterprise",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Email Painel Executivo Enterprise",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Enviar Email Painel Executivo Enterprise (shared_office365::SendEmailV2) | Subject: 📊 [Enterprise operacional] Painel Semanal — Auditoria Comportamental (CORP)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Email_Painel_Executivo_Enterprise\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"connectionName\":\"shared_office365\",\"operationId\":\"SendEmailV2\"},\"parameters\":{\"emailMessage/To\":\"@outputs('Compor_Config_Equipes')?['EmailPiloto']\",\"emailMessage/Subject\":\"📊 [Enterprise operacional] Painel Semanal — Auditoria Comportamental (CORP)\",\"emailMessage/Body\":\"@outputs('Compor_Email_Painel_Executivo_Enterprise')\",\"emailMessage/Importance\":\"High\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Sanitizar_Foco_IA_to_Aplicar_a_cada_Auditor",
+      "source_node_id": "Sanitizar_Foco_IA",
+      "target_node_id": "Aplicar_a_cada_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Filtrar_Auditorias_Do_Auditor_No_Mes_to_Compor_Status_Auditor",
+      "source_node_id": "Filtrar_Auditorias_Do_Auditor_No_Mes",
+      "target_node_id": "Compor_Status_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_3_Compor_Status_Auditor_to_Cond_Possui_Pendencia_Meta",
+      "source_node_id": "Compor_Status_Auditor",
+      "target_node_id": "Cond_Possui_Pendencia_Meta",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_4_Cond_Possui_Pendencia_Meta_to_Postar_Card_Concierge_Auditor",
+      "source_node_id": "Cond_Possui_Pendencia_Meta",
+      "target_node_id": "Postar_Card_Concierge_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Postar_Card_Concierge_Auditor_to_Interpretar_Resposta_Card",
+      "source_node_id": "Postar_Card_Concierge_Auditor",
+      "target_node_id": "Interpretar_Resposta_Card",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Interpretar_Resposta_Card_to_Criar_Auditoria_Mestre",
+      "source_node_id": "Interpretar_Resposta_Card",
+      "target_node_id": "Criar_Auditoria_Mestre",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_7_Criar_Auditoria_Mestre_to_Criar_Equipe_Auditora",
+      "source_node_id": "Criar_Auditoria_Mestre",
+      "target_node_id": "Criar_Equipe_Auditora",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Criar_Equipe_Auditora_to_Cond_Registrar_Desvio",
+      "source_node_id": "Criar_Equipe_Auditora",
+      "target_node_id": "Cond_Registrar_Desvio",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_9_Cond_Registrar_Desvio_to_Criar_Desvio_Comportamental",
+      "source_node_id": "Cond_Registrar_Desvio",
+      "target_node_id": "Criar_Desvio_Comportamental",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_Cond_Registrar_Desvio_to_Cond_Registrar_Reconhecimento",
+      "source_node_id": "Cond_Registrar_Desvio",
+      "target_node_id": "Cond_Registrar_Reconhecimento",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_11_Cond_Registrar_Reconhecimento_to_Criar_Informacoes_Adicionais",
+      "source_node_id": "Cond_Registrar_Reconhecimento",
+      "target_node_id": "Criar_Informacoes_Adicionais",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_12_Cond_Registrar_Reconhecimento_to_Notificar_Confirmacao_Registro",
+      "source_node_id": "Cond_Registrar_Reconhecimento",
+      "target_node_id": "Notificar_Confirmacao_Registro",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_13_Notificar_Confirmacao_Registro_to_Registrar_Desfecho_Auditor",
+      "source_node_id": "Notificar_Confirmacao_Registro",
+      "target_node_id": "Registrar_Desfecho_Auditor",
+      "run_after_status": "Succeeded,Skipped",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_Registrar_Desvio_Omissao_SharePoint_to_Registrar_Desfecho_Auditor",
+      "source_node_id": "Registrar_Desvio_Omissao_SharePoint",
+      "target_node_id": "Registrar_Desfecho_Auditor",
+      "run_after_status": "Succeeded,Skipped",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_Postar_Card_Concierge_Auditor_to_Registrar_Desvio_Omissao_SharePoint",
+      "source_node_id": "Postar_Card_Concierge_Auditor",
+      "target_node_id": "Registrar_Desvio_Omissao_SharePoint",
+      "run_after_status": "TimedOut",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_Aplicar_a_cada_Auditor_to_Filtrar_Auditorias_Do_Auditor_No_Mes",
+      "source_node_id": "Aplicar_a_cada_Auditor",
+      "target_node_id": "Filtrar_Auditorias_Do_Auditor_No_Mes",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_17_Obter_Desvios_Recentes_to_Compactar_Desvios_Recentes",
+      "source_node_id": "Obter_Desvios_Recentes",
+      "target_node_id": "Compactar_Desvios_Recentes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Filtrar_Particomitecoes_unidade_central_to_Compactar_Particomitecoes_unidade_central",
+      "source_node_id": "Filtrar_Particomitecoes_unidade_central",
+      "target_node_id": "Compactar_Particomitecoes_unidade_central",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_19_Recurrence_to_Compor_Config_Equipes",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Config_Equipes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_20_Compor_Config_Equipes_to_Compor_Datas_Referencia",
+      "source_node_id": "Compor_Config_Equipes",
+      "target_node_id": "Compor_Datas_Referencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_21_Obter_Equipe_Auditora_Recentes_to_Filtrar_Particomitecoes_unidade_central",
+      "source_node_id": "Obter_Equipe_Auditora_Recentes",
+      "target_node_id": "Filtrar_Particomitecoes_unidade_central",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_22_Compactar_Particomitecoes_unidade_central_to_Filtrar_Particomitecoes_Mes_Atual",
+      "source_node_id": "Compactar_Particomitecoes_unidade_central",
+      "target_node_id": "Filtrar_Particomitecoes_Mes_Atual",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_23_Compactar_Desvios_Recentes_to_IA_Gerar_Foco_Semanal_Auditor",
+      "source_node_id": "Compactar_Desvios_Recentes",
+      "target_node_id": "IA_Gerar_Foco_Semanal_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_24_Filtrar_Particomitecoes_Mes_Atual_to_IA_Gerar_Foco_Semanal_Auditor",
+      "source_node_id": "Filtrar_Particomitecoes_Mes_Atual",
+      "target_node_id": "IA_Gerar_Foco_Semanal_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_25_Sanitizar_Foco_IA_to_IA_Gerar_Painel_Executivo_Lideranca",
+      "source_node_id": "Sanitizar_Foco_IA",
+      "target_node_id": "IA_Gerar_Painel_Executivo_Lideranca",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_26_Compor_Datas_Referencia_to_Obter_Desvios_Recentes",
+      "source_node_id": "Compor_Datas_Referencia",
+      "target_node_id": "Obter_Desvios_Recentes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_27_Compor_Datas_Referencia_to_Obter_Equipe_Auditora_Recentes",
+      "source_node_id": "Compor_Datas_Referencia",
+      "target_node_id": "Obter_Equipe_Auditora_Recentes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_28_IA_Gerar_Foco_Semanal_Auditor_to_Sanitizar_Foco_IA",
+      "source_node_id": "IA_Gerar_Foco_Semanal_Auditor",
+      "target_node_id": "Sanitizar_Foco_IA",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_29_IA_Gerar_Painel_Executivo_Lideranca_to_Sanitizar_Painel_Executivo_Teams",
+      "source_node_id": "IA_Gerar_Painel_Executivo_Lideranca",
+      "target_node_id": "Sanitizar_Painel_Executivo_Teams",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_30_Sanitizar_Painel_Executivo_Teams_to_Compor_Email_Painel_Executivo_Enterprise",
+      "source_node_id": "Sanitizar_Painel_Executivo_Teams",
+      "target_node_id": "Compor_Email_Painel_Executivo_Enterprise",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_31_Compor_Email_Painel_Executivo_Enterprise_to_Enviar_Email_Painel_Executivo_Enterprise",
+      "source_node_id": "Compor_Email_Painel_Executivo_Enterprise",
+      "target_node_id": "Enviar_Email_Painel_Executivo_Enterprise",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

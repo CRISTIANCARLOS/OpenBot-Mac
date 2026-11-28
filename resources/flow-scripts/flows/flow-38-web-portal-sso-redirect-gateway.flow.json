@@ -1,0 +1,47 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000038",
+  "environment_id": "00000000-0000-0000-0000-000000000002",
+  "slug": "flow-38-web-portal-sso-redirect-gateway",
+  "display_name": "Gateway HTTP de Redirecionamento SSO para Portal Web",
+  "state": "Started",
+  "category": "dataverse",
+  "complexity_tier": "small",
+  "node_count": 2,
+  "edge_count": 1,
+  "required_connections": [],
+  "last_modified_time": "2026-11-24T14:33:50Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-38-web-portal-sso-redirect-gateway.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Response_Portal_HTML[\"Response Portal HTML (action)\"]\n  N_manual --> N_Response_Portal_HTML",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"method\":\"GET\",\"triggerAuthenticationType\":\"All\"}}"
+    },
+    {
+      "node_id": "Response_Portal_HTML",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Portal HTML",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Portal HTML (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":200,\"headers\":{\"Content-Type\":\"text/html; charset=utf-8\",\"Cache-Control\":\"no-store, no-cache, must-revalidate\"},\"body\":\"<!DOCTYPE html><html lang='pt-BR'><head><meta charset='UTF-8' /><meta http-equiv='refresh' content='0;url=https://org-enterprise.crm.dynamics.com/WebResources/corp_blitz_sms_app_v4.html' /><title>Redirecionando para Login Corporativo Enterprise...</title><script>window.location.replace('https://org-enterprise.crm.dynamics.com/WebResources/corp_blitz_sms_app_v4.html');</script></head><body style='font-family:sans-serif;background:#004415;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;'><p>Redirecionando para autenticação corporativa Empresa Corporativa (<a href='https://org-enterprise.crm.dynamics.com/WebResources/corp_blitz_sms_app_v4.html' style='color:#FEDC00;'>clique aqui</a>)...</p></body></html>\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Response_Portal_HTML",
+      "source_node_id": "manual",
+      "target_node_id": "Response_Portal_HTML",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}
