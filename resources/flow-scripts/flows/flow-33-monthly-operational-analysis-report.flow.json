@@ -1,0 +1,578 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000033",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-33-monthly-operational-analysis-report",
+  "display_name": "Relatório Automatizado de Análise Operacional Mensal",
+  "state": "Started",
+  "category": "compliance",
+  "complexity_tier": "large",
+  "node_count": 33,
+  "edge_count": 32,
+  "required_connections": [
+    "shared_agentnode",
+    "shared_office365",
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-23T09:40:58Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-33-monthly-operational-analysis-report.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recurrence([\"Recurrence (trigger)\"])\n  N_Compor_Config_Mensal[\"Compor Config Mensal (action)\"]\n  N_Obter_Processed_Audits[\"Obter Auditorias PT Mes (action)\"]\n  N_Obter_Desvios_PT_Mes[\"Obter Desvios PT Mes (action)\"]\n  N_Obter_Planos_Acao_corp_Mes[\"Obter Planos Acao Compliance Mes (action)\"]\n  N_Obter_Desvios_Meta_PT_Mes[\"Obter Desvios Meta PT Mes (action)\"]\n  N_Filtrar_Auditorias_Competencia[\"Filtrar Auditorias Competencia (action)\"]\n  N_Filtrar_Desvios_Competencia[\"Filtrar Desvios Competencia (action)\"]\n  N_Filtrar_Planos_Acao_Competencia[\"Filtrar Planos Acao Competencia (action)\"]\n  N_Filtrar_Desvios_Meta_Competencia[\"Filtrar Desvios Meta Competencia (action)\"]\n  N_Inicializar_Array_Extrato_Auditor[\"Inicializar Array Extrato Auditor (action)\"]\n  N_Aplicar_a_cada_Auditor_Extrato_Mensal[\"Aplicar a cada Auditor Extrato Mensal (loop)\"]\n  N_Filtrar_Desvios_Meta_Do_Auditor_No_Mes[\"Filtrar Desvios Meta Do Auditor No Mes (action)\"]\n  N_Anexar_Linha_Extrato_Auditor[\"Anexar Linha Extrato Auditor (action)\"]\n  N_Criar_Tabela_HTML_Extrato_Desvios_Auditor[\"Criar Tabela HTML Extrato Desvios Auditor (action)\"]\n  N_Estilizar_Tabela_Extrato_Outlook[\"Estilizar Tabela Extrato Outlook (action)\"]\n  N_Selecionar_Resumo_Auditorias[\"Selecionar Resumo Auditorias (action)\"]\n  N_Selecionar_Resumo_Desvios[\"Selecionar Resumo Desvios (action)\"]\n  N_Selecionar_Resumo_Planos_Acao[\"Selecionar Resumo Planos Acao (action)\"]\n  N_Chamar_Agente_Relatorio_Mensal_PT[[\"Chamar Agente Relatorio Mensal PT (agent_node)\"]]\n  N_Extrair_HTML_Agente[[\"Extrair HTML Agente (agent_node)\"]]\n  N_Estilizar_HTML_Agente_Outlook[[\"Estilizar HTML Agente Outlook (agent_node)\"]]\n  N_Compor_HTML_Executivo_Mensal[\"Compor HTML Executivo Mensal (action)\"]\n  N_Sanitizar_Relatorio_HTML[\"Sanitizar Relatorio HTML (action)\"]\n  N_Compor_Painel_HTML_Teams[\"Compor Painel HTML Teams (action)\"]\n  N_Enviar_Email_Relatorio_Mensal_PT[\"Enviar Email Relatorio Mensal PT (action)\"]\n  N_Selecionar_Barras_Desvios_Auditor_Outlook[\"Selecionar Barras Desvios Auditor Outlook (action)\"]\n  N_Selecionar_Barras_Desvios_Auditor_Teams[\"Selecionar Barras Desvios Auditor Teams (action)\"]\n  N_Selecionar_Grafico_Auditorias_Outlook[\"Selecionar Grafico Auditorias Outlook (action)\"]\n  N_Selecionar_Lista_Auditorias_Teams[\"Selecionar Lista Auditorias Teams (action)\"]\n  N_Selecionar_Cards_Planos_PT_Outlook[\"Selecionar Cards Planos PT Outlook (action)\"]\n  N_Selecionar_Cards_Planos_PT_Teams[\"Selecionar Cards Planos PT Teams (action)\"]\n  N_Filtrar_Planos_PT_Abertos_Mes[\"Filtrar Planos PT Abertos Mes (action)\"]\n  N_Recurrence --> N_Compor_Config_Mensal\n  N_Compor_Config_Mensal --> N_Obter_Processed_Audits\n  N_Obter_Processed_Audits --> N_Obter_Desvios_PT_Mes\n  N_Obter_Desvios_PT_Mes --> N_Obter_Planos_Acao_corp_Mes\n  N_Obter_Planos_Acao_corp_Mes --> N_Obter_Desvios_Meta_PT_Mes\n  N_Obter_Desvios_Meta_PT_Mes --> N_Filtrar_Auditorias_Competencia\n  N_Filtrar_Auditorias_Competencia --> N_Filtrar_Desvios_Competencia\n  N_Filtrar_Desvios_Competencia --> N_Filtrar_Planos_Acao_Competencia\n  N_Filtrar_Planos_Acao_Competencia --> N_Filtrar_Desvios_Meta_Competencia\n  N_Filtrar_Desvios_Meta_Competencia --> N_Inicializar_Array_Extrato_Auditor\n  N_Inicializar_Array_Extrato_Auditor --> N_Aplicar_a_cada_Auditor_Extrato_Mensal\n  N_Aplicar_a_cada_Auditor_Extrato_Mensal -->|\"loop_body\"| N_Filtrar_Desvios_Meta_Do_Auditor_No_Mes\n  N_Filtrar_Desvios_Meta_Do_Auditor_No_Mes -->|\"loop_body\"| N_Anexar_Linha_Extrato_Auditor\n  N_Aplicar_a_cada_Auditor_Extrato_Mensal --> N_Criar_Tabela_HTML_Extrato_Desvios_Auditor\n  N_Selecionar_Barras_Desvios_Auditor_Teams --> N_Estilizar_Tabela_Extrato_Outlook\n  N_Estilizar_Tabela_Extrato_Outlook --> N_Selecionar_Resumo_Auditorias\n  N_Selecionar_Resumo_Auditorias --> N_Selecionar_Resumo_Desvios\n  N_Selecionar_Resumo_Desvios --> N_Selecionar_Resumo_Planos_Acao\n  N_Filtrar_Planos_PT_Abertos_Mes --> N_Chamar_Agente_Relatorio_Mensal_PT\n  N_Chamar_Agente_Relatorio_Mensal_PT -->|\"Succeeded,Failed,TimedOut\"| N_Extrair_HTML_Agente\n  N_Extrair_HTML_Agente --> N_Estilizar_HTML_Agente_Outlook\n  N_Estilizar_HTML_Agente_Outlook --> N_Compor_HTML_Executivo_Mensal\n  N_Compor_HTML_Executivo_Mensal --> N_Sanitizar_Relatorio_HTML\n  N_Sanitizar_Relatorio_HTML --> N_Compor_Painel_HTML_Teams\n  N_Compor_Painel_HTML_Teams --> N_Enviar_Email_Relatorio_Mensal_PT\n  N_Criar_Tabela_HTML_Extrato_Desvios_Auditor --> N_Selecionar_Barras_Desvios_Auditor_Outlook\n  N_Selecionar_Barras_Desvios_Auditor_Outlook --> N_Selecionar_Barras_Desvios_Auditor_Teams\n  N_Selecionar_Resumo_Planos_Acao --> N_Selecionar_Grafico_Auditorias_Outlook\n  N_Selecionar_Grafico_Auditorias_Outlook --> N_Selecionar_Lista_Auditorias_Teams\n  N_Selecionar_Lista_Auditorias_Teams --> N_Selecionar_Cards_Planos_PT_Outlook\n  N_Selecionar_Cards_Planos_PT_Outlook --> N_Selecionar_Cards_Planos_PT_Teams\n  N_Selecionar_Cards_Planos_PT_Teams --> N_Filtrar_Planos_PT_Abertos_Mes",
+  "nodes": [
+    {
+      "node_id": "Recurrence",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recurrence",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recurrence (builtin_recurrence::Recurrence) | Schedule: every 1 Month",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Month\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"monthDays\":[1],\"hours\":[\"8\"],\"minutes\":[0]}},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Compor_Config_Mensal",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Config Mensal",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Config Mensal (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Compose\",\"inputs\":{\"ModoPiloto\":true,\"EmailPiloto\":\"notificacoes@empresa.com.br\",\"EmailGerente\":\"notificacoes@empresa.com.br\",\"DataEmissao\":\"@convertTimeZone(utcNow(), 'UTC', 'E. South America Standard Time', 'dd/MM/yyyy HH:mm')\",\"HojeData\":\"@formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'yyyy-MM-dd')\",\"MesReferencia\":\"@formatDateTime(if(lessOrEquals(int(formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'dd')), 5), addToTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), -1, 'Month'), convertFromUtc(utcNow(), 'E. South America Standard Time')), 'MM/yyyy')\",\"AnoMesFiltro\":\"@formatDateTime(if(lessOrEquals(int(formatDateTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), 'dd')), 5), addToTime(convertFromUtc(utcNow(), 'E. South America Standard Time'), -1, 'Month'), convertFromUtc(utcNow(), 'E. South America Standard Time')), 'yyyy-MM')\",\"ProcedimentoRef\":\"040.010.040.025.PR (Item 6.5.2 - Template Padrão)\",\"LinkSharePoint\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Processed_Audits\",\"LinkDesviosMeta\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Operational_Goals\",\"LinkDesvios\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Operational_Deviations\",\"LinkPlanosAcao\":\"https://apps.powerapps.com/play/e/00000000-0000-0000-0000-000000000002/app/4b8caf32-1836-407b-a7f9-f5594067b8eb?tenantId=00000000-0000-0000-0000-000000000003\",\"MetaMensalBaseAuditorias\":54,\"MatrizAuditoresPT\":[{\"Nome\":\"Jarbas\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Fiscalizacao de Obra / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Alan Freitas\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Fiscalizacao de Obra / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Leandro Santos\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Fiscalizacao de Obra / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Gustavo\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Gerente da Unidade operacional\",\"Periodicidade\":\"Mensal\",\"QtdAuditoriasPeriodo\":2},{\"Nome\":\"Joao da Silva\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Tecnico de Seguranca da Unidade\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"W. Jordao\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Erick Oliveira\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Marcones\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Sergio G. S.\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Sergio Peris\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Henrique Antonio\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Kaique Imamura\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"Maria Oliveira\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1},{\"Nome\":\"J. Benedito\",\"Email\":\"notificacoes@empresa.com.br\",\"Papel\":\"Emitente de PT operacional / Auditor\",\"Periodicidade\":\"Semanal\",\"QtdAuditoriasPeriodo\":1}],\"UrlModeloDocuSign\":\"https://apps.docusign.com/send/templates/details/06815bc2-6a2c-4e74-a987-aef9815e3a22\"}}"
+    },
+    {
+      "node_id": "Obter_Processed_Audits",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Auditorias PT Mes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Auditorias PT Mes (shared_sharepointonline::GetItems) | Table/List: c80e94c7-b7d8-4130-95f0-e665abe13499",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Config_Mensal\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"c80e94c7-b7d8-4130-95f0-e665abe13499\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_PT_Mes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios PT Mes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios PT Mes (shared_sharepointonline::GetItems) | Table/List: 3d5a254d-5e70-43e2-9bdf-1a0b5490e6cc",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Processed_Audits\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"3d5a254d-5e70-43e2-9bdf-1a0b5490e6cc\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Planos_Acao_corp_Mes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Planos Acao Compliance Mes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Planos Acao Compliance Mes (shared_sharepointonline::GetItems) | Table/List: aec8ff88-b661-43b0-9a5b-f0d14ef50b47",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_PT_Mes\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"aec8ff88-b661-43b0-9a5b-f0d14ef50b47\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Obter_Desvios_Meta_PT_Mes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Obter Desvios Meta PT Mes",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetItems",
+      "summary": "[ACTION] Obter Desvios Meta PT Mes (shared_sharepointonline::GetItems) | Table/List: 6ad99008-6777-4ba4-9aa2-2c2ef898f91a",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Planos_Acao_corp_Mes\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op\",\"table\":\"6ad99008-6777-4ba4-9aa2-2c2ef898f91a\",\"$top\":500,\"$orderby\":\"ID desc\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"operationId\":\"GetItems\",\"connectionName\":\"shared_sharepointonline\"}}}"
+    },
+    {
+      "node_id": "Filtrar_Auditorias_Competencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Auditorias Competencia",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Auditorias Competencia (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Obter_Desvios_Meta_PT_Mes\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Processed_Audits')?['value'], json('[]'))\",\"where\":\"@or(startsWith(coalesce(item()?['DataAuditoria'], ''), outputs('Compor_Config_Mensal')?['AnoMesFiltro']), startsWith(coalesce(item()?['Created'], ''), outputs('Compor_Config_Mensal')?['AnoMesFiltro']))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Desvios_Competencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Desvios Competencia",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Desvios Competencia (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Auditorias_Competencia\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Desvios_PT_Mes')?['value'], json('[]'))\",\"where\":\"@or(startsWith(coalesce(item()?['DataOcorrencia'], ''), outputs('Compor_Config_Mensal')?['AnoMesFiltro']), startsWith(coalesce(item()?['Created'], ''), outputs('Compor_Config_Mensal')?['AnoMesFiltro']))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Acao_Competencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos Acao Competencia",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos Acao Competencia (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Desvios_Competencia\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Planos_Acao_corp_Mes')?['value'], json('[]'))\",\"where\":\"@and(not(contains(toUpper(coalesce(item()?['IdControleSST'], '')), 'CORP')), not(equals(toUpper(if(startsWith(trim(string(coalesce(item()?['TipoDocumento'], ''))), '{'), coalesce(item()?['TipoDocumento']?['Value'], ''), string(coalesce(item()?['TipoDocumento'], '')))), 'CORP')), not(contains(toUpper(coalesce(item()?['Title'], '')), '[CORP]')), or(startsWith(toUpper(coalesce(item()?['IdControleSST'], '')), 'PT-'), startsWith(toUpper(coalesce(item()?['ChaveDocumento'], '')), 'AUD-PT-'), startsWith(toUpper(coalesce(item()?['Title'], '')), '[AUDITORIA PT'), equals(if(startsWith(trim(string(coalesce(item()?['TipoDocumento'], ''))), '{'), coalesce(item()?['TipoDocumento']?['Value'], ''), string(coalesce(item()?['TipoDocumento'], ''))), 'Auditoria PT')))\"}}"
+    },
+    {
+      "node_id": "Filtrar_Desvios_Meta_Competencia",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Desvios Meta Competencia",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Desvios Meta Competencia (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Planos_Acao_Competencia\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Obter_Desvios_Meta_PT_Mes')?['value'], json('[]'))\",\"where\":\"@equals(coalesce(item()?['MesAno'], ''), outputs('Compor_Config_Mensal')?['AnoMesFiltro'])\"}}"
+    },
+    {
+      "node_id": "Inicializar_Array_Extrato_Auditor",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Inicializar Array Extrato Auditor",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Inicializar Array Extrato Auditor (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Desvios_Meta_Competencia\":[\"Succeeded\"]},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"VarExtratoDesviosPorAuditor\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "parent_scope_id": null,
+      "node_kind": "loop",
+      "title": "Aplicar a cada Auditor Extrato Mensal",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] Aplicar a cada Auditor Extrato Mensal (builtin_foreach::Foreach) | Iterates over: @outputs('Compor_Config_Mensal')?['MatrizAuditoresPT']",
+      "wdl_fragment_json": "{\"foreach\":\"@outputs('Compor_Config_Mensal')?['MatrizAuditoresPT']\",\"actions\":{\"_nested_action_keys\":[\"Filtrar_Desvios_Meta_Do_Auditor_No_Mes\",\"Anexar_Linha_Extrato_Auditor\"]},\"runAfter\":{\"Inicializar_Array_Extrato_Auditor\":[\"Succeeded\"]},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Filtrar_Desvios_Meta_Do_Auditor_No_Mes",
+      "parent_scope_id": "Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "node_kind": "action",
+      "title": "Filtrar Desvios Meta Do Auditor No Mes",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Desvios Meta Do Auditor No Mes (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Filtrar_Desvios_Meta_Competencia')\",\"where\":\"@equals(toLower(coalesce(item()?['AuditorEmail'], '')), toLower(items('Aplicar_a_cada_Auditor_Extrato_Mensal')?['Email']))\"}}"
+    },
+    {
+      "node_id": "Anexar_Linha_Extrato_Auditor",
+      "parent_scope_id": "Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "node_kind": "action",
+      "title": "Anexar Linha Extrato Auditor",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Anexar Linha Extrato Auditor (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Desvios_Meta_Do_Auditor_No_Mes\":[\"Succeeded\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"VarExtratoDesviosPorAuditor\",\"value\":{\"Auditor\":\"@items('Aplicar_a_cada_Auditor_Extrato_Mensal')?['Nome']\",\"QuantidadeDesvios\":\"@length(body('Filtrar_Desvios_Meta_Do_Auditor_No_Mes'))\"}}}"
+    },
+    {
+      "node_id": "Criar_Tabela_HTML_Extrato_Desvios_Auditor",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Criar Tabela HTML Extrato Desvios Auditor",
+      "connector_id": "builtin_table",
+      "operation_id": "Table",
+      "summary": "[ACTION] Criar Tabela HTML Extrato Desvios Auditor (builtin_table::Table)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Aplicar_a_cada_Auditor_Extrato_Mensal\":[\"Succeeded\"]},\"type\":\"Table\",\"inputs\":{\"from\":\"@variables('VarExtratoDesviosPorAuditor')\",\"format\":\"HTML\"}}"
+    },
+    {
+      "node_id": "Estilizar_Tabela_Extrato_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Estilizar Tabela Extrato Outlook",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Estilizar Tabela Extrato Outlook (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Barras_Desvios_Auditor_Teams\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@concat('<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse; width:100%; margin:6px 0;\\\">', join(body('Selecionar_Barras_Desvios_Auditor_Outlook'), ''), '</table>')\"}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Auditorias",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Auditorias",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Auditorias (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Estilizar_Tabela_Extrato_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Auditorias_Competencia')\",\"select\":{\"IDAuditoria\":\"@string(coalesce(item()?['ID'], item()?['Id'], '-'))\",\"CodigoAuditoria\":\"@coalesce(item()?['Title'], '-')\",\"PT\":\"@coalesce(item()?['NumeroPT'], item()?['Title'], '-')\",\"Data\":\"@if(and(greaterOrEquals(length(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), '')), 10), contains(substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 0, 10), '-')), concat(substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 8, 2), '/', substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 5, 2), '/', substring(coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), ''), 0, 4)), coalesce(coalesce(item()?['DataAuditoria'], item()?['Created']), '-'))\",\"Auditor\":\"@coalesce(item()?['Auditor1Nome'], '-')\",\"Email\":\"@coalesce(item()?['AuditorEmail'], '-')\",\"Papel\":\"@coalesce(item()?['FuncaoAuditor'], '-')\",\"Emitente\":\"@if(or(equals(coalesce(item()?['EmitenteNome'], ''), ''), equals(coalesce(item()?['EmitenteNome'], ''), 'Nao Informado')), 'Não informado', item()?['EmitenteNome'])\",\"Status\":\"@coalesce(item()?['ResultadoAuditoria'], '-')\",\"Sim\":\"@if(empty(trim(string(coalesce(item()?['TotalItensSim'], '')))), 0, int(first(split(trim(string(item()?['TotalItensSim'])), '.'))))\",\"Nao\":\"@if(empty(trim(string(coalesce(item()?['TotalItensNao'], '')))), 0, int(first(split(trim(string(item()?['TotalItensNao'])), '.'))))\",\"NA\":\"@if(empty(trim(string(coalesce(item()?['TotalItensNA'], '')))), 0, int(first(split(trim(string(item()?['TotalItensNA'])), '.'))))\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Desvios",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Desvios",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Desvios (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Auditorias\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Desvios_Competencia')\",\"select\":{\"Codigo\":\"@item()?['Title']\",\"Tipo\":\"@item()?['TipoDesvio']\",\"Data\":\"@item()?['DataOcorrencia']\",\"Auditor\":\"@item()?['AuditorNome']\",\"PT\":\"@item()?['NumeroPT']\",\"Pergunta\":\"@slice(coalesce(item()?['NumeroPerguntaAnexoU'], ''), 0, 70)\",\"Desvio\":\"@slice(coalesce(item()?['DescricaoDesvio'], ''), 0, 90)\",\"Criticidade\":\"@if(startsWith(trim(string(coalesce(item()?['Criticidade'], ''))), '{'), coalesce(item()?['Criticidade']?['Value'], '-'), string(coalesce(item()?['Criticidade'], '-')))\",\"Status\":\"@if(startsWith(trim(string(coalesce(item()?['StatusPlanoAcao'], item()?['StatusDesvio'], ''))), '{'), coalesce(item()?['StatusPlanoAcao']?['Value'], item()?['StatusDesvio']?['Value'], 'Aberto'), string(coalesce(item()?['StatusPlanoAcao'], item()?['StatusDesvio'], 'Aberto')))\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Resumo_Planos_Acao",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Resumo Planos Acao",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Resumo Planos Acao (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Desvios\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Planos_Acao_Competencia')\",\"select\":{\"IDPlano\":\"@string(coalesce(item()?['ID'], item()?['Id'], '-'))\",\"IDAuditoriaRef\":\"@if(greater(length(body('Selecionar_Resumo_Auditorias')), 0), first(body('Selecionar_Resumo_Auditorias'))?['IDAuditoria'], '-')\",\"IDControle\":\"@coalesce(item()?['IdControleSST'], item()?['ChaveDocumento'], '-')\",\"ChaveDocumento\":\"@coalesce(item()?['ChaveDocumento'], '-')\",\"Titulo\":\"@coalesce(item()?['Title'], '-')\",\"Responsavel\":\"@coalesce(item()?['Funcionario'], item()?['ColaboradorAfetado'], '-')\",\"ItemNaoConforme\":\"@coalesce(item()?['ItemNaoConforme'], '-')\",\"RecomendacaoProcedimento\":\"@coalesce(item()?['AcaoRecomendada'], '-')\",\"ReferenciaNormativa\":\"@coalesce(item()?['ReferenciaNormativa'], '040.010.040.025.PR')\",\"Criticidade\":\"@if(startsWith(trim(string(coalesce(item()?['Criticidade'], ''))), '{'), coalesce(item()?['Criticidade']?['Value'], '-'), string(coalesce(item()?['Criticidade'], '-')))\",\"Prazo\":\"@if(and(greaterOrEquals(length(coalesce(item()?['PrazoRegularizacao'], item()?['PrazoResolucao'], '')), 10), contains(substring(coalesce(item()?['PrazoRegularizacao'], item()?['PrazoResolucao'], ''), 0, 10), '-')), concat(substring(coalesce(item()?['PrazoRegularizacao'], item()?['PrazoResolucao'], ''), 8, 2), '/', substring(coalesce(item()?['PrazoRegularizacao'], item()?['PrazoResolucao'], ''), 5, 2), '/', substring(coalesce(item()?['PrazoRegularizacao'], item()?['PrazoResolucao'], ''), 0, 4)), coalesce(item()?['PrazoRegularizacao'], item()?['PrazoResolucao'], '-'))\",\"Status\":\"@if(startsWith(trim(string(coalesce(item()?['StatusAcao'], ''))), '{'), coalesce(item()?['StatusAcao']?['Value'], 'Aberto'), string(coalesce(item()?['StatusAcao'], 'Aberto')))\"}}}"
+    },
+    {
+      "node_id": "Chamar_Agente_Relatorio_Mensal_PT",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Chamar Agente Relatorio Mensal PT",
+      "connector_id": "shared_agentnode",
+      "operation_id": "InvokeAgent",
+      "summary": "[AGENT_NODE] Chamar Agente Relatorio Mensal PT (shared_agentnode::InvokeAgent)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Filtrar_Planos_PT_Abertos_Mes\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"body/agentId\":\"new_EnterpriseCopilotAgent\",\"body/prompt\":\"MODO: RELATORIO_MENSAL_PT\\nCompetencia: @{outputs('Compor_Config_Mensal')?['MesReferencia']}\\nProcedimento: 040.010.040.025.PR (Item 6.5.2 - Template Padrão)\\nMeta Mensal Base operacional: 54 auditorias (13 auditores semanais x 4 sem + Gerente Gustavo 2/mes)\\nTotal Auditorias Realizadas no Mes: @{string(length(body('Selecionar_Resumo_Auditorias')))} de 54\\nTotal Desvios de Meta no Mes (Operational_Goals): @{string(length(body('Filtrar_Desvios_Meta_Competencia')))}\\nTotal Desvios Tecnicos de Campo (Template Padrão) no Mes: @{string(length(body('Selecionar_Resumo_Desvios')))}\\nTotal Planos de Acao Exclusivos de PT no Mes: @{string(length(body('Selecionar_Resumo_Planos_Acao')))}\\nResumo Auditorias de PT: @{string(take(body('Selecionar_Resumo_Auditorias'), 15))}\\nResumo Planos de Acao Exclusivos de PT (ZERO CORP): @{string(take(body('Selecionar_Resumo_Planos_Acao'), 10))}\\n\\nINSTRUCAO GERENCIAL ESTRITA:\\n1. PROIBIDO gerar tabelas HTML (PROIBIDO usar tags table, thead, tbody, tr, th, td). Os graficos de barras por auditor, termometro da meta e cards visuais ja estao renderizados no painel.\\n2. PROIBIDO mencionar CORP ou qualquer plano que nao seja de PT.\\n3. Escreva um Briefing Executivo ultra-enxuto (maximo 6 a 8 linhas no total) usando apenas h3, p, ul, li, strong com 3 blocos curtos:\\n- <h3>🎯 Síntese Executiva do Mês</h3> (1 paragrafo de no maximo 2 frases)\\n- <h3>⚠️ Tratativa Crítica de PT (Template Padrão)</h3> (ate 2 bullets curtos de 1 linha sobre os planos PT-*)\\n- <h3>🚀 Direcionamento Gerencial (Próximo Ciclo)</h3> (ate 2 bullets diretos de 1 linha para a gestao).\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_agentnode\",\"operationId\":\"InvokeAgent\",\"connectionName\":\"shared_agentnode\"}}}"
+    },
+    {
+      "node_id": "Extrair_HTML_Agente",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Extrair HTML Agente",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Extrair HTML Agente (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Chamar_Agente_Relatorio_Mensal_PT\":[\"Succeeded\",\"Failed\",\"TimedOut\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(if(contains(coalesce(body('Chamar_Agente_Relatorio_Mensal_PT')?['result'], body('Chamar_Agente_Relatorio_Mensal_PT')?['message'], ''), '<h3'), slice(coalesce(body('Chamar_Agente_Relatorio_Mensal_PT')?['result'], body('Chamar_Agente_Relatorio_Mensal_PT')?['message'], ''), indexOf(coalesce(body('Chamar_Agente_Relatorio_Mensal_PT')?['result'], body('Chamar_Agente_Relatorio_Mensal_PT')?['message'], ''), '<h3')), coalesce(body('Chamar_Agente_Relatorio_Mensal_PT')?['result'], body('Chamar_Agente_Relatorio_Mensal_PT')?['message'], '<h3>1. Resumo Executivo de Auditorias de PT</h3><p>Relatório mensal consolidado automaticamente a partir das listas oficiais do SharePoint da Base operacional (operacional).</p>')), '```html', ''), '```', '')\"}"
+    },
+    {
+      "node_id": "Estilizar_HTML_Agente_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "agent_node",
+      "title": "Estilizar HTML Agente Outlook",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[AGENT_NODE] Estilizar HTML Agente Outlook (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Extrair_HTML_Agente\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(replace(replace(replace(string(outputs('Extrair_HTML_Agente')), '<h3>', '<h3 style=\\\"color:#4ade80; font-size:15px; font-weight:700; margin:12px 0 6px 0; border-bottom:1px solid #23533e; padding-bottom:4px;\\\">'), '<p>', '<p style=\\\"color:#e6f4ed; font-size:13px; line-height:1.5; margin:6px 0;\\\">'), '<ul>', '<ul style=\\\"color:#e6f4ed; font-size:13px; line-height:1.5; margin:6px 0; padding-left:18px;\\\">'), '<li>', '<li style=\\\"margin-bottom:4px; color:#e6f4ed;\\\">'), '<strong>', '<strong style=\\\"color:#ffd60a;\\\">')\"}"
+    },
+    {
+      "node_id": "Compor_HTML_Executivo_Mensal",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor HTML Executivo Mensal",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor HTML Executivo Mensal (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Estilizar_HTML_Agente_Outlook\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<!DOCTYPE html>\\n<html>\\n<head><meta charset=\\\"utf-8\\\"></head>\\n<body bgcolor=\\\"#0b1f17\\\" style=\\\"margin:0; padding:0; background-color:#0b1f17; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color:#e6f4ed;\\\">\\n  <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; width:100%; margin:0; padding:0;\\\">\\n    <tr>\\n      <td align=\\\"center\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"background-color:#0b1f17; padding:20px 12px;\\\">\\n        <table width=\\\"860\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0b1f17\\\" style=\\\"width:860px; max-width:860px; background-color:#0b1f17;\\\">\\n          <tr>\\n            <td bgcolor=\\\"#004d26\\\" style=\\\"background-color:#004d26; padding:22px 26px; border:1px solid #007a3d; border-bottom:4px solid #ffd60a;\\\">\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\n                <tr>\\n                  <td align=\\\"left\\\"><span style=\\\"background-color:#003319; color:#ffd60a; padding:4px 10px; font-size:11px; font-weight:700; text-transform:uppercase; border:1px solid #007a3d;\\\">Empresa Corporativa • BASE operacional (operacional) • PAINEL GERENCIAL MENSAL</span></td>\\n                  <td align=\\\"right\\\" style=\\\"font-size:12px; color:#b7e4c7; font-weight:600;\\\">Emissão: @{outputs('Compor_Config_Mensal')?['DataEmissao']}</td>\\n                </tr>\\n                <tr>\\n                  <td colspan=\\\"2\\\" style=\\\"padding-top:12px;\\\">\\n                    <div style=\\\"font-size:22px; font-weight:800; color:#ffffff;\\\">📊 Painel Executivo Mensal — Auditorias de PT, Meta e Planos de Ação de PT</div>\\n                    <div style=\\\"margin-top:4px; font-size:13px; color:#d8f3dc;\\\">Competência <strong style=\\\"color:#ffd60a;\\\">@{outputs('Compor_Config_Mensal')?['MesReferencia']}</strong> • Procedimento <strong>040.010.040.025.PR (Item 6.5.2 — Template Padrão)</strong></div>\\n                  </td>\\n                </tr>\\n              </table>\\n            </td>\\n          </tr>\\n          <tr><td height=\\\"14\\\" style=\\\"font-size:1px; line-height:14px;\\\">&nbsp;</td></tr>\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; padding:18px 22px;\\\">\\n              <div style=\\\"font-size:15px; font-weight:700; color:#ffd60a; margin-bottom:10px;\\\">📈 Gráfico 1 — Termômetro da Meta Mensal &amp; Indicadores Chave</div>\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"margin-bottom:12px;\\\">\\n                <tr>\\n                  <td width=\\\"24%\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-top:3px solid #ef4444; padding:12px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; color:#95d5b2; text-transform:uppercase; font-weight:700;\\\">Auditorias no Mês</div>\\n                    <div style=\\\"font-size:24px; font-weight:800; color:#ffffff; margin:4px 0;\\\">@{length(body('Selecionar_Resumo_Auditorias'))} / 54</div>\\n                    <div style=\\\"font-size:11px; color:#fca5a5;\\\">Meta Mensal operacional</div>\\n                  </td>\\n                  <td width=\\\"1.3%\\\">&nbsp;</td>\\n                  <td width=\\\"24%\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-top:3px solid #fbbf24; padding:12px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; color:#95d5b2; text-transform:uppercase; font-weight:700;\\\">Desvios de Meta</div>\\n                    <div style=\\\"font-size:24px; font-weight:800; color:#ffd60a; margin:4px 0;\\\">@{length(body('Filtrar_Desvios_Meta_Competencia'))}</div>\\n                    <div style=\\\"font-size:11px; color:#b7e4c7;\\\">Omissões no Mês</div>\\n                  </td>\\n                  <td width=\\\"1.3%\\\">&nbsp;</td>\\n                  <td width=\\\"24%\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-top:3px solid #f97316; padding:12px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; color:#95d5b2; text-transform:uppercase; font-weight:700;\\\">Desvios Template Padrão</div>\\n                    <div style=\\\"font-size:24px; font-weight:800; color:#ffffff; margin:4px 0;\\\">@{length(body('Selecionar_Resumo_Desvios'))}</div>\\n                    <div style=\\\"font-size:11px; color:#fdba74;\\\">Achados de Campo</div>\\n                  </td>\\n                  <td width=\\\"1.3%\\\">&nbsp;</td>\\n                  <td width=\\\"24%\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-top:3px solid #38bdf8; padding:12px; text-align:center;\\\">\\n                    <div style=\\\"font-size:11px; color:#95d5b2; text-transform:uppercase; font-weight:700;\\\">Planos de Ação PT</div>\\n                    <div style=\\\"font-size:24px; font-weight:800; color:#38bdf8; margin:4px 0;\\\">@{length(body('Selecionar_Resumo_Planos_Acao'))}</div>\\n                    <div style=\\\"font-size:11px; color:#b7e4c7;\\\">Exclusivos de PT</div>\\n                  </td>\\n                </tr>\\n              </table>\\n              <div style=\\\"font-size:12px; color:#d8f3dc; margin-bottom:4px;\\\"><strong>Progresso da Meta Mensal (54 Auditorias):</strong> @{length(body('Selecionar_Resumo_Auditorias'))} realizadas (@{div(mul(length(body('Selecionar_Resumo_Auditorias')), 100), 54)}%)</div>\\n              <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#091812\\\" style=\\\"background-color:#091812; border:1px solid #23533e; margin-bottom:12px;\\\">\\n                <tr>\\n                  <td width=\\\"@{max(min(div(mul(length(body('Selecionar_Resumo_Auditorias')), 100), 54), 100), 2)}%\\\" height=\\\"16\\\" bgcolor=\\\"#10b981\\\" style=\\\"background-color:#10b981; font-size:1px;\\\">&nbsp;</td>\\n                  <td width=\\\"@{sub(100, max(min(div(mul(length(body('Selecionar_Resumo_Auditorias')), 100), 54), 100), 2))}%\\\" height=\\\"16\\\"></td>\\n                </tr>\\n              </table>\\n              <div style=\\\"font-size:13px; font-weight:700; color:#4ade80; margin-bottom:6px;\\\">🔍 Radiografia Visual das PTs Auditadas no Mês (Template Padrão):</div>\\n              @{if(greater(length(body('Selecionar_Grafico_Auditorias_Outlook')), 0), join(body('Selecionar_Grafico_Auditorias_Outlook'), ''), '<div style=\\\"font-size:12px; color:#94a3b8;\\\">Nenhuma auditoria registrada no período.</div>')}\\n            </td>\\n          </tr>\\n          <tr><td height=\\\"14\\\" style=\\\"font-size:1px; line-height:14px;\\\">&nbsp;</td></tr>\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; padding:18px 22px;\\\">\\n              <div style=\\\"font-size:15px; font-weight:700; color:#ffd60a; margin-bottom:4px;\\\">📊 Gráfico 2 — Desvios de Meta por Auditor (Lista: Operational_Goals)</div>\\n              <div style=\\\"font-size:12px; color:#b7e4c7; margin-bottom:8px;\\\">Comparativo visual de omissões acumuladas no mês por particomitente da matriz (Total: <strong style=\\\"color:#ffffff;\\\">@{length(body('Filtrar_Desvios_Meta_Competencia'))}</strong>)</div>\\n              @{outputs('Estilizar_Tabela_Extrato_Outlook')}\\n            </td>\\n          </tr>\\n          <tr><td height=\\\"14\\\" style=\\\"font-size:1px; line-height:14px;\\\">&nbsp;</td></tr>\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; padding:18px 22px;\\\">\\n              <div style=\\\"font-size:15px; font-weight:700; color:#ffd60a; margin-bottom:6px;\\\">🛠️ Gráfico 3 — Planos de Ação Exclusivos de Auditoria de PT (Compliance_Matrix)</div>\\n              @{if(greater(length(body('Selecionar_Cards_Planos_PT_Outlook')), 0), join(body('Selecionar_Cards_Planos_PT_Outlook'), ''), '<div style=\\\"font-size:12px; color:#4ade80;\\\">🟢 Nenhum plano de ação pendente para Auditoria de PT neste mês.</div>')}\\n            </td>\\n          </tr>\\n          <tr><td height=\\\"14\\\" style=\\\"font-size:1px; line-height:14px;\\\">&nbsp;</td></tr>\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; padding:18px 22px;\\\">\\n              <div style=\\\"font-size:15px; font-weight:700; color:#ffffff; margin-bottom:6px;\\\">🧠 Síntese Gerencial &amp; Tomada de Decisão (Agente Auditor de PT)</div>\\n              @{outputs('Estilizar_HTML_Agente_Outlook')}\\n            </td>\\n          </tr>\\n          <tr><td height=\\\"14\\\" style=\\\"font-size:1px; line-height:14px;\\\">&nbsp;</td></tr>\\n          <tr>\\n            <td bgcolor=\\\"#122c21\\\" style=\\\"background-color:#122c21; border:1px solid #1f4736; padding:14px 22px; text-align:center; font-size:12px;\\\">\\n              <a href=\\\"@{outputs('Compor_Config_Mensal')?['LinkDesviosMeta']}\\\" style=\\\"color:#ffd60a; font-weight:700; text-decoration:none; margin-right:16px;\\\">🔗 Operational_Goals</a>\\n              <a href=\\\"@{outputs('Compor_Config_Mensal')?['LinkSharePoint']}\\\" style=\\\"color:#4ade80; font-weight:700; text-decoration:none; margin-right:16px;\\\">🔗 Processed_Audits</a>\\n              <a href=\\\"@{outputs('Compor_Config_Mensal')?['LinkPlanosAcao']}\\\" style=\\\"color:#60a5fa; font-weight:700; text-decoration:none;\\\">🔗 Compliance_Matrix (Apenas PT)</a>\\n            </td>\\n          </tr>\\n        </table>\\n      </td>\\n    </tr>\\n  </table>\\n</body>\\n</html>\"}"
+    },
+    {
+      "node_id": "Sanitizar_Relatorio_HTML",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Sanitizar Relatorio HTML",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Sanitizar Relatorio HTML (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_HTML_Executivo_Mensal\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@replace(replace(string(outputs('Compor_HTML_Executivo_Mensal')), '```html', ''), '```', '')\"}"
+    },
+    {
+      "node_id": "Compor_Painel_HTML_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Compor Painel HTML Teams",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Painel HTML Teams (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Sanitizar_Relatorio_HTML\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"<div></div><h2>📊 PAINEL GERENCIAL MENSAL DE AUDITORIA DE PT — BASE operacional (operacional)</h2><p><b>Empresa Corporativa</b> • Competência: <b>@{outputs('Compor_Config_Mensal')?['MesReferencia']}</b> • Emissão: @{outputs('Compor_Config_Mensal')?['DataEmissao']}<br><i>Procedimento 040.010.040.025.PR (Item 6.5.2 — Template Padrão)</i></p><hr><h3>📈 Gráfico 1 — Termômetro da Meta Mensal &amp; PTs Auditadas no Mês (com ID)</h3><p>🎯 <b>Meta de Quantidade de Auditorias:</b> <code>██░░░░░░░░░░░░░░░░░░</code> <b>@{length(body('Selecionar_Resumo_Auditorias'))} de 54 auditorias realizadas (@{div(mul(length(body('Selecionar_Resumo_Auditorias')), 100), 54)}% da meta mensal)</b><br>👥 <b>Omissões de Meta no Mês (Auditores que não auditaram):</b> <b>@{length(body('Filtrar_Desvios_Meta_Competencia'))}</b> &nbsp;|&nbsp; 🔍 <b>Itens do Checklist Template Padrão Reprovados em Campo:</b> <b>@{length(body('Selecionar_Resumo_Desvios'))}</b> &nbsp;|&nbsp; 🛠️ <b>Planos de Ação de PT Abertos:</b> <b>@{length(body('Selecionar_Resumo_Planos_Acao'))}</b></p><ul>@{if(greater(length(body('Selecionar_Lista_Auditorias_Teams')), 0), join(body('Selecionar_Lista_Auditorias_Teams'), ''), '<li>Nenhuma auditoria de PT registrada no período.</li>')}</ul><h3>📊 Gráfico 2 — Cumprimento da Meta por Auditor (Operational_Goals)</h3><ul>@{join(body('Selecionar_Barras_Desvios_Auditor_Teams'), '')}</ul><h3>🛠️ Gráfico 3 — Planos de Ação Exclusivos de PT (Zero CORP)</h3><ul>@{if(greater(length(body('Selecionar_Cards_Planos_PT_Teams')), 0), join(body('Selecionar_Cards_Planos_PT_Teams'), ''), '<li>🟢 Nenhum plano de ação de PT aberto no mês.</li>')}</ul><hr>@{outputs('Extrair_HTML_Agente')}<hr><p>🔗 <a href=\\\"@{outputs('Compor_Config_Mensal')?['LinkDesviosMeta']}\\\"><b>Operational_Goals</b></a> | <a href=\\\"@{outputs('Compor_Config_Mensal')?['LinkSharePoint']}\\\"><b>Processed_Audits</b></a> | <a href=\\\"@{outputs('Compor_Config_Mensal')?['LinkPlanosAcao']}\\\"><b>Compliance_Matrix</b></a></p>\"}"
+    },
+    {
+      "node_id": "Enviar_Email_Relatorio_Mensal_PT",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Enviar Email Relatorio Mensal PT",
+      "connector_id": "shared_office365",
+      "operation_id": "SendEmailV2",
+      "summary": "[ACTION] Enviar Email Relatorio Mensal PT (shared_office365::SendEmailV2) | Subject: @concat('📋 [Enterprise operacional] Extrato Mensal dos Desvios (Quantidade por Auditor) e Relatório Mensal de ",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Painel_HTML_Teams\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"parameters\":{\"emailMessage/To\":\"@if(outputs('Compor_Config_Mensal')?['ModoPiloto'], outputs('Compor_Config_Mensal')?['EmailPiloto'], concat(outputs('Compor_Config_Mensal')?['EmailPiloto'], ';', outputs('Compor_Config_Mensal')?['EmailGerente']))\",\"emailMessage/Subject\":\"@concat('📋 [Enterprise operacional] Extrato Mensal dos Desvios (Quantidade por Auditor) e Relatório Mensal de PT — ', outputs('Compor_Config_Mensal')?['MesReferencia'])\",\"emailMessage/Body\":\"@outputs('Sanitizar_Relatorio_HTML')\",\"emailMessage/Importance\":\"High\"},\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_office365\",\"operationId\":\"SendEmailV2\",\"connectionName\":\"shared_office365\"}}}"
+    },
+    {
+      "node_id": "Selecionar_Barras_Desvios_Auditor_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Barras Desvios Auditor Outlook",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Barras Desvios Auditor Outlook (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Tabela_HTML_Extrato_Desvios_Auditor\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@variables('VarExtratoDesviosPorAuditor')\",\"select\":\"@concat('<tr>','<td width=\\\"175\\\" style=\\\"padding:5px 8px; color:#e6f4ed; font-size:12px; font-weight:600; border-bottom:1px solid #1a3a2c;\\\">', item()?['Auditor'], '</td>','<td width=\\\"430\\\" style=\\\"padding:5px 8px; border-bottom:1px solid #1a3a2c;\\\">','<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#091812\\\" style=\\\"background-color:#091812; border:1px solid #1f4736;\\\"><tr>',if(equals(int(item()?['QuantidadeDesvios']), 0), '<td width=\\\"12%\\\" height=\\\"14\\\" bgcolor=\\\"#10b981\\\" style=\\\"background-color:#10b981; font-size:1px; line-height:14px;\\\">&nbsp;</td><td width=\\\"88%\\\"></td>', concat('<td width=\\\"', string(min(mul(int(item()?['QuantidadeDesvios']), 25), 100)), '%\\\" height=\\\"14\\\" bgcolor=\\\"#ef4444\\\" style=\\\"background-color:#ef4444; font-size:1px; line-height:14px;\\\">&nbsp;</td><td width=\\\"', string(sub(100, min(mul(int(item()?['QuantidadeDesvios']), 25), 100))), '%\\\"></td>')),'</tr></table></td>','<td width=\\\"115\\\" align=\\\"right\\\" style=\\\"padding:5px 8px; font-size:12px; font-weight:700; border-bottom:1px solid #1a3a2c; color:', if(equals(int(item()?['QuantidadeDesvios']), 0), '#4ade80', '#fca5a5'), ';\\\">',if(equals(int(item()?['QuantidadeDesvios']), 0), '🟢 0 (Em dia)', concat('🟥 ', string(item()?['QuantidadeDesvios']), ' desvio(s)')),'</td></tr>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Barras_Desvios_Auditor_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Barras Desvios Auditor Teams",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Barras Desvios Auditor Teams (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Barras_Desvios_Auditor_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@variables('VarExtratoDesviosPorAuditor')\",\"select\":\"@concat('<li><b>', item()?['Auditor'], ':</b> ', if(equals(int(item()?['QuantidadeDesvios']), 0), '🟢 <code>██████████</code> <b>Meta em dia (0 omissões no mês)</b>', concat('🟥 <code>░░░░░░░░░░</code> <b>Faltou realizar ', string(item()?['QuantidadeDesvios']), ' auditoria(s) obrigatória(s) no mês (', string(item()?['QuantidadeDesvios']), ' desvio de meta)</b>')), '</li>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Grafico_Auditorias_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Grafico Auditorias Outlook",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Grafico Auditorias Outlook (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Resumo_Planos_Acao\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Auditorias')\",\"select\":\"@concat('<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-left:4px solid ', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NÃO'), '#ef4444', '#10b981'), '; margin-bottom:8px;\\\">','<tr><td style=\\\"padding:10px 14px;\\\">','<div style=\\\"font-size:13px; color:#ffffff; font-weight:700;\\\">🆔 ID da Auditoria: <span style=\\\"color:#38bdf8;\\\">#', item()?['IDAuditoria'], '</span> (<code>', item()?['CodigoAuditoria'], '</code>) • 🏷️ PT Auditada: <span style=\\\"color:#ffd60a;\\\">PT ', item()?['PT'], '</span> • Data: ', item()?['Data'], ' • Auditor: <span style=\\\"color:#ffd60a;\\\">', item()?['Auditor'], '</span> • Resultado da PT: ', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NÃO'), '<span style=\\\"color:#fca5a5;\\\">🔴 PT Reprovada (Não Conforme)</span>', '<span style=\\\"color:#4ade80;\\\">🟢 PT Aprovada (Conforme)</span>'), '</div>','<div style=\\\"font-size:11px; color:#b7e4c7; margin:6px 0 4px 0;\\\">Checklist Template Padrão avaliado nesta PT (20 perguntas): <strong style=\\\"color:#4ade80;\\\">✅ ', string(item()?['Sim']), ' perguntas conformes</strong> &nbsp;|&nbsp; <strong style=\\\"color:#fca5a5;\\\">❌ ', string(item()?['Nao']), ' pergunta(s) com falha em campo</strong> &nbsp;|&nbsp; <strong style=\\\"color:#94a3b8;\\\">⚪ ', string(item()?['NA']), ' não aplicáveis ao serviço</strong></div>','<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse;\\\"><tr>','<td width=\\\"', string(max(mul(int(item()?['Sim']), 5), 1)), '%\\\" height=\\\"10\\\" bgcolor=\\\"#10b981\\\" style=\\\"background-color:#10b981; font-size:1px;\\\">&nbsp;</td>',if(greater(int(item()?['Nao']), 0), concat('<td width=\\\"', string(mul(int(item()?['Nao']), 5)), '%\\\" height=\\\"10\\\" bgcolor=\\\"#ef4444\\\" style=\\\"background-color:#ef4444; font-size:1px;\\\">&nbsp;</td>'), ''),if(greater(int(item()?['NA']), 0), concat('<td width=\\\"', string(mul(int(item()?['NA']), 5)), '%\\\" height=\\\"10\\\" bgcolor=\\\"#475569\\\" style=\\\"background-color:#475569; font-size:1px;\\\">&nbsp;</td>'), ''),'</tr></table>','</td></tr></table>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Lista_Auditorias_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Lista Auditorias Teams",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Lista Auditorias Teams (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Grafico_Auditorias_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Auditorias')\",\"select\":\"@concat('<li>🆔 <b>ID da Auditoria: #', item()?['IDAuditoria'], '</b> (<code>', item()?['CodigoAuditoria'], '</code>) • <b>PT Auditada: ', item()?['PT'], '</b> • Data: <b>', item()?['Data'], '</b> • Auditor: <b>', item()?['Auditor'], '</b><br>','&nbsp;&nbsp;&nbsp;↳ <b>Resultado da PT:</b> ', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NAO'), '🔴 <b>PT Reprovada (Não Conforme)</b>', if(contains(toUpper(coalesce(item()?['Status'], '')), 'NÃO'), '🔴 <b>PT Reprovada (Não Conforme)</b>', '🟢 <b>PT Aprovada (Conforme)</b>')), ' — <i>Checklist de 20 perguntas do Template Padrão nesta PT:</i> ✅ <b>', string(item()?['Sim']), ' itens corretos</b> | ❌ <b>', string(item()?['Nao']), ' item(ns) com falha em campo</b> | ⚪ <b>', string(item()?['NA']), ' itens não aplicáveis ao serviço</b></li>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Cards_Planos_PT_Outlook",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Cards Planos PT Outlook",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Cards Planos PT Outlook (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Lista_Auditorias_Teams\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Planos_Acao')\",\"select\":\"@concat('<table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0f261c\\\" style=\\\"background-color:#0f261c; border:1px solid #23533e; border-left:4px solid #ef4444; margin-bottom:8px;\\\">','<tr><td style=\\\"padding:10px 14px;\\\">','<div style=\\\"font-size:13px; font-weight:700; color:#ffd60a;\\\">🛠️ ', item()?['IDControle'], ' • 🆔 ID Auditoria: <span style=\\\"color:#38bdf8;\\\">#', item()?['IDAuditoriaRef'], '</span> • 🆔 ID Plano: <span style=\\\"color:#38bdf8;\\\">#', item()?['IDPlano'], '</span> • Criticidade: <span style=\\\"color:#fca5a5;\\\">', item()?['Criticidade'], '</span> • Prazo: <span style=\\\"color:#ffffff;\\\">', item()?['Prazo'], '</span> • Status: <span style=\\\"color:#4ade80;\\\">', item()?['Status'], '</span></div>','<div style=\\\"font-size:12px; color:#e6f4ed; margin-top:4px;\\\"><strong>Item Template Padrão:</strong> ', item()?['ItemNaoConforme'], ' | <strong>Resp.:</strong> ', item()?['Responsavel'], ' (', item()?['ReferenciaNormativa'], ')</div>','<div style=\\\"font-size:12px; color:#b7e4c7; margin-top:3px;\\\"><strong>Ação Chave:</strong> ', item()?['RecomendacaoProcedimento'], '</div>','<div style=\\\"margin-top:6px;\\\"><a href=\\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Compliance_Matrix/EditForm.aspx?ID=', item()?['IDPlano'], '\\\" style=\\\"background-color:#007a3d; color:#ffffff; padding:4px 10px; font-size:11px; font-weight:700; text-decoration:none; border:1px solid #4ade80; display:inline-block;\\\">✅ Concluir / Editar Plano #', item()?['IDPlano'], '</a></div>','</td></tr></table>')\"}}"
+    },
+    {
+      "node_id": "Selecionar_Cards_Planos_PT_Teams",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Selecionar Cards Planos PT Teams",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Selecionar Cards Planos PT Teams (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Cards_Planos_PT_Outlook\":[\"Succeeded\"]},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Planos_Acao')\",\"select\":\"@concat('<li>🔴 <b>', item()?['IDControle'], '</b> • 🆔 <b>ID da Auditoria: #', item()?['IDAuditoriaRef'], '</b> | 🆔 <b>ID do Plano: #', item()?['IDPlano'], '</b> (Criticidade: <b>', item()?['Criticidade'], '</b> | Prazo: <b>', item()?['Prazo'], '</b> | Status: <b>', item()?['Status'], '</b>)<br>','• <b>Item Template Padrão:</b> ', item()?['ItemNaoConforme'], ' — <b>Resp.:</b> ', item()?['Responsavel'], '<br>','• <b>Ação Chave:</b> ', item()?['RecomendacaoProcedimento'], '<br>','• 👉 <a href=\\\"https://contoso.sharepoint.com/teams/CORP-InspeeseRequisitosLegaisunidade_op/Lists/Compliance_Matrix/EditForm.aspx?ID=', item()?['IDPlano'], '\\\"><b>✅ Concluir / Editar Plano #', item()?['IDPlano'], ' no SharePoint</b></a> <i>(ou clique no botão <b>✅ Concluir Plano de Ação de PT</b> no cartão interativo abaixo)</i></li>')\"}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_PT_Abertos_Mes",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos PT Abertos Mes",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos PT Abertos Mes (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Selecionar_Cards_Planos_PT_Teams\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@body('Selecionar_Resumo_Planos_Acao')\",\"where\":\"@not(equals(toUpper(coalesce(item()?['Status'], '')), 'CONCLUÍDO'))\"}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recurrence_to_Compor_Config_Mensal",
+      "source_node_id": "Recurrence",
+      "target_node_id": "Compor_Config_Mensal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Compor_Config_Mensal_to_Obter_Processed_Audits",
+      "source_node_id": "Compor_Config_Mensal",
+      "target_node_id": "Obter_Processed_Audits",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Obter_Processed_Audits",
+      "source_node_id": "Obter_Processed_Audits",
+      "target_node_id": "Obter_Desvios_PT_Mes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Obter_Desvios_PT_Mes_to_Obter_Planos_Acao_corp_Mes",
+      "source_node_id": "Obter_Desvios_PT_Mes",
+      "target_node_id": "Obter_Planos_Acao_corp_Mes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_5_Obter_Planos_Acao_corp_Mes_to_Obter_Desvios_Meta_PT_Mes",
+      "source_node_id": "Obter_Planos_Acao_corp_Mes",
+      "target_node_id": "Obter_Desvios_Meta_PT_Mes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Obter_Desvios_Meta_PT_Mes_to_Filtrar_Auditorias_Competencia",
+      "source_node_id": "Obter_Desvios_Meta_PT_Mes",
+      "target_node_id": "Filtrar_Auditorias_Competencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Filtrar_Auditorias_Competencia_to_Filtrar_Desvios_Competencia",
+      "source_node_id": "Filtrar_Auditorias_Competencia",
+      "target_node_id": "Filtrar_Desvios_Competencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_Filtrar_Desvios_Competencia_to_Filtrar_Planos_Acao_Competencia",
+      "source_node_id": "Filtrar_Desvios_Competencia",
+      "target_node_id": "Filtrar_Planos_Acao_Competencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Filtrar_Planos_Acao_Competencia_to_Filtrar_Desvios_Meta_Competencia",
+      "source_node_id": "Filtrar_Planos_Acao_Competencia",
+      "target_node_id": "Filtrar_Desvios_Meta_Competencia",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_10_Filtrar_Desvios_Meta_Competencia_to_Inicializar_Array_Extrato_Auditor",
+      "source_node_id": "Filtrar_Desvios_Meta_Competencia",
+      "target_node_id": "Inicializar_Array_Extrato_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Inicializar_Array_Extrato_Auditor_to_Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "source_node_id": "Inicializar_Array_Extrato_Auditor",
+      "target_node_id": "Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_12_Aplicar_a_cada_Auditor_Extrato_Mensal_to_Filtrar_Desvios_Meta_Do_Auditor_No_Mes",
+      "source_node_id": "Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "target_node_id": "Filtrar_Desvios_Meta_Do_Auditor_No_Mes",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_Filtrar_Desvios_Meta_Do_Auditor_No_Mes_to_Anexar_Linha_Extrato_Auditor",
+      "source_node_id": "Filtrar_Desvios_Meta_Do_Auditor_No_Mes",
+      "target_node_id": "Anexar_Linha_Extrato_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_14_Aplicar_a_cada_Auditor_Extrato_Mensal_to_Criar_Tabela_HTML_Extrato_Desvios_Auditor",
+      "source_node_id": "Aplicar_a_cada_Auditor_Extrato_Mensal",
+      "target_node_id": "Criar_Tabela_HTML_Extrato_Desvios_Auditor",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_15_Selecionar_Barras_Desvios_Auditor_Teams_to_Estilizar_Tabela_Extrato_Outlook",
+      "source_node_id": "Selecionar_Barras_Desvios_Auditor_Teams",
+      "target_node_id": "Estilizar_Tabela_Extrato_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_16_Estilizar_Tabela_Extrato_Outlook_to_Selecionar_Resumo_Auditorias",
+      "source_node_id": "Estilizar_Tabela_Extrato_Outlook",
+      "target_node_id": "Selecionar_Resumo_Auditorias",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_17_Selecionar_Resumo_Auditorias_to_Selecionar_Resumo_Desvios",
+      "source_node_id": "Selecionar_Resumo_Auditorias",
+      "target_node_id": "Selecionar_Resumo_Desvios",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_18_Selecionar_Resumo_Desvios_to_Selecionar_Resumo_Planos_Acao",
+      "source_node_id": "Selecionar_Resumo_Desvios",
+      "target_node_id": "Selecionar_Resumo_Planos_Acao",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_19_Filtrar_Planos_PT_Abertos_Mes_to_Chamar_Agente_Relatorio_Mensal_PT",
+      "source_node_id": "Filtrar_Planos_PT_Abertos_Mes",
+      "target_node_id": "Chamar_Agente_Relatorio_Mensal_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_20_Chamar_Agente_Relatorio_Mensal_PT_to_Extrair_HTML_Agente",
+      "source_node_id": "Chamar_Agente_Relatorio_Mensal_PT",
+      "target_node_id": "Extrair_HTML_Agente",
+      "run_after_status": "Succeeded,Failed,TimedOut",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_21_Extrair_HTML_Agente_to_Estilizar_HTML_Agente_Outlook",
+      "source_node_id": "Extrair_HTML_Agente",
+      "target_node_id": "Estilizar_HTML_Agente_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_22_Estilizar_HTML_Agente_Outlook_to_Compor_HTML_Executivo_Mensal",
+      "source_node_id": "Estilizar_HTML_Agente_Outlook",
+      "target_node_id": "Compor_HTML_Executivo_Mensal",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_23_Compor_HTML_Executivo_Mensal_to_Sanitizar_Relatorio_HTML",
+      "source_node_id": "Compor_HTML_Executivo_Mensal",
+      "target_node_id": "Sanitizar_Relatorio_HTML",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_24_Sanitizar_Relatorio_HTML_to_Compor_Painel_HTML_Teams",
+      "source_node_id": "Sanitizar_Relatorio_HTML",
+      "target_node_id": "Compor_Painel_HTML_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_25_Compor_Painel_HTML_Teams_to_Enviar_Email_Relatorio_Mensal_PT",
+      "source_node_id": "Compor_Painel_HTML_Teams",
+      "target_node_id": "Enviar_Email_Relatorio_Mensal_PT",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_26_Criar_Tabela_HTML_Extrato_Desvios_Auditor_to_Selecionar_Barras_Desvios_Auditor_Outlook",
+      "source_node_id": "Criar_Tabela_HTML_Extrato_Desvios_Auditor",
+      "target_node_id": "Selecionar_Barras_Desvios_Auditor_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_27_Selecionar_Barras_Desvios_Auditor_Outlook_to_Selecionar_Barras_Desvios_Auditor_Teams",
+      "source_node_id": "Selecionar_Barras_Desvios_Auditor_Outlook",
+      "target_node_id": "Selecionar_Barras_Desvios_Auditor_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_28_Selecionar_Resumo_Planos_Acao_to_Selecionar_Grafico_Auditorias_Outlook",
+      "source_node_id": "Selecionar_Resumo_Planos_Acao",
+      "target_node_id": "Selecionar_Grafico_Auditorias_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_29_Selecionar_Grafico_Auditorias_Outlook_to_Selecionar_Lista_Auditorias_Teams",
+      "source_node_id": "Selecionar_Grafico_Auditorias_Outlook",
+      "target_node_id": "Selecionar_Lista_Auditorias_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_30_Selecionar_Lista_Auditorias_Teams_to_Selecionar_Cards_Planos_PT_Outlook",
+      "source_node_id": "Selecionar_Lista_Auditorias_Teams",
+      "target_node_id": "Selecionar_Cards_Planos_PT_Outlook",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_31_Selecionar_Cards_Planos_PT_Outlook_to_Selecionar_Cards_Planos_PT_Teams",
+      "source_node_id": "Selecionar_Cards_Planos_PT_Outlook",
+      "target_node_id": "Selecionar_Cards_Planos_PT_Teams",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_32_Selecionar_Cards_Planos_PT_Teams_to_Filtrar_Planos_PT_Abertos_Mes",
+      "source_node_id": "Selecionar_Cards_Planos_PT_Teams",
+      "target_node_id": "Filtrar_Planos_PT_Abertos_Mes",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    }
+  ]
+}

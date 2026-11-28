@@ -1,0 +1,117 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000009",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-09-automated-email-reminders-and-followup",
+  "display_name": "Lembrete e Cobrança Automática de Planos por E-mail",
+  "state": "Started",
+  "category": "email",
+  "complexity_tier": "small",
+  "node_count": 6,
+  "edge_count": 5,
+  "required_connections": [
+    "shared_commondataserviceforapps"
+  ],
+  "last_modified_time": "2026-11-26T21:31:27Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-09-automated-email-reminders-and-followup.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_Recorrencia_Diaria_8h([\"Recorrencia Diaria 8h (trigger)\"])\n  N_Listar_Planos_Cobranca_Ativa[\"Listar Planos Cobranca Ativa (action)\"]\n  N_Filtrar_Planos_Nao_Concluidos[\"Filtrar Planos Nao Concluidos (action)\"]\n  N_Condicao_Tem_Planos_Para_Cobrar{\"Condicao Tem Planos Para Cobrar (condition)\"}\n  N_Select_Formatar_Planos_Cobranca[\"Select Formatar Planos Cobranca (action)\"]\n  N_Criar_Requisicao_Cobranca_Dataverse[\"Criar Requisicao Cobranca Dataverse (action)\"]\n  N_Recorrencia_Diaria_8h --> N_Listar_Planos_Cobranca_Ativa\n  N_Listar_Planos_Cobranca_Ativa --> N_Filtrar_Planos_Nao_Concluidos\n  N_Filtrar_Planos_Nao_Concluidos --> N_Condicao_Tem_Planos_Para_Cobrar\n  N_Condicao_Tem_Planos_Para_Cobrar -->|\"true\"| N_Select_Formatar_Planos_Cobranca\n  N_Select_Formatar_Planos_Cobranca -->|\"true\"| N_Criar_Requisicao_Cobranca_Dataverse",
+  "nodes": [
+    {
+      "node_id": "Recorrencia_Diaria_8h",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "Recorrencia Diaria 8h",
+      "connector_id": "builtin_recurrence",
+      "operation_id": "Recurrence",
+      "summary": "[TRIGGER] Recorrencia Diaria 8h (builtin_recurrence::Recurrence) | Schedule: every 1 Day",
+      "wdl_fragment_json": "{\"recurrence\":{\"frequency\":\"Day\",\"interval\":1,\"timeZone\":\"E. South America Standard Time\",\"schedule\":{\"hours\":[8],\"minutes\":[0]}},\"type\":\"Recurrence\"}"
+    },
+    {
+      "node_id": "Listar_Planos_Cobranca_Ativa",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Listar Planos Cobranca Ativa",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "ListRecordsWithOrganization",
+      "summary": "[ACTION] Listar Planos Cobranca Ativa (shared_commondataserviceforapps::ListRecordsWithOrganization) | Dataverse Entity: corp_actionplans | OData Filter: corp_cobranca_ativa eq true",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"ListRecordsWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_actionplans\",\"$filter\":\"corp_cobranca_ativa eq true\",\"$select\":\"corp_actionplansid,corp_nr_acao,corp_titulo,corp_codigo_causa,corp_acao_bloqueio,corp_tipo_acao_bloqueio,corp_responsavel_nome,corp_responsavel_email,corp_prazo,corp_cobranca_frequencia,corp_cobranca_ativa,corp_status_sp,statuscode,statecode\",\"$top\":200}}}"
+    },
+    {
+      "node_id": "Filtrar_Planos_Nao_Concluidos",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Filtrar Planos Nao Concluidos",
+      "connector_id": "builtin_query",
+      "operation_id": "Query",
+      "summary": "[ACTION] Filtrar Planos Nao Concluidos (builtin_query::Query)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Listar_Planos_Cobranca_Ativa\":[\"Succeeded\"]},\"type\":\"Query\",\"inputs\":{\"from\":\"@coalesce(body('Listar_Planos_Cobranca_Ativa')?['value'], json('[]'))\",\"where\":\"@and(not(empty(trim(string(coalesce(item()?['corp_responsavel_email'], ''))))), not(equals(item()?['statecode'], 1)), not(equals(toLower(trim(string(coalesce(item()?['corp_status_sp'], '')))), 'concluído')), not(equals(toLower(trim(string(coalesce(item()?['corp_status_sp'], '')))), 'concluido')), or(equals(toLower(trim(string(coalesce(item()?['corp_cobranca_frequencia'], 'Semanal')))), 'diário'), equals(toLower(trim(string(coalesce(item()?['corp_cobranca_frequencia'], 'Semanal')))), 'diario'), and(not(empty(trim(string(coalesce(item()?['corp_prazo'], ''))))), less(take(trim(string(coalesce(item()?['corp_prazo'], ''))), 10), utcNow('yyyy-MM-dd'))), and(or(equals(toLower(trim(string(coalesce(item()?['corp_cobranca_frequencia'], 'Semanal')))), 'semanal'), empty(toLower(trim(string(coalesce(item()?['corp_cobranca_frequencia'], '')))))), equals(dayOfWeek(utcNow()), 1)), and(equals(toLower(trim(string(coalesce(item()?['corp_cobranca_frequencia'], '')))), 'quinzenal'), or(equals(dayOfMonth(utcNow()), 1), equals(dayOfMonth(utcNow()), 15)))))\"}}"
+    },
+    {
+      "node_id": "Condicao_Tem_Planos_Para_Cobrar",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Condicao Tem Planos Para Cobrar",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Condicao Tem Planos Para Cobrar (builtin_if::If) | Condition: {\"and\":[{\"greater\":[\"@length(body('Filtrar_Planos_Nao_Concluidos'))\",0]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Select_Formatar_Planos_Cobranca\",\"Criar_Requisicao_Cobranca_Dataverse\"]},\"runAfter\":{\"Filtrar_Planos_Nao_Concluidos\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"greater\":[\"@length(body('Filtrar_Planos_Nao_Concluidos'))\",0]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Select_Formatar_Planos_Cobranca",
+      "parent_scope_id": "Condicao_Tem_Planos_Para_Cobrar",
+      "node_kind": "action",
+      "title": "Select Formatar Planos Cobranca",
+      "connector_id": "builtin_select",
+      "operation_id": "Select",
+      "summary": "[ACTION] Select Formatar Planos Cobranca (builtin_select::Select)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Select\",\"inputs\":{\"from\":\"@body('Filtrar_Planos_Nao_Concluidos')\",\"select\":{\"id\":\"@item()?['corp_actionplansid']\",\"nr_acao\":\"@coalesce(item()?['corp_nr_acao'], 1)\",\"titulo\":\"@coalesce(item()?['corp_titulo'], 'Ação Corretiva CORP')\",\"codigo_causa\":\"@coalesce(item()?['corp_codigo_causa'], 'Causa Não Especificada')\",\"acao_bloqueio\":\"@coalesce(item()?['corp_acao_bloqueio'], '')\",\"tipo_acao_bloqueio\":\"@coalesce(item()?['corp_tipo_acao_bloqueio'], 'Procedimento')\",\"responsavel_nome\":\"@coalesce(item()?['corp_responsavel_nome'], 'Responsável')\",\"responsavel_email\":\"@item()?['corp_responsavel_email']\",\"prazo\":\"@coalesce(item()?['corp_prazo'], 'S/ Prazo')\",\"status\":\"@if(equals(item()?['statecode'], 1), 'Concluído', coalesce(item()?['corp_status_sp'], 'Em Andamento'))\",\"periodicidade_cobranca\":\"@coalesce(item()?['corp_cobranca_frequencia'], 'Semanal')\"}}}"
+    },
+    {
+      "node_id": "Criar_Requisicao_Cobranca_Dataverse",
+      "parent_scope_id": "Condicao_Tem_Planos_Para_Cobrar",
+      "node_kind": "action",
+      "title": "Criar Requisicao Cobranca Dataverse",
+      "connector_id": "shared_commondataserviceforapps",
+      "operation_id": "CreateRecordWithOrganization",
+      "summary": "[ACTION] Criar Requisicao Cobranca Dataverse (shared_commondataserviceforapps::CreateRecordWithOrganization) | Dataverse Entity: corp_requests",
+      "wdl_fragment_json": "{\"runAfter\":{\"Select_Formatar_Planos_Cobranca\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps\",\"connectionName\":\"shared_commondataserviceforapps\",\"operationId\":\"CreateRecordWithOrganization\"},\"parameters\":{\"organization\":\"https://org-enterprise.crm.dynamics.com\",\"entityName\":\"corp_requests\",\"item\":{\"corp_codigo\":\"@{concat('COBRANCA-', utcNow('yyyyMMdd-HHmmss'))}\",\"corp_operacao\":\"COBRAR_EMAILS\",\"corp_status\":\"Pendente\",\"corp_solicitante_email\":\"notificacoes@empresa.com.br\",\"corp_payload_json\":\"@{string(setProperty(setProperty(setProperty(json('{}'), 'operacao', 'COBRAR_EMAILS'), 'total_acoes_cobradas', length(body('Select_Formatar_Planos_Cobranca'))), 'planos', body('Select_Formatar_Planos_Cobranca')))}\"}}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_Recorrencia_Diaria_8h_to_Listar_Planos_Cobranca_Ativa",
+      "source_node_id": "Recorrencia_Diaria_8h",
+      "target_node_id": "Listar_Planos_Cobranca_Ativa",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Listar_Planos_Cobranca_Ativa_to_Filtrar_Planos_Nao_Concluidos",
+      "source_node_id": "Listar_Planos_Cobranca_Ativa",
+      "target_node_id": "Filtrar_Planos_Nao_Concluidos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Filtrar_Planos_Nao_Concluidos_to_Condicao_Tem_Planos_Para_Cobrar",
+      "source_node_id": "Filtrar_Planos_Nao_Concluidos",
+      "target_node_id": "Condicao_Tem_Planos_Para_Cobrar",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_4_Condicao_Tem_Planos_Para_Cobrar_to_Select_Formatar_Planos_Cobranca",
+      "source_node_id": "Condicao_Tem_Planos_Para_Cobrar",
+      "target_node_id": "Select_Formatar_Planos_Cobranca",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_5_Select_Formatar_Planos_Cobranca_to_Criar_Requisicao_Cobranca_Dataverse",
+      "source_node_id": "Select_Formatar_Planos_Cobranca",
+      "target_node_id": "Criar_Requisicao_Cobranca_Dataverse",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}

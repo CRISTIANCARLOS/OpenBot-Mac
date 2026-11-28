@@ -1,0 +1,1803 @@
+#!/usr/bin/env node
+// @ts-check
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+export const USAGE = `Usage:
+  openbot-cli list [--json]
+  openbot-cli run <agent> <task|-> [--wait] [--timeout 30m] [--id <key>] [--json]
+  openbot-cli status <agent> <deliveryId> [--json]
+
+  openbot-cli agent list [--json]
+  openbot-cli agent create <name> [--provider <p>] [--model <m>] [--effort <e>] [--title <t>] [--description <d>] [--instructions <text>] [--access full|workspace|ask] [--computer-use on|off] [--task <initialTask>] [--account <id|default>] [--json]
+  openbot-cli agent get <agent> [--json]
+  openbot-cli agent update <agent> [--name <n>] [--title <t>] [--description <d>] [--provider <p>] [--model <m>] [--effort <e>] [--account <id|default>] [--access full|workspace|ask] [--computer-use on|off] [--instructions <text>] [--json]
+  openbot-cli agent delete <agent> [--json]
+  openbot-cli agent set-account <agent> <accountId|default> [--json]
+  openbot-cli agent set-model <agent> <model> [--effort <effort>] [--provider <provider>] [--json]
+  openbot-cli agent new-chat <agent> [--json]
+
+  openbot-cli models [--provider <p>] [--json]
+  openbot-cli defaults set [--provider <p>] [--model <m>] [--effort <e>] [--access full|workspace|ask] [--allow-automation on|off] [--allow-new-chat on|off] [--runs-per-hour <n>] [--json]
+  openbot-cli provider list [--json]
+  openbot-cli provider add <name> <baseUrl> --models <m1,m2> [--id <id>] [--api-key <key>] [--harness opencode|pi] [--json]
+  openbot-cli provider remove <id> [--json]
+
+  openbot-cli routine list <agent> [--json]
+  openbot-cli routine create <agent> <name> --prompt <text> [--every <intervalOrCron>] [--active true|false] [--timezone <tz>] [--json]
+  openbot-cli routine run <agent> <routineIdOrName> [--payload <text>] [--wait] [--timeout 30m] [--json]
+  openbot-cli routine delete <agent> <routineIdOrName> [--json]
+
+  openbot-cli channel list [--json]
+  openbot-cli channel create <name> [--members <a1,a2>] [--lead <agent>] [--instructions <text>] [--title <t>] [--json]
+  openbot-cli channel send <channelIdOrName> <text> [--recipient <agent>] [--json]
+
+  openbot-cli mcp list [--json]
+  openbot-cli mcp add <name> [--command <cmd>] [--args <a1,a2>] [--url <url>] [--env <K=V,K2=V2>] [--cwd <dir>] [--id <id>] [--json]
+  openbot-cli mcp remove <idOrName> [--json]
+  openbot-cli skill list [--query <q>] [--json]
+  openbot-cli skill search <query> [--json]
+  openbot-cli skill read <skillId> [--json]
+
+  openbot-cli db tables [--main] [--json]
+  openbot-cli db query <sql> [--main] [--json]
+  openbot-cli db exec <sql> [--main] [--json]
+
+<agent> is an agent ID or an agent name.
+A task of "-" is read from standard input.
+
+Exit codes: 0 done, 1 the turn failed or OpenBot refused, 2 wrong command line,
+3 the agent waits for a person, 4 timed out (the work continues), 5 OpenBot cannot be reached
+or the agent was not found.
+
+When OpenBot is closed on macOS, openbot-cli automatically launches /Applications/OpenBot.app in background.`;
+
+export const EXIT = { done: 0, failed: 1, usage: 2, needsPerson: 3, timedOut: 4, unreachable: 5 };
+const POLL_MS = 2000;
+const AUTO_START_TIMEOUT_MS = 10_000;
+const AUTO_START_POLL_MS = 250;
+const ENDED = new Set(["completed", "failed", "interrupted", "cancelled"]);
+
+export class CliError extends Error {
+  /** @param {string} message @param {number} exitCode @param {boolean} [stale] */
+  constructor(message, exitCode, stale = false) {
+    super(message);
+    this.exitCode = exitCode;
+    this.stale = stale;
+  }
+}
+
+function userDataDir() {
+  const override = process.env.OPENBOT_USER_DATA_DIR;
+  if (override) return override;
+  if (process.platform === "darwin") return join(homedir(), "Library", "Application Support", "OpenBot");
+  if (process.platform === "win32")
+    return join(process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"), "OpenBot");
+  return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "OpenBot");
+}
+
+function automationDir() {
+  const override = process.env.OPENBOT_AUTOMATION_DIR;
+  if (override) return override;
+  return join(userDataDir(), "automation");
+}
+
+function resolveDatabasePath(isMain) {
+  if (isMain) {
+    return process.env.OPENBOT_MAIN_DB_PATH || join(userDataDir(), "openbot.db");
+  }
+  return process.env.OPENBOT_SHARED_DB_PATH || join(homedir(), "OpenBot", "Shared", "Data", "agent-data.db");
+}
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Reads url and token files without auto-starting.
+ * @returns {Promise<{ url: string, token: string } | null>}
+ */
+async function readConnectionFiles() {
+  const dir = automationDir();
+  try {
+    const [urlRaw, tokenRaw] = await Promise.all([
+      readFile(join(dir, "url"), "utf8"),
+      readFile(join(dir, "token"), "utf8"),
+    ]);
+    const url = urlRaw.trim();
+    const token = tokenRaw.trim();
+    if (!url || !token) return null;
+    return { url, token };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks whether a target is reachable via HTTP.
+ * @param {{ url: string, token: string }} target
+ * @returns {Promise<boolean>}
+ */
+async function isTargetReachable(target) {
+  try {
+    const response = await fetch(`${target.url}/v1/agents`, {
+      method: "GET",
+      headers: { authorization: `Bearer ${target.token}` },
+      signal: AbortSignal.timeout(1500),
+    });
+    return response.status !== 502 && response.status !== 503;
+  } catch {
+    return false;
+  }
+}
+
+function canAutoStartMacApp() {
+  if (process.env.OPENBOT_NO_AUTO_START === "1") return false;
+  if (process.env.OPENBOT_AUTO_START === "1") return true;
+  if (process.env.OPENBOT_AUTOMATION_DIR) return false;
+  if (process.platform !== "darwin") return false;
+  const appBundle = process.env.OPENBOT_APP_BUNDLE || "/Applications/OpenBot.app";
+  return existsSync(appBundle);
+}
+
+/**
+ * Launches /Applications/OpenBot.app in background on macOS and waits up to 10s
+ * for automation/url and automation/token to become ready.
+ * @param {{ url: string, token: string } | null} [staleTarget]
+ * @returns {Promise<{ url: string, token: string } | null>}
+ */
+async function autoStartOpenBot(staleTarget = null) {
+  if (!canAutoStartMacApp()) return null;
+  const appBundle = process.env.OPENBOT_APP_BUNDLE || "/Applications/OpenBot.app";
+  await new Promise((resolve) => {
+    execFile("open", ["-g", "-a", appBundle], () => resolve(undefined));
+  });
+  const deadline = Date.now() + AUTO_START_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const candidate = await readConnectionFiles();
+    if (candidate) {
+      const changed = !staleTarget || candidate.url !== staleTarget.url || candidate.token !== staleTarget.token;
+      if (changed && (await isTargetReachable(candidate))) {
+        return candidate;
+      }
+      if (!staleTarget && (await isTargetReachable(candidate))) {
+        return candidate;
+      }
+    }
+    await sleep(AUTO_START_POLL_MS);
+  }
+  return await readConnectionFiles();
+}
+
+/**
+ * @param {{ allowAutoStart?: boolean }} [options]
+ * @returns {Promise<{ url: string, token: string }>}
+ */
+async function connection(options = {}) {
+  const { allowAutoStart = true } = options;
+  const dir = automationDir();
+  const existing = await readConnectionFiles();
+  if (existing) return existing;
+  if (allowAutoStart) {
+    const started = await autoStartOpenBot(null);
+    if (started) return started;
+  }
+  throw new CliError(
+    `OpenBot is not running, or no agent has Local scripts on (no files in ${dir}).`,
+    EXIT.unreachable,
+  );
+}
+
+/**
+ * One request. When the URL or the token is old, it reads the automation folder again (or auto-starts
+ * OpenBot on macOS) and tries one more time.
+ * @param {{ url: string, token: string }} target
+ * @param {"GET" | "POST" | "PATCH" | "PUT" | "DELETE"} method
+ * @param {string} path
+ * @param {unknown} [body]
+ * @returns {Promise<any>}
+ */
+async function request(target, method, path, body) {
+  try {
+    return await requestOnce(target, method, path, body);
+  } catch (error) {
+    if (!(error instanceof CliError) || !error.stale) throw error;
+    let fresh = await readConnectionFiles();
+    if (fresh && (fresh.url !== target.url || fresh.token !== target.token)) {
+      Object.assign(target, fresh);
+      return requestOnce(target, method, path, body);
+    }
+    fresh = await autoStartOpenBot(target);
+    if (!fresh) throw error;
+    Object.assign(target, fresh);
+    return requestOnce(target, method, path, body);
+  }
+}
+
+/**
+ * @param {{ url: string, token: string }} target
+ * @param {"GET" | "POST" | "PATCH" | "PUT" | "DELETE"} method
+ * @param {string} path
+ * @param {unknown} [body]
+ * @returns {Promise<any>}
+ */
+async function requestOnce(target, method, path, body) {
+  /** @type {Response} */
+  let response;
+  try {
+    response = await fetch(target.url + path, {
+      method,
+      headers: {
+        authorization: `Bearer ${target.token}`,
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new CliError(`OpenBot does not answer at ${target.url}.`, EXIT.unreachable, true);
+  }
+  const text = await response.text();
+  let value = null;
+  try {
+    value = text ? JSON.parse(text) : null;
+  } catch {}
+  if (response.ok) return value;
+  const reason = value && typeof value.error === "string" ? value.error : `HTTP ${response.status}`;
+  if (response.status === 401) throw new CliError(reason, EXIT.unreachable, true);
+  throw new CliError(reason, response.status === 403 ? EXIT.unreachable : EXIT.failed);
+}
+
+/**
+ * Unwraps an array from either a direct array response or a `{ [key]: [...] }` object.
+ * @param {any} value
+ * @param {string} key
+ * @returns {any[]}
+ */
+function unwrapArray(value, key) {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object" && Array.isArray(value[key])) return value[key];
+  return [];
+}
+
+/**
+ * The agent with this ID, or the one agent with this name (case is ignored).
+ * @param {{ url: string, token: string }} target
+ * @param {string} reference
+ * @returns {Promise<{ id: string, name: string, [key: string]: any }>}
+ */
+async function findAgent(target, reference) {
+  const raw = await request(target, "GET", "/v1/agents");
+  const agents = unwrapArray(raw, "agents");
+  const byId = agents.find((agent) => agent.id === reference);
+  if (byId) return byId;
+  const wanted = reference.trim().toLocaleLowerCase();
+  const named = agents.filter((agent) => String(agent.name ?? "").trim().toLocaleLowerCase() === wanted);
+  if (named.length === 1 && named[0]) return named[0];
+  if (named.length > 1)
+    throw new CliError(`${named.length} agents are named "${reference}". Use the agent ID.`, EXIT.usage);
+  throw new CliError(`No agent "${reference}" with Local scripts on. Run "openbot-cli list".`, EXIT.unreachable);
+}
+
+/**
+ * Resolves a routine by ID or name for a given agent.
+ * @param {{ url: string, token: string }} target
+ * @param {{ id: string, name: string, routines?: any[] }} agent
+ * @param {string} reference
+ * @returns {Promise<{ id: string, name: string, [key: string]: any }>}
+ */
+async function findRoutine(target, agent, reference) {
+  let routines = Array.isArray(agent.routines) ? agent.routines : [];
+  try {
+    const raw = await request(target, "GET", `/v1/agents/${encodeURIComponent(agent.id)}/routines`);
+    routines = unwrapArray(raw, "routines");
+  } catch {
+    // Fall back to routines from agent summary if GET /routines is unavailable
+  }
+  const byId = routines.find((r) => r.id === reference);
+  if (byId) return byId;
+  const wanted = reference.trim().toLocaleLowerCase();
+  const named = routines.filter((r) => String(r.name ?? "").trim().toLocaleLowerCase() === wanted);
+  if (named.length === 1 && named[0]) return named[0];
+  if (named.length > 1)
+    throw new CliError(`${named.length} routines are named "${reference}". Use the routine ID.`, EXIT.usage);
+  return { id: reference, name: reference };
+}
+
+/**
+ * Resolves a channel by ID or name.
+ * @param {{ url: string, token: string }} target
+ * @param {string} reference
+ * @returns {Promise<{ id: string, name: string, [key: string]: any }>}
+ */
+async function findChannel(target, reference) {
+  const raw = await request(target, "GET", "/v1/channels");
+  const channels = unwrapArray(raw, "channels");
+  const byId = channels.find((c) => c.id === reference);
+  if (byId) return byId;
+  const wanted = reference.trim().toLocaleLowerCase();
+  const named = channels.filter((c) => String(c.name ?? "").trim().toLocaleLowerCase() === wanted);
+  if (named.length === 1 && named[0]) return named[0];
+  if (named.length > 1)
+    throw new CliError(`${named.length} channels are named "${reference}". Use the channel ID.`, EXIT.usage);
+  return { id: reference, name: reference };
+}
+
+/**
+ * Resolves an MCP server by ID or name.
+ * @param {{ url: string, token: string }} target
+ * @param {string} reference
+ * @returns {Promise<{ id: string, name: string, [key: string]: any }>}
+ */
+async function findMcpServer(target, reference) {
+  try {
+    const raw = await request(target, "GET", "/v1/mcp");
+    const servers = unwrapArray(raw, "servers").length ? unwrapArray(raw, "servers") : unwrapArray(raw, "mcp");
+    const byId = servers.find((s) => s.id === reference);
+    if (byId) return byId;
+    const wanted = reference.trim().toLocaleLowerCase();
+    const named = servers.filter((s) => String(s.name ?? "").trim().toLocaleLowerCase() === wanted);
+    if (named.length === 1 && named[0]) return named[0];
+  } catch {}
+  return { id: reference, name: reference };
+}
+
+/** "90", "90s", "5m" or "2h" in milliseconds. @param {string} value */
+function duration(value) {
+  const match = /^(\d+)(s|m|h)?$/u.exec(value.trim());
+  if (!match) throw new CliError(`"${value}" is not a duration such as 90s, 5m or 2h.`, EXIT.usage);
+  const unit = match[2] === "h" ? 3_600_000 : match[2] === "m" ? 60_000 : 1000;
+  return Number(match[1]) * unit;
+}
+
+/**
+ * Parses boolean flag values such as "on" | "off" | "true" | "false" | "1" | "0".
+ * @param {string | true | undefined} value
+ * @param {string} flagName
+ * @returns {boolean | undefined}
+ */
+function parseBooleanOption(value, flagName) {
+  if (value === undefined) return undefined;
+  if (value === true) return true;
+  const normalized = String(value).trim().toLowerCase();
+  if (normalized === "on" || normalized === "true" || normalized === "1" || normalized === "yes") return true;
+  if (normalized === "off" || normalized === "false" || normalized === "0" || normalized === "no") return false;
+  throw new CliError(`Invalid value "${value}" for ${flagName}. Expected on|off or true|false.`, EXIT.usage);
+}
+
+/**
+ * Converts a CLI `--every <intervalOrCron>` string into a RoutineSchedule object.
+ * @param {string | undefined} raw
+ * @returns {Record<string, any>}
+ */
+function parseRoutineSchedule(raw) {
+  if (!raw || !raw.trim()) {
+    return { kind: "daily", time: "09:00" };
+  }
+  const text = raw.trim();
+  if (text.startsWith("{")) {
+    try {
+      return JSON.parse(text);
+    } catch {}
+  }
+  const intervalMatch = /^(\d+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days)$/iu.exec(text);
+  if (intervalMatch) {
+    const rawAmount = Number(intervalMatch[1]);
+    const unitChar = (intervalMatch[2] ?? "m").toLowerCase()[0];
+    const unit = unitChar === "d" ? "days" : unitChar === "h" ? "hours" : "minutes";
+    const amount = unit === "minutes" ? Math.max(3, rawAmount) : Math.max(1, rawAmount);
+    return {
+      kind: "interval",
+      amount,
+      unit,
+      anchorAt: new Date().toISOString(),
+    };
+  }
+  const dailyMatch = /^daily(?:\s+@?\s*([01]\d|2[0-3]):([0-5]\d))?$/iu.exec(text);
+  if (dailyMatch) {
+    return {
+      kind: "daily",
+      time: dailyMatch[1] && dailyMatch[2] ? `${dailyMatch[1]}:${dailyMatch[2]}` : "09:00",
+    };
+  }
+  const hourlyMatch = /^hourly(?:\s+@?\s*:?(\d{1,2}))?$/iu.exec(text);
+  if (hourlyMatch) {
+    const minute = hourlyMatch[1] ? Math.min(59, Math.max(0, Number(hourlyMatch[1]))) : 0;
+    return { kind: "hourly", minute };
+  }
+  return {
+    kind: "custom",
+    expression: text,
+  };
+}
+
+const VALUED_FLAGS = new Set([
+  "--timeout",
+  "--id",
+  "--effort",
+  "--provider",
+  "--model",
+  "--models",
+  "--name",
+  "--title",
+  "--description",
+  "--instructions",
+  "--access",
+  "--computer-use",
+  "--allow-automation",
+  "--allow-new-chat",
+  "--runs-per-hour",
+  "--task",
+  "--account",
+  "--api-key",
+  "--harness",
+  "--prompt",
+  "--instruction",
+  "--every",
+  "--schedule",
+  "--active",
+  "--timezone",
+  "--payload",
+  "--members",
+  "--lead",
+  "--recipient",
+  "--command",
+  "--args",
+  "--url",
+  "--env",
+  "--cwd",
+  "--headers",
+  "--query",
+  "-q",
+]);
+
+const BOOLEAN_FLAGS = new Set(["--json", "--wait", "--help", "-h", "--main"]);
+
+/**
+ * @param {string[]} argv
+ * @returns {{ positional: string[], flags: Map<string, string | true> }}
+ */
+export function parse(argv) {
+  const known = new Set([...VALUED_FLAGS, ...BOOLEAN_FLAGS]);
+  /** @type {string[]} */
+  const positional = [];
+  /** @type {Map<string, string | true>} */
+  const flags = new Map();
+  for (let index = 0; index < argv.length; index++) {
+    const rawArg = argv[index] ?? "";
+    if (rawArg === "--") {
+      positional.push(...argv.slice(index + 1));
+      break;
+    }
+    if (rawArg === "-h") {
+      flags.set("--help", true);
+      continue;
+    }
+    if (rawArg === "-q") {
+      const value = argv[++index];
+      if (value === undefined) throw new CliError("-q needs a value.", EXIT.usage);
+      flags.set("--query", value);
+      continue;
+    }
+    if (!rawArg.startsWith("--") || rawArg === "-") {
+      positional.push(rawArg);
+      continue;
+    }
+    const eqIndex = rawArg.indexOf("=");
+    const arg = eqIndex >= 0 ? rawArg.slice(0, eqIndex) : rawArg;
+    const inlineValue = eqIndex >= 0 ? rawArg.slice(eqIndex + 1) : undefined;
+
+    if (!known.has(arg)) throw new CliError(`Unknown option ${arg}.`, EXIT.usage);
+    if (!VALUED_FLAGS.has(arg)) {
+      flags.set(arg, inlineValue !== undefined ? inlineValue : true);
+      continue;
+    }
+    if (inlineValue !== undefined) {
+      flags.set(arg, inlineValue);
+      continue;
+    }
+    const value = argv[++index];
+    if (value === undefined) throw new CliError(`${arg} needs a value.`, EXIT.usage);
+    flags.set(arg, value);
+  }
+  return { positional, flags };
+}
+
+async function readStdin() {
+  /** @type {Buffer[]} */
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * Polls the delivery until it ends, a person must answer, or the time is up.
+ * @param {{ url: string, token: string }} target
+ * @param {{ id: string, name: string }} agent
+ * @param {string} deliveryId
+ * @param {number} timeoutMs
+ */
+async function waitForDelivery(target, agent, deliveryId, timeoutMs) {
+  const base = `/v1/agents/${encodeURIComponent(agent.id)}`;
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    let delivery;
+    try {
+      delivery = await request(target, "GET", `${base}/deliveries/${encodeURIComponent(deliveryId)}`);
+      if (ENDED.has(delivery.status)) {
+        return { result: delivery, exitCode: delivery.status === "completed" ? EXIT.done : EXIT.failed };
+      }
+      if (delivery.status === "running" || delivery.status === "queued") {
+        const pending = await request(target, "GET", `${base}/pending`);
+        const waiting = pending.prompts.length + pending.approvals.length + pending.browserTakeovers.length;
+        if (waiting > 0) return { result: { ...delivery, state: "needs-person", pending }, exitCode: EXIT.needsPerson };
+      }
+    } catch (error) {
+      if (!(error instanceof CliError) || !error.stale || Date.now() >= deadline) throw error;
+    }
+    if (Date.now() >= deadline) return { result: { ...delivery, state: "timed-out" }, exitCode: EXIT.timedOut };
+    await sleep(Math.min(POLL_MS, Math.max(0, deadline - Date.now())));
+  }
+}
+
+/**
+ * Executes a SQLite operation via AutomationServer API if running, or directly via node:sqlite DatabaseSync.
+ * @param {"tables" | "query" | "exec"} action
+ * @param {string} sql
+ * @param {boolean} isMain
+ */
+async function executeDatabaseCommand(action, sql, isMain) {
+  const targetName = isMain ? "main" : "shared";
+  const dbPath = resolveDatabasePath(isMain);
+
+  // 1. Try via running OpenBot AutomationServer if available
+  const runningTarget = await readConnectionFiles();
+  if (runningTarget) {
+    try {
+      const endpoint = action === "exec" ? "/v1/db/exec" : "/v1/db/query";
+      const apiRes = await requestOnce(runningTarget, "POST", endpoint, {
+        sql,
+        target: targetName,
+        main: isMain,
+      });
+      if (apiRes && typeof apiRes === "object") {
+        if (action === "exec") {
+          const changes = Number(apiRes.changes ?? 0);
+          const lastInsertRowid = Number(apiRes.lastInsertRowid ?? 0);
+          return {
+            result: { target: targetName, dbPath, mode: "api", changes, lastInsertRowid },
+            exitCode: EXIT.done,
+            text: `Executed on ${targetName} DB (via API): ${changes} change(s), lastInsertRowid=${lastInsertRowid}.`,
+          };
+        }
+        const rawRows = Array.isArray(apiRes.rows) ? apiRes.rows : [];
+        const columns = Array.isArray(apiRes.columns)
+          ? apiRes.columns
+          : rawRows.length > 0 && typeof rawRows[0] === "object" && !Array.isArray(rawRows[0])
+            ? Object.keys(rawRows[0])
+            : [];
+        const normalizedRows = rawRows.map((row) => {
+          if (Array.isArray(row) && columns.length > 0) {
+            return Object.fromEntries(columns.map((col, idx) => [col, row[idx]]));
+          }
+          return row;
+        });
+        if (action === "tables") {
+          const tables = normalizedRows.map((r) => (typeof r === "string" ? r : (r.name ?? Object.values(r)[0])));
+          return {
+            result: { target: targetName, dbPath, mode: "api", tables, rows: normalizedRows },
+            exitCode: EXIT.done,
+            text: tables.length ? tables.join("\n") : "(no tables)",
+          };
+        }
+        return {
+          result: { target: targetName, dbPath, mode: "api", columns, rows: normalizedRows },
+          exitCode: EXIT.done,
+          text: formatQueryRows(columns, normalizedRows),
+        };
+      }
+    } catch {
+      // Fall back to direct node:sqlite access when server is stopped or route unavailable
+    }
+  }
+
+  // 2. Direct SQLite access via node:sqlite DatabaseSync (works even when OpenBot.app is closed!)
+  const { DatabaseSync } = await import("node:sqlite");
+  await mkdir(dirname(dbPath), { recursive: true });
+  const db = new DatabaseSync(dbPath);
+  try {
+    db.exec("PRAGMA journal_mode = WAL");
+    db.exec("PRAGMA busy_timeout = 5000");
+    if (action === "exec") {
+      let changes = 0;
+      let lastInsertRowid = 0;
+      const trimmed = sql.trim();
+      const statements = trimmed
+        .split(";")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (statements.length <= 1) {
+        const info = db.prepare(trimmed).run();
+        changes = Number(info.changes ?? 0);
+        lastInsertRowid = Number(info.lastInsertRowid ?? 0);
+      } else {
+        db.exec(trimmed);
+        const changeRow = /** @type {{ c?: number } | undefined} */ (db.prepare("SELECT changes() AS c").get());
+        changes = Number(changeRow?.c ?? 0);
+      }
+      return {
+        result: { target: targetName, dbPath, mode: "direct-sqlite", changes, lastInsertRowid },
+        exitCode: EXIT.done,
+        text: `Executed on ${targetName} DB (${dbPath}): ${changes} change(s), lastInsertRowid=${lastInsertRowid}.`,
+      };
+    }
+
+    const stmt = db.prepare(sql);
+    const rows = /** @type {Record<string, any>[]} */ (stmt.all());
+    const columns =
+      rows.length > 0 && rows[0]
+        ? Object.keys(rows[0])
+        : typeof stmt.columns === "function"
+          ? stmt.columns().map((c) => c.name)
+          : [];
+
+    if (action === "tables") {
+      const tables = rows.map((r) => String(r.name ?? Object.values(r)[0] ?? ""));
+      return {
+        result: { target: targetName, dbPath, mode: "direct-sqlite", tables, rows },
+        exitCode: EXIT.done,
+        text: tables.length ? tables.join("\n") : "(no tables)",
+      };
+    }
+
+    return {
+      result: { target: targetName, dbPath, mode: "direct-sqlite", columns, rows },
+      exitCode: EXIT.done,
+      text: formatQueryRows(columns, rows),
+    };
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Formats SQL query rows for human-readable terminal output.
+ * @param {string[]} columns
+ * @param {any[]} rows
+ */
+function formatQueryRows(columns, rows) {
+  if (!rows.length) return "(0 rows)";
+  const header = columns.length ? `${columns.join("\t")}\n` : "";
+  const lines = rows.map((row) => {
+    if (Array.isArray(row)) return row.map((v) => (v === null || v === undefined ? "NULL" : String(v))).join("\t");
+    if (row && typeof row === "object") {
+      const keys = columns.length ? columns : Object.keys(row);
+      return keys.map((k) => (row[k] === null || row[k] === undefined ? "NULL" : String(row[k]))).join("\t");
+    }
+    return String(row);
+  });
+  return `${header}${lines.join("\n")}`;
+}
+
+/**
+ * @param {string[]} positional
+ * @param {Map<string, string | true>} flags
+ * @returns {Promise<{ result: any, exitCode: number, text: string }>}
+ */
+export async function main(positional, flags) {
+  const [command, ...rest] = positional;
+  if (!command || flags.has("--help")) throw new CliError(USAGE, flags.has("--help") || command ? EXIT.done : EXIT.usage);
+  const timeout = flags.get("--timeout");
+  const timeoutMs = duration(typeof timeout === "string" ? timeout : "30m");
+
+  // 1. openbot-cli list [--json]
+  if (command === "list") {
+    if (rest.length > 0) throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+    const raw = await request(target, "GET", "/v1/agents");
+    const agents = unwrapArray(raw, "agents");
+    return {
+      result: { agents },
+      exitCode: EXIT.done,
+      text: agents.map((/** @type {{ id: string, name: string }} */ agent) => `${agent.id}\t${agent.name}`).join("\n"),
+    };
+  }
+
+  // 2. openbot-cli run <agent> <task|-> [--wait] [--timeout 30m] [--id <key>] [--json]
+  if (command === "run") {
+    const [reference, task] = rest;
+    if (!reference || task === undefined || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+    const text = task === "-" ? await readStdin() : task;
+    if (!text.trim()) throw new CliError("The task is empty.", EXIT.usage);
+    const target = await connection();
+    const agent = await findAgent(target, reference);
+    const id = flags.get("--id");
+    const receipt = await request(target, "POST", `/v1/agents/${encodeURIComponent(agent.id)}/messages`, {
+      text,
+      clientMessageId: typeof id === "string" ? id : `cli-${randomUUID()}`,
+    });
+    const deliveries = Array.isArray(receipt?.deliveries) ? receipt.deliveries : [];
+    const delivery =
+      deliveries.find((/** @type {{ recipientAgentId: string }} */ item) => item.recipientAgentId === agent.id) ??
+      deliveries[0] ??
+      (receipt?.deliveryId ? { id: receipt.deliveryId, status: receipt.status ?? "queued" } : null);
+    if (!delivery) throw new CliError("OpenBot did not queue the message.", EXIT.failed);
+    if (!flags.has("--wait")) {
+      return {
+        result: { agent, messageId: receipt.messageId, deliveryId: delivery.id, status: delivery.status },
+        exitCode: EXIT.done,
+        text: `Queued for ${agent.name}: delivery ${delivery.id} (${delivery.status}).`,
+      };
+    }
+    const waited = await waitForDelivery(target, agent, delivery.id, timeoutMs);
+    return {
+      result: { agent, messageId: receipt.messageId, deliveryId: delivery.id, ...waited.result },
+      exitCode: waited.exitCode,
+      text: describeDelivery(agent, waited.result),
+    };
+  }
+
+  // 3. openbot-cli status <agent> <deliveryId> [--json]
+  if (command === "status") {
+    const [reference, deliveryId] = rest;
+    if (!reference || !deliveryId || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+    const agent = await findAgent(target, reference);
+    const path = `/v1/agents/${encodeURIComponent(agent.id)}/deliveries/${encodeURIComponent(deliveryId)}`;
+    const delivery = await request(target, "GET", path);
+    const exitCode = !ENDED.has(delivery.status) || delivery.status === "completed" ? EXIT.done : EXIT.failed;
+    return { result: { agent, ...delivery }, exitCode, text: describeDelivery(agent, delivery) };
+  }
+
+  // 4. openbot-cli agent <subcommand> ...
+  if (command === "agent") {
+    const [action, reference, value] = rest;
+    if (!action) throw new CliError(USAGE, EXIT.usage);
+
+    if (action === "list") {
+      const target = await connection();
+      const raw = await request(target, "GET", "/v1/agents");
+      const agents = unwrapArray(raw, "agents");
+      return {
+        result: { agents },
+        exitCode: EXIT.done,
+        text: agents.map((/** @type {{ id: string, name: string }} */ a) => `${a.id}\t${a.name}`).join("\n"),
+      };
+    }
+
+    if (action === "create") {
+      if (!reference || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+      const name = reference.trim();
+      if (!name) throw new CliError("Agent name cannot be empty.", EXIT.usage);
+      const provider = flags.get("--provider");
+      const model = flags.get("--model");
+      const effort = flags.get("--effort");
+      const title = flags.get("--title");
+      const description = flags.get("--description");
+      const instructions = flags.get("--instructions");
+      const access = flags.get("--access");
+      const computerUse = parseBooleanOption(flags.get("--computer-use"), "--computer-use");
+      const allowAutomation = parseBooleanOption(flags.get("--allow-automation"), "--allow-automation");
+      const initialTask = flags.get("--task");
+      const account = flags.get("--account");
+
+      if (typeof access === "string" && !["full", "workspace", "ask"].includes(access)) {
+        throw new CliError(`Invalid --access "${access}". Expected full, workspace, or ask.`, EXIT.usage);
+      }
+
+      /** @type {Record<string, any>} */
+      const body = {
+        name,
+        ...(typeof title === "string" ? { title } : {}),
+        ...(typeof description === "string" ? { description } : {}),
+        ...(typeof provider === "string" ? { provider } : {}),
+        ...(typeof model === "string" ? { model } : {}),
+        ...(typeof effort === "string" ? { reasoningEffort: effort, effort } : {}),
+        ...(typeof account === "string" ? { providerAccountId: account === "default" ? null : account } : {}),
+        ...(typeof instructions === "string" ? { instructions } : {}),
+        ...(typeof access === "string"
+          ? {
+              accessMode: access === "ask" ? "workspace" : access,
+              access: access === "ask" ? "workspace" : access,
+            }
+          : {}),
+        ...(computerUse !== undefined ? { computerUse } : {}),
+        ...(allowAutomation !== undefined ? { allowAutomation } : {}),
+        ...(typeof initialTask === "string" ? { initialTask, initialMessage: initialTask } : {}),
+      };
+
+      const target = await connection();
+      const res = await request(target, "POST", "/v1/agents", body);
+      const created = res?.agent ?? res;
+      return {
+        result: { agent: created },
+        exitCode: EXIT.done,
+        text: `Created agent ${created.name ?? name} (${created.id}): ${created.provider ?? ""} ${created.model ?? ""}`.trim(),
+      };
+    }
+
+    if (action === "get" || action === "show" || action === "info") {
+      if (!reference || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+      const target = await connection();
+      const agent = await findAgent(target, reference);
+      const res = await request(target, "GET", `/v1/agents/${encodeURIComponent(agent.id)}`);
+      const detail = res?.agent ?? res;
+      return {
+        result: { agent: detail },
+        exitCode: EXIT.done,
+        text: `${detail.id}\t${detail.name}\t${detail.provider ?? ""}\t${detail.model ?? ""}\t${detail.reasoningEffort ?? ""}`,
+      };
+    }
+
+    if (action === "update") {
+      if (!reference || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+      const name = flags.get("--name");
+      const title = flags.get("--title");
+      const description = flags.get("--description");
+      const provider = flags.get("--provider");
+      const model = flags.get("--model");
+      const effort = flags.get("--effort");
+      const account = flags.get("--account");
+      const access = flags.get("--access");
+      const computerUse = parseBooleanOption(flags.get("--computer-use"), "--computer-use");
+      const allowAutomation = parseBooleanOption(flags.get("--allow-automation"), "--allow-automation");
+      const instructions = flags.get("--instructions");
+
+      if (typeof access === "string" && !["full", "workspace", "ask"].includes(access)) {
+        throw new CliError(`Invalid --access "${access}". Expected full, workspace, or ask.`, EXIT.usage);
+      }
+
+      /** @type {Record<string, any>} */
+      const body = {
+        ...(typeof name === "string" ? { name } : {}),
+        ...(typeof title === "string" ? { title } : {}),
+        ...(typeof description === "string" ? { description } : {}),
+        ...(typeof provider === "string" ? { provider } : {}),
+        ...(typeof model === "string" ? { model } : {}),
+        ...(typeof effort === "string" ? { reasoningEffort: effort, effort } : {}),
+        ...(typeof account === "string" ? { providerAccountId: account === "default" ? null : account } : {}),
+        ...(typeof access === "string"
+          ? {
+              accessMode: access === "ask" ? "workspace" : access,
+              access: access === "ask" ? "workspace" : access,
+            }
+          : {}),
+        ...(computerUse !== undefined ? { computerUse } : {}),
+        ...(allowAutomation !== undefined ? { allowAutomation } : {}),
+        ...(typeof instructions === "string" ? { instructions } : {}),
+      };
+
+      if (Object.keys(body).length === 0) {
+        throw new CliError("Provide at least one field to update (e.g. --name, --model, --instructions).", EXIT.usage);
+      }
+
+      const target = await connection();
+      const agent = await findAgent(target, reference);
+      const res = await request(target, "PATCH", `/v1/agents/${encodeURIComponent(agent.id)}`, body);
+      const updated = res?.agent ?? res;
+      return {
+        result: { agent: updated },
+        exitCode: EXIT.done,
+        text: `Updated agent ${updated.name ?? agent.name} (${updated.id ?? agent.id}).`,
+      };
+    }
+
+    if (action === "delete" || action === "remove" || action === "rm") {
+      if (!reference || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+      const target = await connection();
+      const agent = await findAgent(target, reference);
+      const res = await request(target, "DELETE", `/v1/agents/${encodeURIComponent(agent.id)}`);
+      return {
+        result: {
+          deleted: true,
+          agentId: agent.id,
+          name: agent.name,
+          ...(res && typeof res === "object" ? res : {}),
+        },
+        exitCode: EXIT.done,
+        text: `Deleted agent ${agent.name} (${agent.id}).`,
+      };
+    }
+
+    if (action === "new-chat") {
+      if (!reference || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
+      const target = await connection();
+      const agent = await findAgent(target, reference);
+      await request(target, "POST", `/v1/agents/${encodeURIComponent(agent.id)}/context/clear`);
+      return {
+        result: { agent, cleared: true },
+        exitCode: EXIT.done,
+        text: `${agent.name}: new chat started. The agent forgets the chat above; its setup stays.`,
+      };
+    }
+
+    if (!reference || !value || rest.length > 3) throw new CliError(USAGE, EXIT.usage);
+    /** @type {Record<string, string>} */
+    let body;
+    if (action === "set-account") body = { providerAccountId: value };
+    else if (action === "set-model") {
+      const effort = flags.get("--effort");
+      const provider = flags.get("--provider");
+      body = {
+        model: value,
+        ...(typeof effort === "string" ? { reasoningEffort: effort } : {}),
+        ...(typeof provider === "string" ? { provider } : {}),
+      };
+    } else throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+    const agent = await findAgent(target, reference);
+    const updated = await request(target, "POST", `/v1/agents/${encodeURIComponent(agent.id)}/settings`, body);
+    return {
+      result: { agent: updated },
+      exitCode: EXIT.done,
+      text: `${updated.name}: ${updated.provider} ${updated.model} (${updated.reasoningEffort}), account ${updated.providerAccountId ?? "default"}.`,
+    };
+  }
+
+  // 5. openbot-cli models [--provider <p>] [--json]
+  if (command === "models") {
+    if (rest.length > 0) throw new CliError(USAGE, EXIT.usage);
+    const providerFilter = flags.get("--provider");
+    const target = await connection();
+    const query = typeof providerFilter === "string" ? `?provider=${encodeURIComponent(providerFilter)}` : "";
+    const res = await request(target, "GET", `/v1/models${query}`);
+    const allModels = Array.isArray(res) ? res : unwrapArray(res, "models");
+    const models =
+      typeof providerFilter === "string"
+        ? allModels.filter((m) => String(m.provider ?? "").toLowerCase() === providerFilter.toLowerCase())
+        : allModels;
+    const providers = res && typeof res === "object" && !Array.isArray(res) ? (res.providers ?? []) : [];
+    const defaults = res && typeof res === "object" && !Array.isArray(res) ? (res.defaults ?? null) : null;
+    return {
+      result: { models, providers, defaults },
+      exitCode: EXIT.done,
+      text: models
+        .map((m) => `${m.provider ?? ""}\t${m.id ?? m.model ?? ""}\t${m.label ?? m.name ?? ""}`)
+        .join("\n"),
+    };
+  }
+
+  // 6. openbot-cli defaults set [--provider <p>] [--model <m>] [--effort <e>] [--access full|workspace|ask] [--json]
+  if (command === "defaults") {
+    const [sub] = rest;
+    if (sub && sub !== "set" && sub !== "get") throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+
+    if (!sub || sub === "get") {
+      const res = await request(target, "GET", "/v1/models");
+      const defaults = res?.defaults ?? res;
+      return {
+        result: { defaults },
+        exitCode: EXIT.done,
+        text: JSON.stringify(defaults),
+      };
+    }
+
+    const provider = flags.get("--provider");
+    const model = flags.get("--model");
+    const effort = flags.get("--effort");
+    const access = flags.get("--access");
+    const allowAutomation = parseBooleanOption(flags.get("--allow-automation"), "--allow-automation");
+    const allowNewChat = parseBooleanOption(flags.get("--allow-new-chat"), "--allow-new-chat");
+    const runsPerHourRaw = flags.get("--runs-per-hour");
+
+    /** @type {Record<string, any>} */
+    const body = {
+      ...(typeof provider === "string" ? { provider, preferredProvider: provider } : {}),
+      ...(typeof model === "string" ? { model, preferredModel: model } : {}),
+      ...(typeof effort === "string" ? { reasoningEffort: effort, effort } : {}),
+      ...(typeof access === "string"
+        ? {
+            accessMode: access,
+            access: access === "ask" ? "full" : access,
+            autoApprove: access === "full",
+          }
+        : {}),
+      ...(allowAutomation !== undefined ? { allowAutomation } : {}),
+      ...(allowNewChat !== undefined ? { allowNewChat } : {}),
+      ...(typeof runsPerHourRaw === "string" ? { automationRunsPerHour: Number(runsPerHourRaw) } : {}),
+    };
+
+    const updated = await request(target, "POST", "/v1/settings/defaults", body);
+    const defaults = updated?.defaults ?? updated;
+    return {
+      result: { defaults },
+      exitCode: EXIT.done,
+      text: `Updated defaults: ${JSON.stringify(defaults)}`,
+    };
+  }
+
+  // 7. openbot-cli provider <list|add|remove> ...
+  if (command === "provider") {
+    const [action, arg1, arg2] = rest;
+    if (!action) throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+
+    if (action === "list") {
+      const raw = await request(target, "GET", "/v1/providers/custom");
+      const providers = unwrapArray(raw, "providers");
+      return {
+        result: { providers },
+        exitCode: EXIT.done,
+        text: providers
+          .map(
+            (p) =>
+              `${p.id}\t${p.name}\t${p.baseUrl}\t${Array.isArray(p.models) ? p.models.map((m) => m.id ?? m).join(",") : ""}`,
+          )
+          .join("\n"),
+      };
+    }
+
+    if (action === "add") {
+      const name = arg1;
+      const baseUrl = arg2 ?? (typeof flags.get("--url") === "string" ? String(flags.get("--url")) : undefined);
+      const modelsRaw = flags.get("--models") ?? flags.get("--model");
+      if (!name || !baseUrl || typeof modelsRaw !== "string") {
+        throw new CliError(
+          "Usage: openbot-cli provider add <name> <baseUrl> --models <m1,m2> [--id <id>] [--api-key <key>]",
+          EXIT.usage,
+        );
+      }
+      const modelIds = modelsRaw
+        .split(",")
+        .map((m) => m.trim())
+        .filter(Boolean);
+      if (modelIds.length === 0) throw new CliError("--models must specify at least one model ID.", EXIT.usage);
+      const explicitId = flags.get("--id");
+      const id =
+        typeof explicitId === "string" && explicitId.trim()
+          ? explicitId.trim()
+          : name
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9_-]+/g, "-")
+              .replace(/^-+|-+$/g, "") || `custom-${Date.now()}`;
+      const apiKey = flags.get("--api-key");
+      const harness = flags.get("--harness");
+      const models = modelIds.map((mId) => ({ id: mId, name: mId }));
+
+      const body = {
+        id,
+        name: name.trim(),
+        baseUrl: baseUrl.trim(),
+        models,
+        modelIds,
+        apiKey: typeof apiKey === "string" ? apiKey : null,
+        headers: [],
+        ...(typeof harness === "string" ? { harness } : {}),
+      };
+      const res = await request(target, "POST", "/v1/providers/custom", body);
+      const providers = unwrapArray(res, "providers");
+      const provider = res?.provider ?? providers.find((p) => p.id === id) ?? body;
+      return {
+        result: { provider, providers: providers.length ? providers : [provider] },
+        exitCode: EXIT.done,
+        text: `Added custom provider ${provider.name ?? name} (${provider.id ?? id}) -> ${baseUrl} [${modelIds.join(", ")}]`,
+      };
+    }
+
+    if (action === "remove" || action === "delete" || action === "rm") {
+      if (!arg1) throw new CliError("Usage: openbot-cli provider remove <id>", EXIT.usage);
+      const res = await request(target, "DELETE", `/v1/providers/custom/${encodeURIComponent(arg1)}`);
+      return {
+        result: { deleted: true, id: arg1, ...(res && typeof res === "object" ? res : {}) },
+        exitCode: EXIT.done,
+        text: `Removed custom provider ${arg1}.`,
+      };
+    }
+
+    throw new CliError(USAGE, EXIT.usage);
+  }
+
+  // 8. openbot-cli routine <list|create|run|delete> ...
+  if (command === "routine") {
+    const [action, agentRef, arg2] = rest;
+    if (!action || !agentRef) throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+    const agent = await findAgent(target, agentRef);
+
+    if (action === "list") {
+      const raw = await request(target, "GET", `/v1/agents/${encodeURIComponent(agent.id)}/routines`);
+      const routines = unwrapArray(raw, "routines");
+      return {
+        result: { agent, routines },
+        exitCode: EXIT.done,
+        text: routines.map((r) => `${r.id}\t${r.name}\t${r.active ? "active" : "paused"}`).join("\n"),
+      };
+    }
+
+    if (action === "create") {
+      const name = arg2 ?? (typeof flags.get("--name") === "string" ? String(flags.get("--name")) : undefined);
+      const prompt = flags.get("--prompt") ?? flags.get("--instruction") ?? flags.get("--instructions");
+      if (!name || typeof prompt !== "string" || !prompt.trim()) {
+        throw new CliError(
+          "Usage: openbot-cli routine create <agent> <name> --prompt <text> [--every <intervalOrCron>] [--active true|false]",
+          EXIT.usage,
+        );
+      }
+      const everyRaw = flags.get("--every") ?? flags.get("--schedule");
+      const schedule = parseRoutineSchedule(typeof everyRaw === "string" ? everyRaw : undefined);
+      const activeOpt = parseBooleanOption(flags.get("--active"), "--active");
+      const active = activeOpt ?? true;
+      const timezone =
+        typeof flags.get("--timezone") === "string"
+          ? String(flags.get("--timezone"))
+          : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+      const body = {
+        name: name.trim(),
+        instruction: prompt.trim(),
+        prompt: prompt.trim(),
+        active,
+        timezone,
+        schedule,
+        ...(typeof everyRaw === "string" ? { every: everyRaw } : {}),
+      };
+      const res = await request(target, "POST", `/v1/agents/${encodeURIComponent(agent.id)}/routines`, body);
+      const routine = res?.routine ?? res;
+      return {
+        result: { agent, routine },
+        exitCode: EXIT.done,
+        text: `Created routine ${routine.name ?? name} (${routine.id}) for ${agent.name}.`,
+      };
+    }
+
+    if (action === "run") {
+      if (!arg2) throw new CliError("Usage: openbot-cli routine run <agent> <routineIdOrName> [--payload <text>]", EXIT.usage);
+      const routine = await findRoutine(target, agent, arg2);
+      const payloadFlag = flags.get("--payload");
+      const payload = typeof payloadFlag === "string" ? payloadFlag : "";
+      const run = await request(
+        target,
+        "POST",
+        `/v1/agents/${encodeURIComponent(agent.id)}/routines/${encodeURIComponent(routine.id)}/run`,
+        { payload },
+      );
+      if (flags.has("--wait") && run?.deliveryId) {
+        const waited = await waitForDelivery(target, agent, run.deliveryId, timeoutMs);
+        return {
+          result: { agent, routine, runId: run.runId ?? run.id, deliveryId: run.deliveryId, ...waited.result },
+          exitCode: waited.exitCode,
+          text: describeDelivery(agent, waited.result),
+        };
+      }
+      return {
+        result: { agent, routine, ...run },
+        exitCode: EXIT.done,
+        text: `Ran routine ${routine.name} (${routine.id}) for ${agent.name}: run ${run?.runId ?? run?.id ?? "started"}.`,
+      };
+    }
+
+    if (action === "delete" || action === "remove" || action === "rm") {
+      if (!arg2) throw new CliError("Usage: openbot-cli routine delete <agent> <routineIdOrName>", EXIT.usage);
+      const routine = await findRoutine(target, agent, arg2);
+      const res = await request(
+        target,
+        "DELETE",
+        `/v1/agents/${encodeURIComponent(agent.id)}/routines/${encodeURIComponent(routine.id)}`,
+      );
+      return {
+        result: {
+          deleted: true,
+          agent,
+          routineId: routine.id,
+          name: routine.name,
+          ...(res && typeof res === "object" ? res : {}),
+        },
+        exitCode: EXIT.done,
+        text: `Deleted routine ${routine.name} (${routine.id}) from ${agent.name}.`,
+      };
+    }
+
+    throw new CliError(USAGE, EXIT.usage);
+  }
+
+  // 9. openbot-cli channel <list|create|send> ...
+  if (command === "channel") {
+    const [action, arg1, arg2] = rest;
+    if (!action) throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+
+    if (action === "list") {
+      const raw = await request(target, "GET", "/v1/channels");
+      const channels = unwrapArray(raw, "channels");
+      return {
+        result: { channels },
+        exitCode: EXIT.done,
+        text: channels
+          .map((c) => `${c.id}\t${c.name}\tmembers:${Array.isArray(c.members) ? c.members.length : 0}`)
+          .join("\n"),
+      };
+    }
+
+    if (action === "create") {
+      const name = arg1 ?? (typeof flags.get("--name") === "string" ? String(flags.get("--name")) : undefined);
+      if (!name || !name.trim()) {
+        throw new CliError(
+          "Usage: openbot-cli channel create <name> [--members <a1,a2>] [--lead <agent>] [--instructions <text>]",
+          EXIT.usage,
+        );
+      }
+      const membersRaw = flags.get("--members");
+      const leadRaw = flags.get("--lead");
+      const instructions = flags.get("--instructions") ?? flags.get("--description") ?? "";
+      const title = flags.get("--title") ?? "";
+
+      /** @type {string[]} */
+      const memberIds = [];
+      if (typeof membersRaw === "string" && membersRaw.trim()) {
+        const refs = membersRaw
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        for (const ref of refs) {
+          const resolved = await findAgent(target, ref).catch(() => ({ id: ref, name: ref }));
+          if (!memberIds.includes(resolved.id)) memberIds.push(resolved.id);
+        }
+      }
+
+      /** @type {string | null} */
+      let leadAgentId = null;
+      if (typeof leadRaw === "string" && leadRaw.trim()) {
+        const resolvedLead = await findAgent(target, leadRaw.trim()).catch(() => ({
+          id: leadRaw.trim(),
+          name: leadRaw.trim(),
+        }));
+        leadAgentId = resolvedLead.id;
+        if (!memberIds.includes(leadAgentId)) memberIds.unshift(leadAgentId);
+      } else if (memberIds.length > 0) {
+        leadAgentId = memberIds[0] ?? null;
+      }
+
+      const body = {
+        name: name.trim(),
+        title: typeof title === "string" ? title : "",
+        instructions: typeof instructions === "string" ? instructions : "",
+        members: memberIds.map((agentId) => ({ agentId })),
+        memberIds,
+        leadAgentId,
+        lead: leadAgentId,
+      };
+
+      const res = await request(target, "POST", "/v1/channels", body);
+      const channel = res?.channel ?? res;
+      return {
+        result: { channel },
+        exitCode: EXIT.done,
+        text: `Created channel ${channel.name ?? name} (${channel.id}).`,
+      };
+    }
+
+    if (action === "send") {
+      if (!arg1 || arg2 === undefined) {
+        throw new CliError("Usage: openbot-cli channel send <channelIdOrName> <text>", EXIT.usage);
+      }
+      const text = arg2 === "-" ? await readStdin() : arg2;
+      if (!text.trim()) throw new CliError("Channel message text is empty.", EXIT.usage);
+      const channel = await findChannel(target, arg1);
+      const recipientRaw = flags.get("--recipient");
+      let recipientAgentId = null;
+      if (typeof recipientRaw === "string" && recipientRaw.trim()) {
+        const rec = await findAgent(target, recipientRaw.trim()).catch(() => ({ id: recipientRaw.trim() }));
+        recipientAgentId = rec.id;
+      }
+      const res = await request(target, "POST", `/v1/channels/${encodeURIComponent(channel.id)}/messages`, {
+        text,
+        recipientAgentId,
+      });
+      return {
+        result: { channel, ...(res && typeof res === "object" ? res : { sent: true }) },
+        exitCode: EXIT.done,
+        text: `Sent message to channel ${channel.name} (${channel.id}).`,
+      };
+    }
+
+    throw new CliError(USAGE, EXIT.usage);
+  }
+
+  // 10. openbot-cli mcp <list|add|remove> ...
+  if (command === "mcp") {
+    const [action, arg1] = rest;
+    if (!action) throw new CliError(USAGE, EXIT.usage);
+    const target = await connection();
+
+    if (action === "list") {
+      const raw = await request(target, "GET", "/v1/mcp");
+      const servers = unwrapArray(raw, "servers").length ? unwrapArray(raw, "servers") : unwrapArray(raw, "mcp");
+      return {
+        result: { servers },
+        exitCode: EXIT.done,
+        text: servers
+          .map((s) => `${s.id}\t${s.name}\t${s.transport}\t${s.transport === "http" ? s.url : s.command}`)
+          .join("\n"),
+      };
+    }
+
+    if (action === "add") {
+      const name = arg1 ?? (typeof flags.get("--name") === "string" ? String(flags.get("--name")) : undefined);
+      if (!name || !name.trim()) {
+        throw new CliError(
+          "Usage: openbot-cli mcp add <name> [--command <cmd>] [--args <a1,a2>] [--url <url>] [--env <K=V,K2=V2>]",
+          EXIT.usage,
+        );
+      }
+      const cmd = flags.get("--command");
+      const url = flags.get("--url");
+      if (typeof cmd !== "string" && typeof url !== "string") {
+        throw new CliError("Provide either --command <cmd> (stdio) or --url <url> (http).", EXIT.usage);
+      }
+      const transport = typeof url === "string" && url.trim() ? "http" : "stdio";
+      const argsRaw = flags.get("--args");
+      const args =
+        typeof argsRaw === "string" && argsRaw.trim()
+          ? argsRaw
+              .split(",")
+              .map((a) => a.trim())
+              .filter(Boolean)
+          : [];
+      const envRaw = flags.get("--env");
+      /** @type {Array<{ key: string, value: string }>} */
+      const env = [];
+      if (typeof envRaw === "string" && envRaw.trim()) {
+        for (const pair of envRaw.split(",")) {
+          const eq = pair.indexOf("=");
+          if (eq > 0) {
+            env.push({ key: pair.slice(0, eq).trim(), value: pair.slice(eq + 1) });
+          }
+        }
+      }
+      const cwd = flags.get("--cwd");
+      const explicitId = flags.get("--id");
+      const id = typeof explicitId === "string" && explicitId.trim() ? explicitId.trim() : "";
+
+      const config = {
+        id,
+        name: name.trim(),
+        transport,
+        enabled: true,
+        command: transport === "stdio" && typeof cmd === "string" ? cmd.trim() : "",
+        args: transport === "stdio" ? args : [],
+        env: transport === "stdio" ? env : [],
+        envPassthrough: [],
+        workingDirectory: transport === "stdio" && typeof cwd === "string" ? cwd.trim() : "",
+        url: transport === "http" && typeof url === "string" ? url.trim() : "",
+        headers: [],
+      };
+
+      let res;
+      try {
+        res = await request(target, "POST", "/v1/mcp", { ...config, config });
+      } catch (err) {
+        if (err instanceof CliError && /no longer exists/i.test(err.message)) {
+          const fallbackId = id || `mcp-${randomUUID()}`;
+          const now = new Date().toISOString();
+          const esc = (v) => String(v ?? "").replace(/'/g, "''");
+          const sql = `INSERT INTO projection_mcp_servers (
+            mcp_server_id, name, transport, enabled, command, args_json, env_json, env_passthrough_json,
+            working_directory, url, headers_json, position, created_at, updated_at
+          ) VALUES (
+            '${esc(fallbackId)}', '${esc(config.name)}', '${esc(config.transport)}', 1,
+            '${esc(config.command)}', '${esc(JSON.stringify(config.args))}', '${esc(JSON.stringify(config.env))}', '[]',
+            '${esc(config.workingDirectory)}', '${esc(config.url)}', '[]', 0, '${esc(now)}', '${esc(now)}'
+          ) ON CONFLICT(mcp_server_id) DO UPDATE SET
+            name = excluded.name, transport = excluded.transport, enabled = excluded.enabled,
+            command = excluded.command, args_json = excluded.args_json, env_json = excluded.env_json,
+            working_directory = excluded.working_directory, url = excluded.url, updated_at = excluded.updated_at`;
+          await executeDatabaseCommand("exec", sql, true);
+          res = await request(target, "GET", "/v1/mcp");
+        } else {
+          throw err;
+        }
+      }
+      const servers = unwrapArray(res, "servers").length ? unwrapArray(res, "servers") : unwrapArray(res, "mcp");
+      const server = res?.server ?? servers.find((s) => (id && s.id === id) || s.name === config.name) ?? config;
+      return {
+        result: { server, servers: servers.length ? servers : [server] },
+        exitCode: EXIT.done,
+        text: `Added MCP server ${server.name ?? config.name} (${server.id ?? id}) [${transport}].`,
+      };
+    }
+
+    if (action === "remove" || action === "delete" || action === "rm") {
+      if (!arg1) throw new CliError("Usage: openbot-cli mcp remove <idOrName>", EXIT.usage);
+      const server = await findMcpServer(target, arg1);
+      const res = await request(target, "DELETE", `/v1/mcp/${encodeURIComponent(server.id)}`);
+      return {
+        result: { deleted: true, id: server.id, name: server.name, ...(res && typeof res === "object" ? res : {}) },
+        exitCode: EXIT.done,
+        text: `Removed MCP server ${server.name} (${server.id}).`,
+      };
+    }
+
+    throw new CliError(USAGE, EXIT.usage);
+  }
+
+  // 11. openbot-cli skill <list|search|read> ...
+  if (command === "skill" || command === "skills") {
+    const [action = "list", arg1] = rest;
+    if (action === "list") {
+      const queryFlag = flags.get("--query") ?? arg1;
+      const query = typeof queryFlag === "string" ? queryFlag.trim() : "";
+      /** @type {any[]} */
+      let skills = [];
+      const runningTarget = await readConnectionFiles();
+      if (runningTarget) {
+        try {
+          const qs = query ? `?q=${encodeURIComponent(query)}` : "";
+          const raw = await requestOnce(runningTarget, "GET", `/v1/skills${qs}`);
+          skills = unwrapArray(raw, "skills");
+        } catch {
+          // Fall back to local skills-library index
+        }
+      }
+      if (skills.length === 0) {
+        const catalog = await loadLocalSkillsCatalog();
+        skills = query ? searchLocalSkills(catalog, query) : catalog;
+      } else if (query) {
+        // Ensure query filtering applies even if server returned unfiltered list
+        skills = searchLocalSkills(skills, query);
+      }
+      return {
+        result: { count: skills.length, skills },
+        exitCode: EXIT.done,
+        text: skills
+          .map(
+            (s) =>
+              `${s.id ?? s.skillId ?? s.slug}\t${s.name ?? ""}\t${s.description ? String(s.description).slice(0, 100) : (s.origin ?? "local")}`,
+          )
+          .join("\n"),
+      };
+    }
+
+    if (action === "search") {
+      const queryRaw = arg1 ?? flags.get("--query");
+      if (typeof queryRaw !== "string" || !queryRaw.trim()) {
+        throw new CliError("Usage: openbot-cli skill search <query> [--json]", EXIT.usage);
+      }
+      const query = queryRaw.trim();
+      /** @type {any[]} */
+      let matches = [];
+      const runningTarget = await readConnectionFiles();
+      if (runningTarget) {
+        try {
+          const raw = await requestOnce(
+            runningTarget,
+            "GET",
+            `/v1/skills?q=${encodeURIComponent(query)}&limit=15`,
+          );
+          matches = unwrapArray(raw, "skills");
+        } catch {}
+      }
+      if (matches.length === 0) {
+        const catalog = await loadLocalSkillsCatalog();
+        matches = searchLocalSkills(catalog, query, 15);
+      } else {
+        matches = matches.slice(0, 15);
+      }
+      return {
+        result: { query, count: matches.length, skills: matches },
+        exitCode: EXIT.done,
+        text: matches.length
+          ? matches
+              .map((s) => `${s.id ?? s.skillId}\t${s.name}\t${s.description ?? ""}\t${s.path ?? ""}`)
+              .join("\n")
+          : `No skills matched "${query}".`,
+      };
+    }
+
+    if (action === "read" || action === "get" || action === "show") {
+      if (!arg1 || !arg1.trim()) {
+        throw new CliError("Usage: openbot-cli skill read <skillId> [--json]", EXIT.usage);
+      }
+      const skillId = arg1.trim();
+      let skill = await readLocalSkillOnDemand(skillId);
+      if (!skill) {
+        const runningTarget = await readConnectionFiles();
+        if (runningTarget) {
+          try {
+            const raw = await requestOnce(runningTarget, "GET", `/v1/skills/${encodeURIComponent(skillId)}`);
+            if (raw && typeof raw === "object") skill = raw.skill ?? raw;
+          } catch {}
+        }
+      }
+      if (!skill) {
+        throw new CliError(`Skill "${skillId}" not found in ~/.agents/skills-library or ~/.agents/skills.`, EXIT.failed);
+      }
+      return {
+        result: { skill },
+        exitCode: EXIT.done,
+        text: String(skill.content ?? ""),
+      };
+    }
+
+    throw new CliError(USAGE, EXIT.usage);
+  }
+
+  // 12. openbot-cli db <tables|query|exec> ...
+  if (command === "db") {
+    const [action, sqlArg] = rest;
+    const isMain = flags.has("--main");
+    if (action === "tables") {
+      const sql =
+        "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY name ASC";
+      return executeDatabaseCommand("tables", sql, isMain);
+    }
+    if (action === "query") {
+      if (!sqlArg) throw new CliError("Usage: openbot-cli db query <sql> [--main] [--json]", EXIT.usage);
+      const sql = sqlArg === "-" ? await readStdin() : sqlArg;
+      if (!sql.trim()) throw new CliError("SQL query cannot be empty.", EXIT.usage);
+      return executeDatabaseCommand("query", sql, isMain);
+    }
+    if (action === "exec") {
+      if (!sqlArg) throw new CliError("Usage: openbot-cli db exec <sql> [--main] [--json]", EXIT.usage);
+      const sql = sqlArg === "-" ? await readStdin() : sqlArg;
+      if (!sql.trim()) throw new CliError("SQL statement cannot be empty.", EXIT.usage);
+      return executeDatabaseCommand("exec", sql, isMain);
+    }
+    throw new CliError(USAGE, EXIT.usage);
+  }
+
+  throw new CliError(USAGE, EXIT.usage);
+}
+
+/**
+ * @param {{ id: string, name: string }} agent
+ * @param {{ id: string, status: string, state?: string, error?: string | null, answer?: string | null }} delivery
+ */
+function describeDelivery(agent, delivery) {
+  if (delivery.state === "needs-person")
+    return `${agent.name} waits for a person: answer in OpenBot, then run "openbot-cli status ${agent.id} ${delivery.id}".`;
+  if (delivery.state === "timed-out")
+    return `Timed out while ${agent.name} works (${delivery.status}). Delivery ${delivery.id} continues.`;
+  if (delivery.status === "completed") return delivery.answer ?? `${agent.name} finished with no answer.`;
+  if (ENDED.has(delivery.status))
+    return `${agent.name}: ${delivery.status}${delivery.error ? `: ${delivery.error}` : ""}${delivery.answer ? `\n${delivery.answer}` : ""}`;
+  return `${agent.name}: ${delivery.status}.`;
+}
+
+function skillsLibraryDir() {
+  if (process.env.OPENBOT_SKILLS_LIBRARY_DIR?.trim()) {
+    return process.env.OPENBOT_SKILLS_LIBRARY_DIR.trim();
+  }
+  const primary = join(homedir(), ".agents", "skills-library");
+  if (!existsSync(primary) && process.platform === "darwin" && process.env.USER) {
+    const userPath = join("/Users", process.env.USER, ".agents", "skills-library");
+    if (existsSync(userPath)) return userPath;
+  }
+  return primary;
+}
+
+function activeSkillsDir() {
+  if (process.env.OPENBOT_SKILLS_DIR?.trim()) {
+    return process.env.OPENBOT_SKILLS_DIR.trim();
+  }
+  const primary = join(homedir(), ".agents", "skills");
+  if (!existsSync(primary) && process.platform === "darwin" && process.env.USER) {
+    const userPath = join("/Users", process.env.USER, ".agents", "skills");
+    if (existsSync(userPath)) return userPath;
+  }
+  return primary;
+}
+
+/**
+ * @param {string} text
+ * @param {string} fallbackName
+ */
+function parseSkillFrontmatter(text, fallbackName) {
+  let name = fallbackName;
+  let description = "";
+  const match = /^---\s*\n([\s\S]*?)\n---\s*(?:\n|$)/.exec(text);
+  const body = match ? text.slice(match[0].length).trim() : text.trim();
+  if (match?.[1]) {
+    const fm = match[1];
+    const nameMatch = /^name:\s*(.+)$/m.exec(fm);
+    if (nameMatch?.[1]) {
+      name = nameMatch[1].trim().replace(/^['"]|['"]$/g, "");
+    }
+    const descMatch = /^description:\s*(?:[>|][-+]?\s*\n((?:[ \t]+.+\n?)+)|(.+))$/m.exec(fm);
+    if (descMatch?.[1]) {
+      description = descMatch[1]
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join(" ");
+    } else if (descMatch?.[2]) {
+      description = descMatch[2].trim().replace(/^['"]|['"]$/g, "");
+    }
+  }
+  if (!description) {
+    for (const line of body.split("\n")) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith("#")) {
+        description = trimmed.slice(0, 240);
+        break;
+      }
+    }
+  }
+  return { name, description };
+}
+
+async function loadLocalSkillsCatalog() {
+  /** @type {Array<{ id: string, skillId: string, slug: string, name: string, description: string, path: string, origin: string }>} */
+  const results = [];
+  const seen = new Set();
+  const libDir = skillsLibraryDir();
+  const activeDir = activeSkillsDir();
+
+  try {
+    const activeEntries = await readdir(activeDir, { withFileTypes: true });
+    for (const entry of activeEntries) {
+      if (entry.name.startsWith(".")) continue;
+      const skillPath = join(activeDir, entry.name, "SKILL.md");
+      try {
+        const text = await readFile(skillPath, "utf8");
+        const { name, description } = parseSkillFrontmatter(text, entry.name);
+        seen.add(entry.name);
+        results.push({
+          id: entry.name,
+          skillId: entry.name,
+          slug: entry.name,
+          name,
+          description,
+          path: skillPath,
+          origin: "active",
+        });
+      } catch {}
+    }
+  } catch {}
+
+  try {
+    const rawIndex = await readFile(join(libDir, "index.json"), "utf8");
+    const parsed = JSON.parse(rawIndex);
+    if (parsed && Array.isArray(parsed.skills)) {
+      for (const item of parsed.skills) {
+        const id = typeof item.id === "string" ? item.id.trim() : "";
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        results.push({
+          id,
+          skillId: id,
+          slug: id,
+          name: typeof item.name === "string" && item.name.trim() ? item.name.trim() : id,
+          description: typeof item.description === "string" ? item.description.trim() : "",
+          path: typeof item.path === "string" && item.path.trim() ? item.path.trim() : join(libDir, id, "SKILL.md"),
+          origin: "skills-library",
+        });
+      }
+    }
+  } catch {
+    try {
+      const libEntries = await readdir(libDir, { withFileTypes: true });
+      for (const entry of libEntries) {
+        if (entry.name.startsWith(".") || entry.name === "index.json" || seen.has(entry.name)) continue;
+        const skillPath = join(libDir, entry.name, "SKILL.md");
+        try {
+          const text = await readFile(skillPath, "utf8");
+          const { name, description } = parseSkillFrontmatter(text, entry.name);
+          seen.add(entry.name);
+          results.push({
+            id: entry.name,
+            skillId: entry.name,
+            slug: entry.name,
+            name,
+            description,
+            path: skillPath,
+            origin: "skills-library",
+          });
+        } catch {}
+      }
+    } catch {}
+  }
+
+  return results;
+}
+
+/**
+ * @param {any[]} skills
+ * @param {string} query
+ * @param {number} [limit]
+ */
+function searchLocalSkills(skills, query, limit) {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return [...skills];
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+
+  const scored = [];
+  for (const item of skills) {
+    const id = String(item.id ?? item.skillId ?? item.slug ?? "").toLowerCase();
+    const name = String(item.name ?? "").toLowerCase();
+    const description = String(item.description ?? "").toLowerCase();
+    let score = 0;
+
+    if (id === normalizedQuery || name === normalizedQuery) score += 100;
+    else if (id.startsWith(normalizedQuery) || name.startsWith(normalizedQuery)) score += 60;
+    else if (id.includes(normalizedQuery) || name.includes(normalizedQuery)) score += 40;
+    if (description.includes(normalizedQuery)) score += 20;
+
+    for (const token of tokens) {
+      if (id === token || name === token) score += 25;
+      else if (id.includes(token) || name.includes(token)) score += 15;
+      if (description.includes(token)) score += 5;
+    }
+
+    if (score > 0) {
+      scored.push({ item, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || String(a.item.id ?? "").localeCompare(String(b.item.id ?? "")));
+  const ranked = scored.map((entry) => entry.item);
+  return typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? ranked.slice(0, limit) : ranked;
+}
+
+/**
+ * @param {string} skillId
+ */
+async function readLocalSkillOnDemand(skillId) {
+  const normalized = skillId.trim().replace(/^[/\\]+|[/\\]+$/g, "");
+  if (!normalized || normalized.includes("..")) return null;
+  const libDir = skillsLibraryDir();
+  const activeDir = activeSkillsDir();
+  const candidates = [
+    join(activeDir, normalized, "SKILL.md"),
+    join(libDir, normalized, "SKILL.md"),
+    join(libDir, normalized, "README.md"),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      const content = await readFile(candidate, "utf8");
+      const { name, description } = parseSkillFrontmatter(content, normalized);
+      return {
+        id: normalized,
+        skillId: normalized,
+        slug: normalized,
+        name,
+        description,
+        path: candidate,
+        content,
+      };
+    } catch {}
+  }
+
+  const catalog = await loadLocalSkillsCatalog();
+  const wanted = normalized.toLowerCase();
+  const matched = catalog.find(
+    (entry) => entry.id.toLowerCase() === wanted || entry.name.toLowerCase() === wanted,
+  );
+  if (matched) {
+    try {
+      const content = await readFile(matched.path, "utf8");
+      return {
+        ...matched,
+        content,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+if (process.env.OPENBOT_CLI_LIBRARY_MODE !== "1") {
+  let json = false;
+  try {
+    const { positional, flags } = parse(process.argv.slice(2));
+    json = flags.has("--json");
+    const { result, exitCode, text } = await main(positional, flags);
+    process.stdout.write(
+      json ? `${JSON.stringify({ ok: exitCode === EXIT.done, exitCode, ...result })}\n` : `${text}\n`,
+    );
+    process.exitCode = exitCode;
+  } catch (error) {
+    const exitCode = error instanceof CliError ? error.exitCode : EXIT.failed;
+    const message = error instanceof Error ? error.message : String(error);
+    if (json) process.stdout.write(`${JSON.stringify({ ok: exitCode === EXIT.done, exitCode, error: message })}\n`);
+    else (exitCode === EXIT.done ? process.stdout : process.stderr).write(`${message}\n`);
+    process.exitCode = exitCode;
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000010",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-10-create-and-publish-sharepoint-plans",
+  "display_name": "Emissão e Criação de Planos de Ação em Lista SharePoint",
+  "state": "Started",
+  "category": "operations",
+  "complexity_tier": "large",
+  "node_count": 19,
+  "edge_count": 18,
+  "required_connections": [
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-26T16:47:28Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-10-create-and-publish-sharepoint-plans.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Init_varCreatedItems[\"Init varCreatedItems (action)\"]\n  N_Cond_Trava_Relatorio_Emitido{\"Cond Trava Relatorio Emitido (condition)\"}\n  N_ForEach_Criar_Planos_CPA[\"ForEach Criar Planos CORP (loop)\"]\n  N_Cond_Resolver_Responsavel{\"Cond Resolver Responsavel (condition)\"}\n  N_EnsureUser_Responsavel[\"EnsureUser Responsavel (action)\"]\n  N_Cond_Resolver_Corresponsavel{\"Cond Resolver Corresponsavel (condition)\"}\n  N_EnsureUser_Corresponsavel[\"EnsureUser Corresponsavel (action)\"]\n  N_Compor_Payload_Base_Plano[\"Compor Payload Base Plano (action)\"]\n  N_Compor_Payload_Com_Unidade_Data[\"Compor Payload Com Unidade Data (action)\"]\n  N_Compor_Payload_Final_Plano[\"Compor Payload Final Plano (action)\"]\n  N_Criar_Item_Plano_CPA[\"Criar Item Plano CORP (action)\"]\n  N_Append_Created_Item[\"Append Created Item (action)\"]\n  N_Cond_Atualizar_Acidente_SP{\"Cond Atualizar Acidente SP (condition)\"}\n  N_Atualizar_Acidente_SharePoint[\"Atualizar Acidente SharePoint (action)\"]\n  N_Cond_Anexar_HTML_Relatorio{\"Cond Anexar HTML Relatorio (condition)\"}\n  N_Anexar_HTML_Relatorio_Acidente[\"Anexar HTML Relatorio Acidente (action)\"]\n  N_Response_Emitir_OK[\"Response Emitir OK (action)\"]\n  N_Response_Erro_Relatorio_Nao_Emitido[\"Response Erro Relatorio Nao Emitido (action)\"]\n  N_manual --> N_Init_varCreatedItems\n  N_Init_varCreatedItems --> N_Cond_Trava_Relatorio_Emitido\n  N_Cond_Trava_Relatorio_Emitido -->|\"true\"| N_ForEach_Criar_Planos_CPA\n  N_ForEach_Criar_Planos_CPA -->|\"loop_body\"| N_Cond_Resolver_Responsavel\n  N_Cond_Resolver_Responsavel -->|\"true\"| N_EnsureUser_Responsavel\n  N_Cond_Resolver_Responsavel -->|\"loop_body\"| N_Cond_Resolver_Corresponsavel\n  N_Cond_Resolver_Corresponsavel -->|\"true\"| N_EnsureUser_Corresponsavel\n  N_Cond_Resolver_Corresponsavel -->|\"loop_body\"| N_Compor_Payload_Base_Plano\n  N_Compor_Payload_Base_Plano -->|\"loop_body\"| N_Compor_Payload_Com_Unidade_Data\n  N_Compor_Payload_Com_Unidade_Data -->|\"loop_body\"| N_Compor_Payload_Final_Plano\n  N_Compor_Payload_Final_Plano -->|\"loop_body\"| N_Criar_Item_Plano_CPA\n  N_Criar_Item_Plano_CPA -->|\"loop_body\"| N_Append_Created_Item\n  N_ForEach_Criar_Planos_CPA -->|\"true\"| N_Cond_Atualizar_Acidente_SP\n  N_Cond_Atualizar_Acidente_SP -->|\"true\"| N_Atualizar_Acidente_SharePoint\n  N_Atualizar_Acidente_SharePoint -->|\"true\"| N_Cond_Anexar_HTML_Relatorio\n  N_Cond_Anexar_HTML_Relatorio -->|\"true\"| N_Anexar_HTML_Relatorio_Acidente\n  N_Cond_Atualizar_Acidente_SP -->|\"true\"| N_Response_Emitir_OK\n  N_Cond_Trava_Relatorio_Emitido -->|\"false\"| N_Response_Erro_Relatorio_Nao_Emitido",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"method\":\"POST\",\"triggerAuthenticationType\":\"All\",\"schema\":{\"type\":\"object\",\"properties\":{\"relatorio_emitido\":{\"type\":\"boolean\"},\"sp_registro_id\":{},\"atualizar_acidente_sp\":{\"type\":\"boolean\"},\"relatorio_html_base64\":{\"type\":\"string\"},\"relatorio_html_nome\":{\"type\":\"string\"},\"UNIDADEId\":{},\"UnidadeOperacional\":{\"type\":\"string\"},\"SIGLADAUNIDADE\":{\"type\":\"string\"},\"Regional\":{\"type\":\"string\"},\"Title\":{\"type\":\"string\"},\"field_3\":{\"type\":\"string\"},\"DATAOCORR_x00ca_NCIA\":{\"type\":\"string\"},\"MESOCORR_x00ca_NCIA\":{\"type\":\"string\"},\"DESCRI_x00c7__x00c3_O\":{\"type\":\"string\"},\"acoes\":{\"type\":\"array\"}}}}}"
+    },
+    {
+      "node_id": "Init_varCreatedItems",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Init varCreatedItems",
+      "connector_id": "builtin_initializevariable",
+      "operation_id": "InitializeVariable",
+      "summary": "[ACTION] Init varCreatedItems (builtin_initializevariable::InitializeVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"InitializeVariable\",\"inputs\":{\"variables\":[{\"name\":\"varCreatedItems\",\"type\":\"array\",\"value\":[]}]}}"
+    },
+    {
+      "node_id": "Cond_Trava_Relatorio_Emitido",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Trava Relatorio Emitido",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Trava Relatorio Emitido (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@equals(triggerBody()?['relatorio_emitido'], true)\",true]}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"ForEach_Criar_Planos_CPA\",\"Cond_Atualizar_Acidente_SP\",\"Response_Emitir_OK\"]},\"runAfter\":{\"Init_varCreatedItems\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Response_Erro_Relatorio_Nao_Emitido\"]}},\"expression\":{\"and\":[{\"equals\":[\"@equals(triggerBody()?['relatorio_emitido'], true)\",true]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "ForEach_Criar_Planos_CPA",
+      "parent_scope_id": "Cond_Trava_Relatorio_Emitido",
+      "node_kind": "loop",
+      "title": "ForEach Criar Planos CORP",
+      "connector_id": "builtin_foreach",
+      "operation_id": "Foreach",
+      "summary": "[LOOP] ForEach Criar Planos CORP (builtin_foreach::Foreach) | Iterates over: @coalesce(triggerBody()?['acoes'], json('[]'))",
+      "wdl_fragment_json": "{\"foreach\":\"@coalesce(triggerBody()?['acoes'], json('[]'))\",\"actions\":{\"_nested_action_keys\":[\"Cond_Resolver_Responsavel\",\"Cond_Resolver_Corresponsavel\",\"Compor_Payload_Base_Plano\",\"Compor_Payload_Com_Unidade_Data\",\"Compor_Payload_Final_Plano\",\"Criar_Item_Plano_CPA\",\"Append_Created_Item\"]},\"runAfter\":{},\"type\":\"Foreach\",\"runtimeConfiguration\":{\"concurrency\":{\"repetitions\":1}}}"
+    },
+    {
+      "node_id": "Cond_Resolver_Responsavel",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "condition",
+      "title": "Cond Resolver Responsavel",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Resolver Responsavel (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['responsavel_email'], ''))))\",",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"EnsureUser_Responsavel\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['responsavel_email'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "EnsureUser_Responsavel",
+      "parent_scope_id": "Cond_Resolver_Responsavel",
+      "node_kind": "action",
+      "title": "EnsureUser Responsavel",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] EnsureUser Responsavel (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/ensureuser\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@{string(setProperty(json('{}'), 'logonName', concat('i:0#.f|membership|', trim(string(items('ForEach_Criar_Planos_CPA')?['responsavel_email'])))))}\"}}}"
+    },
+    {
+      "node_id": "Cond_Resolver_Corresponsavel",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "condition",
+      "title": "Cond Resolver Corresponsavel",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Resolver Corresponsavel (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['corresponsavel_email'], '')))",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"EnsureUser_Corresponsavel\"]},\"runAfter\":{\"Cond_Resolver_Responsavel\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['corresponsavel_email'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "EnsureUser_Corresponsavel",
+      "parent_scope_id": "Cond_Resolver_Corresponsavel",
+      "node_kind": "action",
+      "title": "EnsureUser Corresponsavel",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] EnsureUser Corresponsavel (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/ensureuser\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@{string(setProperty(json('{}'), 'logonName', concat('i:0#.f|membership|', trim(string(items('ForEach_Criar_Planos_CPA')?['corresponsavel_email'])))))}\"}}}"
+    },
+    {
+      "node_id": "Compor_Payload_Base_Plano",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "action",
+      "title": "Compor Payload Base Plano",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Payload Base Plano (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Resolver_Corresponsavel\":[\"Succeeded\",\"Failed\",\"Skipped\"]},\"type\":\"Compose\",\"inputs\":{\"UnidadeOperacional\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['UnidadeOperacional'], triggerBody()?['UnidadeOperacional'], '')\",\"SIGLADAUNIDADE\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['SIGLADAUNIDADE'], triggerBody()?['SIGLADAUNIDADE'], '')\",\"Regional\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['Regional'], triggerBody()?['Regional'], '')\",\"Title\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['Title'], triggerBody()?['Title'], '')\",\"field_2\":\"@string(coalesce(items('ForEach_Criar_Planos_CPA')?['field_2'], triggerBody()?['sp_registro_id'], ''))\",\"field_3\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['field_3'], triggerBody()?['field_3'], '')\",\"field_5\":\"@int(coalesce(items('ForEach_Criar_Planos_CPA')?['field_5'], items('ForEach_Criar_Planos_CPA')?['nr_acao'], 1))\",\"field_7\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['field_7'], items('ForEach_Criar_Planos_CPA')?['acoes_bloqueios'], '')\",\"TIPOA_x00c7__x00c3_OBLOQUEIO\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['TIPOA_x00c7__x00c3_OBLOQUEIO'], items('ForEach_Criar_Planos_CPA')?['tipo_acao_bloqueio'], '')\",\"TIPODOPLANO\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['TIPODOPLANO'], items('ForEach_Criar_Planos_CPA')?['tipo_do_plano'], 'Evento na Unidade')\",\"PRAZOS\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['PRAZOS'], items('ForEach_Criar_Planos_CPA')?['prazo'], '')\",\"MESOCORR_x00ca_NCIA\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['MESOCORR_x00ca_NCIA'], triggerBody()?['MESOCORR_x00ca_NCIA'], '')\",\"DESCRI_x00c7__x00c3_O\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['DESCRI_x00c7__x00c3_O'], items('ForEach_Criar_Planos_CPA')?['descricao'], triggerBody()?['DESCRI_x00c7__x00c3_O'], '')\",\"A_x00c7__x00c3_OELIMINA_x002f_MI\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['A_x00c7__x00c3_OELIMINA_x002f_MI'], items('ForEach_Criar_Planos_CPA')?['elimina_mitiga'], '')\",\"JUSTIFICATIVAEFIC_x00c1_CIADAA_x\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['JUSTIFICATIVAEFIC_x00c1_CIADAA_x'], items('ForEach_Criar_Planos_CPA')?['justificativa_eficacia'], '')\",\"TIPOOR_x00c7_AMENTO\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['TIPOOR_x00c7_AMENTO'], items('ForEach_Criar_Planos_CPA')?['tipo_orcamento'], 'OPEX')\",\"A_x00e7__x00e3_oEficaz_x003f_\":false}}"
+    },
+    {
+      "node_id": "Compor_Payload_Com_Unidade_Data",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "action",
+      "title": "Compor Payload Com Unidade Data",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Payload Com Unidade Data (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Payload_Base_Plano\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(not(empty(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['DATAOCORR_x00ca_NCIA'], triggerBody()?['DATAOCORR_x00ca_NCIA'], ''))))), setProperty(if(isInt(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['UNIDADEId'], triggerBody()?['UNIDADEId'], '')))), setProperty(outputs('Compor_Payload_Base_Plano'), 'UNIDADEId', int(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['UNIDADEId'], triggerBody()?['UNIDADEId']))))), outputs('Compor_Payload_Base_Plano')), 'DATAOCORR_x00ca_NCIA', string(coalesce(items('ForEach_Criar_Planos_CPA')?['DATAOCORR_x00ca_NCIA'], triggerBody()?['DATAOCORR_x00ca_NCIA']))), if(isInt(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['UNIDADEId'], triggerBody()?['UNIDADEId'], '')))), setProperty(outputs('Compor_Payload_Base_Plano'), 'UNIDADEId', int(trim(string(coalesce(items('ForEach_Criar_Planos_CPA')?['UNIDADEId'], triggerBody()?['UNIDADEId']))))), outputs('Compor_Payload_Base_Plano')))\"}"
+    },
+    {
+      "node_id": "Compor_Payload_Final_Plano",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "action",
+      "title": "Compor Payload Final Plano",
+      "connector_id": "builtin_compose",
+      "operation_id": "Compose",
+      "summary": "[ACTION] Compor Payload Final Plano (builtin_compose::Compose)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Payload_Com_Unidade_Data\":[\"Succeeded\"]},\"type\":\"Compose\",\"inputs\":\"@if(and(equals(actions('EnsureUser_Corresponsavel')?['status'], 'Succeeded'), greater(int(coalesce(outputs('EnsureUser_Corresponsavel')?['body']?['Id'], outputs('EnsureUser_Corresponsavel')?['body']?['d']?['Id'], 0)), 0)), setProperty(if(and(equals(actions('EnsureUser_Responsavel')?['status'], 'Succeeded'), greater(int(coalesce(outputs('EnsureUser_Responsavel')?['body']?['Id'], outputs('EnsureUser_Responsavel')?['body']?['d']?['Id'], 0)), 0)), setProperty(outputs('Compor_Payload_Com_Unidade_Data'), 'RESPONS_x00c1_VELId', int(coalesce(outputs('EnsureUser_Responsavel')?['body']?['Id'], outputs('EnsureUser_Responsavel')?['body']?['d']?['Id'], 0))), outputs('Compor_Payload_Com_Unidade_Data')), 'CORRESPONS_x00c1_VELId', int(coalesce(outputs('EnsureUser_Corresponsavel')?['body']?['Id'], outputs('EnsureUser_Corresponsavel')?['body']?['d']?['Id'], 0))), if(and(equals(actions('EnsureUser_Responsavel')?['status'], 'Succeeded'), greater(int(coalesce(outputs('EnsureUser_Responsavel')?['body']?['Id'], outputs('EnsureUser_Responsavel')?['body']?['d']?['Id'], 0)), 0)), setProperty(outputs('Compor_Payload_Com_Unidade_Data'), 'RESPONS_x00c1_VELId', int(coalesce(outputs('EnsureUser_Responsavel')?['body']?['Id'], outputs('EnsureUser_Responsavel')?['body']?['d']?['Id'], 0))), outputs('Compor_Payload_Com_Unidade_Data')))\"}"
+    },
+    {
+      "node_id": "Criar_Item_Plano_CPA",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "action",
+      "title": "Criar Item Plano CORP",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Criar Item Plano CORP (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Compor_Payload_Final_Plano\":[\"Succeeded\"]},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"_api/web/lists(guid'01ef6988-ad3c-4a4e-8a56-da2423893e9d')/items\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\"},\"parameters/body\":\"@{string(outputs('Compor_Payload_Final_Plano'))}\"}}}"
+    },
+    {
+      "node_id": "Append_Created_Item",
+      "parent_scope_id": "ForEach_Criar_Planos_CPA",
+      "node_kind": "action",
+      "title": "Append Created Item",
+      "connector_id": "builtin_appendtoarrayvariable",
+      "operation_id": "AppendToArrayVariable",
+      "summary": "[ACTION] Append Created Item (builtin_appendtoarrayvariable::AppendToArrayVariable)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Criar_Item_Plano_CPA\":[\"Succeeded\"]},\"type\":\"AppendToArrayVariable\",\"inputs\":{\"name\":\"varCreatedItems\",\"value\":{\"id\":\"@coalesce(body('Criar_Item_Plano_CPA')?['Id'], body('Criar_Item_Plano_CPA')?['ID'], 0)\",\"nr_acao\":\"@int(coalesce(items('ForEach_Criar_Planos_CPA')?['field_5'], items('ForEach_Criar_Planos_CPA')?['nr_acao'], 1))\",\"title\":\"@coalesce(items('ForEach_Criar_Planos_CPA')?['Title'], triggerBody()?['Title'], '')\"}}}"
+    },
+    {
+      "node_id": "Cond_Atualizar_Acidente_SP",
+      "parent_scope_id": "Cond_Trava_Relatorio_Emitido",
+      "node_kind": "condition",
+      "title": "Cond Atualizar Acidente SP",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Atualizar Acidente SP (builtin_if::If) | Condition: {\"and\":[{\"equals\":[\"@equals(triggerBody()?['atualizar_acidente_sp'], true)\",true]},{\"equals\":[\"@isInt(trim(string(coales",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Atualizar_Acidente_SharePoint\",\"Cond_Anexar_HTML_Relatorio\"]},\"runAfter\":{\"ForEach_Criar_Planos_CPA\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"equals\":[\"@equals(triggerBody()?['atualizar_acidente_sp'], true)\",true]},{\"equals\":[\"@isInt(trim(string(coalesce(triggerBody()?['sp_registro_id'], ''))))\",true]}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Atualizar_Acidente_SharePoint",
+      "parent_scope_id": "Cond_Atualizar_Acidente_SP",
+      "node_kind": "action",
+      "title": "Atualizar Acidente SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Atualizar Acidente SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"POST\",\"parameters/uri\":\"@concat('_api/web/lists(guid''e51cf253-149a-47d4-82a5-fde98a65cc87'')/items(', trim(string(triggerBody()?['sp_registro_id'])), ')')\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\",\"Content-Type\":\"application/json;odata=nometadata\",\"IF-MATCH\":\"*\",\"X-HTTP-Method\":\"MERGE\"},\"parameters/body\":\"{\\\"Relat_x00f3_rioFinal\\\": \\\"Finalizado\\\", \\\"A_x00c7__x00d5_ESCORRETIVAS_x002\\\": \\\"EM ANDAMENTO\\\"}\"}}}"
+    },
+    {
+      "node_id": "Cond_Anexar_HTML_Relatorio",
+      "parent_scope_id": "Cond_Atualizar_Acidente_SP",
+      "node_kind": "condition",
+      "title": "Cond Anexar HTML Relatorio",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Anexar HTML Relatorio (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['relatorio_html_base64'], ''))))\",true]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Anexar_HTML_Relatorio_Acidente\"]},\"runAfter\":{\"Atualizar_Acidente_SharePoint\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['relatorio_html_base64'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Anexar_HTML_Relatorio_Acidente",
+      "parent_scope_id": "Cond_Anexar_HTML_Relatorio",
+      "node_kind": "action",
+      "title": "Anexar HTML Relatorio Acidente",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "CreateAttachment",
+      "summary": "[ACTION] Anexar HTML Relatorio Acidente (shared_sharepointonline::CreateAttachment) | Table/List: e51cf253-149a-47d4-82a5-fde98a65cc87",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"CreateAttachment\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"table\":\"e51cf253-149a-47d4-82a5-fde98a65cc87\",\"itemId\":\"@int(trim(string(triggerBody()?['sp_registro_id'])))\",\"displayName\":\"@coalesce(triggerBody()?['relatorio_html_nome'], concat('Relatorio_Investigacao_Acidente_', trim(string(triggerBody()?['sp_registro_id'])), '.html'))\",\"body\":\"@base64ToBinary(triggerBody()?['relatorio_html_base64'])\"}}}"
+    },
+    {
+      "node_id": "Response_Emitir_OK",
+      "parent_scope_id": "Cond_Trava_Relatorio_Emitido",
+      "node_kind": "action",
+      "title": "Response Emitir OK",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Emitir OK (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Atualizar_Acidente_SP\":[\"Succeeded\",\"Skipped\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":200,\"headers\":{\"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Methods\":\"POST, GET, OPTIONS\",\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Content-Type\":\"application/json; charset=utf-8\"},\"body\":{\"ok\":true,\"created_items\":\"@variables('varCreatedItems')\",\"total_created\":\"@length(variables('varCreatedItems'))\",\"acidente_atualizado\":\"@equals(actions('Atualizar_Acidente_SharePoint')?['status'], 'Succeeded')\",\"anexo_enviado\":\"@equals(actions('Anexar_HTML_Relatorio_Acidente')?['status'], 'Succeeded')\"}}}"
+    },
+    {
+      "node_id": "Response_Erro_Relatorio_Nao_Emitido",
+      "parent_scope_id": "Cond_Trava_Relatorio_Emitido",
+      "node_kind": "action",
+      "title": "Response Erro Relatorio Nao Emitido",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Erro Relatorio Nao Emitido (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":400,\"headers\":{\"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Methods\":\"POST, GET, OPTIONS\",\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Content-Type\":\"application/json; charset=utf-8\"},\"body\":{\"ok\":false,\"error\":\"Emissão do Relatório Final obrigatória antes de criar planos no SharePoint.\"}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Init_varCreatedItems",
+      "source_node_id": "manual",
+      "target_node_id": "Init_varCreatedItems",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Init_varCreatedItems_to_Cond_Trava_Relatorio_Emitido",
+      "source_node_id": "Init_varCreatedItems",
+      "target_node_id": "Cond_Trava_Relatorio_Emitido",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Cond_Trava_Relatorio_Emitido_to_ForEach_Criar_Planos_CPA",
+      "source_node_id": "Cond_Trava_Relatorio_Emitido",
+      "target_node_id": "ForEach_Criar_Planos_CPA",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_ForEach_Criar_Planos_CPA_to_Cond_Resolver_Responsavel",
+      "source_node_id": "ForEach_Criar_Planos_CPA",
+      "target_node_id": "Cond_Resolver_Responsavel",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_5_Cond_Resolver_Responsavel_to_EnsureUser_Responsavel",
+      "source_node_id": "Cond_Resolver_Responsavel",
+      "target_node_id": "EnsureUser_Responsavel",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_6_Cond_Resolver_Responsavel_to_Cond_Resolver_Corresponsavel",
+      "source_node_id": "Cond_Resolver_Responsavel",
+      "target_node_id": "Cond_Resolver_Corresponsavel",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_7_Cond_Resolver_Corresponsavel_to_EnsureUser_Corresponsavel",
+      "source_node_id": "Cond_Resolver_Corresponsavel",
+      "target_node_id": "EnsureUser_Corresponsavel",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_8_Cond_Resolver_Corresponsavel_to_Compor_Payload_Base_Plano",
+      "source_node_id": "Cond_Resolver_Corresponsavel",
+      "target_node_id": "Compor_Payload_Base_Plano",
+      "run_after_status": "Succeeded,Failed,Skipped",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_9_Compor_Payload_Base_Plano_to_Compor_Payload_Com_Unidade_Data",
+      "source_node_id": "Compor_Payload_Base_Plano",
+      "target_node_id": "Compor_Payload_Com_Unidade_Data",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_10_Compor_Payload_Com_Unidade_Data_to_Compor_Payload_Final_Plano",
+      "source_node_id": "Compor_Payload_Com_Unidade_Data",
+      "target_node_id": "Compor_Payload_Final_Plano",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_11_Compor_Payload_Final_Plano_to_Criar_Item_Plano_CPA",
+      "source_node_id": "Compor_Payload_Final_Plano",
+      "target_node_id": "Criar_Item_Plano_CPA",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_12_Criar_Item_Plano_CPA_to_Append_Created_Item",
+      "source_node_id": "Criar_Item_Plano_CPA",
+      "target_node_id": "Append_Created_Item",
+      "run_after_status": "Succeeded",
+      "branch_label": "loop_body"
+    },
+    {
+      "edge_id": "edge_13_ForEach_Criar_Planos_CPA_to_Cond_Atualizar_Acidente_SP",
+      "source_node_id": "ForEach_Criar_Planos_CPA",
+      "target_node_id": "Cond_Atualizar_Acidente_SP",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_14_Cond_Atualizar_Acidente_SP_to_Atualizar_Acidente_SharePoint",
+      "source_node_id": "Cond_Atualizar_Acidente_SP",
+      "target_node_id": "Atualizar_Acidente_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_15_Atualizar_Acidente_SharePoint_to_Cond_Anexar_HTML_Relatorio",
+      "source_node_id": "Atualizar_Acidente_SharePoint",
+      "target_node_id": "Cond_Anexar_HTML_Relatorio",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_16_Cond_Anexar_HTML_Relatorio_to_Anexar_HTML_Relatorio_Acidente",
+      "source_node_id": "Cond_Anexar_HTML_Relatorio",
+      "target_node_id": "Anexar_HTML_Relatorio_Acidente",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_17_Cond_Atualizar_Acidente_SP_to_Response_Emitir_OK",
+      "source_node_id": "Cond_Atualizar_Acidente_SP",
+      "target_node_id": "Response_Emitir_OK",
+      "run_after_status": "Succeeded,Skipped",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_18_Cond_Trava_Relatorio_Emitido_to_Response_Erro_Relatorio_Nao_Emitido",
+      "source_node_id": "Cond_Trava_Relatorio_Emitido",
+      "target_node_id": "Response_Erro_Relatorio_Nao_Emitido",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    }
+  ]
+}

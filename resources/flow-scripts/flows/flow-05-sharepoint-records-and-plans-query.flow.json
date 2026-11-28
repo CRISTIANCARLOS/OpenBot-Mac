@@ -1,0 +1,199 @@
+{
+  "flow_id": "00000000-0000-4000-8000-000000000005",
+  "environment_id": "00000000-0000-0000-0000-000000000001",
+  "slug": "flow-05-sharepoint-records-and-plans-query",
+  "display_name": "Consulta de Registros e Planos de Ação no SharePoint",
+  "state": "Started",
+  "category": "operations",
+  "complexity_tier": "large",
+  "node_count": 10,
+  "edge_count": 11,
+  "required_connections": [
+    "shared_sharepointonline"
+  ],
+  "last_modified_time": "2026-11-27T10:30:11Z",
+  "harvest_source": "azure_api",
+  "script_path": "resources/flow-scripts/flows/flow-05-sharepoint-records-and-plans-query.flow.json",
+  "mermaid_diagram": "flowchart TD\n  N_manual([\"manual (trigger)\"])\n  N_Consultar_Acidentes_SharePoint[\"Consultar Acidentes SharePoint (action)\"]\n  N_Cond_Consultar_Planos{\"Cond Consultar Planos (condition)\"}\n  N_Consultar_Planos_SharePoint[\"Consultar Planos SharePoint (action)\"]\n  N_Consultar_Todos_Planos_SharePoint[\"Consultar Todos Planos SharePoint (action)\"]\n  N_Response_Consulta_OK[\"Response Consulta OK (action)\"]\n  N_Cond_OneDrive_Explore{\"Cond OneDrive Explore (condition)\"}\n  N_Consultar_OneDrive_unidade_op[\"Consultar OneDrive operacional (action)\"]\n  N_Cond_OneDrive_File{\"Cond OneDrive File (condition)\"}\n  N_Get_OneDrive_File_Content[\"Get OneDrive File Content (action)\"]\n  N_manual --> N_Consultar_Acidentes_SharePoint\n  N_Consultar_Acidentes_SharePoint --> N_Cond_Consultar_Planos\n  N_Cond_Consultar_Planos -->|\"true\"| N_Consultar_Planos_SharePoint\n  N_Cond_Consultar_Planos -->|\"false\"| N_Consultar_Todos_Planos_SharePoint\n  N_Cond_Consultar_Planos -->|\"Succeeded,Skipped,Failed\"| N_Response_Consulta_OK\n  N_Cond_OneDrive_Explore -->|\"Succeeded,Skipped,Failed\"| N_Response_Consulta_OK\n  N_Cond_OneDrive_File -->|\"Succeeded,Skipped,Failed\"| N_Response_Consulta_OK\n  N_manual --> N_Cond_OneDrive_Explore\n  N_Cond_OneDrive_Explore -->|\"true\"| N_Consultar_OneDrive_unidade_op\n  N_manual --> N_Cond_OneDrive_File\n  N_Cond_OneDrive_File -->|\"true\"| N_Get_OneDrive_File_Content",
+  "nodes": [
+    {
+      "node_id": "manual",
+      "parent_scope_id": null,
+      "node_kind": "trigger",
+      "title": "manual",
+      "connector_id": "builtin_request",
+      "operation_id": "Http",
+      "summary": "[TRIGGER] manual (builtin_request::Http)",
+      "wdl_fragment_json": "{\"type\":\"Request\",\"kind\":\"Http\",\"inputs\":{\"method\":\"POST\",\"triggerAuthenticationType\":\"All\",\"schema\":{\"type\":\"object\",\"properties\":{\"sp_registro_id\":{},\"onedrive_uri\":{\"type\":\"string\"},\"onedrive_file_path\":{\"type\":\"string\"}}}}}"
+    },
+    {
+      "node_id": "Consultar_Acidentes_SharePoint",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Consultar Acidentes SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar Acidentes SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"GET\",\"parameters/uri\":\"_api/web/lists(guid'e51cf253-149a-47d4-82a5-fde98a65cc87')/items?$top=200&$orderby=ID desc\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Cond_Consultar_Planos",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond Consultar Planos",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond Consultar Planos (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['sp_registro_id'], ''))))\",true]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Consultar_Planos_SharePoint\"]},\"runAfter\":{\"Consultar_Acidentes_SharePoint\":[\"Succeeded\"]},\"else\":{\"actions\":{\"_nested_action_keys\":[\"Consultar_Todos_Planos_SharePoint\"]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['sp_registro_id'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Consultar_Planos_SharePoint",
+      "parent_scope_id": "Cond_Consultar_Planos",
+      "node_kind": "action",
+      "title": "Consultar Planos SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar Planos SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"GET\",\"parameters/uri\":\"@concat('_api/web/lists(guid''01ef6988-ad3c-4a4e-8a56-da2423893e9d'')/items?$select=*,RESPONS_x00c1_VEL/Title,RESPONS_x00c1_VEL/EMail,CORRESPONS_x00c1_VEL/Title,CORRESPONS_x00c1_VEL/EMail&$expand=RESPONS_x00c1_VEL,CORRESPONS_x00c1_VEL&$filter=field_2 eq ''', replace(trim(string(triggerBody()?['sp_registro_id'])), '''', ''''''), '''&$top=100')\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Consultar_Todos_Planos_SharePoint",
+      "parent_scope_id": "Cond_Consultar_Planos",
+      "node_kind": "action",
+      "title": "Consultar Todos Planos SharePoint",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar Todos Planos SharePoint (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso.sharepoint.com/teams/Enterprise-ActionPlans\",\"parameters/method\":\"GET\",\"parameters/uri\":\"_api/web/lists(guid'01ef6988-ad3c-4a4e-8a56-da2423893e9d')/items?$select=*,RESPONS_x00c1_VEL/Title,RESPONS_x00c1_VEL/EMail,CORRESPONS_x00c1_VEL/Title,CORRESPONS_x00c1_VEL/EMail&$expand=RESPONS_x00c1_VEL,CORRESPONS_x00c1_VEL&$top=500&$orderby=ID desc\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Response_Consulta_OK",
+      "parent_scope_id": null,
+      "node_kind": "action",
+      "title": "Response Consulta OK",
+      "connector_id": "builtin_response",
+      "operation_id": "Http",
+      "summary": "[ACTION] Response Consulta OK (builtin_response::Http)",
+      "wdl_fragment_json": "{\"runAfter\":{\"Cond_Consultar_Planos\":[\"Succeeded\",\"Skipped\",\"Failed\"],\"Cond_OneDrive_Explore\":[\"Succeeded\",\"Skipped\",\"Failed\"],\"Cond_OneDrive_File\":[\"Succeeded\",\"Skipped\",\"Failed\"]},\"type\":\"Response\",\"kind\":\"Http\",\"inputs\":{\"statusCode\":200,\"headers\":{\"Access-Control-Allow-Origin\":\"*\",\"Access-Control-Allow-Methods\":\"POST, GET, OPTIONS\",\"Access-Control-Allow-Headers\":\"Content-Type, Authorization\",\"Content-Type\":\"application/json; charset=utf-8\"},\"body\":{\"ok\":true,\"acidentes\":\"@coalesce(body('Consultar_Acidentes_SharePoint')?['value'], body('Consultar_Acidentes_SharePoint')?['d']?['results'], json('[]'))\",\"planos\":\"@coalesce(body('Consultar_Planos_SharePoint')?['value'], body('Consultar_Planos_SharePoint')?['d']?['results'], body('Consultar_Todos_Planos_SharePoint')?['value'], body('Consultar_Todos_Planos_SharePoint')?['d']?['results'], json('[]'))\",\"onedrive\":\"@coalesce(body('Consultar_OneDrive_unidade_op'), json('{}'))\",\"file_b64\":\"@if(equals(actions('Get_OneDrive_File_Content')?['status'], 'Succeeded'), base64(body('Get_OneDrive_File_Content')), '')\"}}}"
+    },
+    {
+      "node_id": "Cond_OneDrive_Explore",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond OneDrive Explore",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond OneDrive Explore (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['onedrive_uri'], ''))))\",true]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Consultar_OneDrive_unidade_op\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['onedrive_uri'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Consultar_OneDrive_unidade_op",
+      "parent_scope_id": "Cond_OneDrive_Explore",
+      "node_kind": "action",
+      "title": "Consultar OneDrive operacional",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "HttpRequest",
+      "summary": "[ACTION] Consultar OneDrive operacional (shared_sharepointonline::HttpRequest)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"HttpRequest\"},\"parameters\":{\"dataset\":\"https://contoso-my.sharepoint.com/personal/usuario_corporativo\",\"parameters/method\":\"GET\",\"parameters/uri\":\"@{triggerBody()?['onedrive_uri']}\",\"parameters/headers\":{\"Accept\":\"application/json;odata=nometadata\"}}}}"
+    },
+    {
+      "node_id": "Cond_OneDrive_File",
+      "parent_scope_id": null,
+      "node_kind": "condition",
+      "title": "Cond OneDrive File",
+      "connector_id": "builtin_if",
+      "operation_id": "If",
+      "summary": "[CONDITION] Cond OneDrive File (builtin_if::If) | Condition: {\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['onedrive_file_path'], ''))))\",true]}}]}",
+      "wdl_fragment_json": "{\"actions\":{\"_nested_action_keys\":[\"Get_OneDrive_File_Content\"]},\"runAfter\":{},\"else\":{\"actions\":{\"_nested_action_keys\":[]}},\"expression\":{\"and\":[{\"not\":{\"equals\":[\"@empty(trim(string(coalesce(triggerBody()?['onedrive_file_path'], ''))))\",true]}}]},\"type\":\"If\"}"
+    },
+    {
+      "node_id": "Get_OneDrive_File_Content",
+      "parent_scope_id": "Cond_OneDrive_File",
+      "node_kind": "action",
+      "title": "Get OneDrive File Content",
+      "connector_id": "shared_sharepointonline",
+      "operation_id": "GetFileContentByPath",
+      "summary": "[ACTION] Get OneDrive File Content (shared_sharepointonline::GetFileContentByPath)",
+      "wdl_fragment_json": "{\"runAfter\":{},\"type\":\"OpenApiConnection\",\"inputs\":{\"host\":{\"apiId\":\"/providers/Microsoft.PowerApps/apis/shared_sharepointonline\",\"connectionName\":\"shared_sharepointonline\",\"operationId\":\"GetFileContentByPath\"},\"parameters\":{\"dataset\":\"https://contoso-my.sharepoint.com/personal/usuario_corporativo\",\"path\":\"@{triggerBody()?['onedrive_file_path']}\",\"inferContentType\":true}}}"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "edge_1_manual_to_Consultar_Acidentes_SharePoint",
+      "source_node_id": "manual",
+      "target_node_id": "Consultar_Acidentes_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_2_Consultar_Acidentes_SharePoint_to_Cond_Consultar_Planos",
+      "source_node_id": "Consultar_Acidentes_SharePoint",
+      "target_node_id": "Cond_Consultar_Planos",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_3_Cond_Consultar_Planos_to_Consultar_Planos_SharePoint",
+      "source_node_id": "Cond_Consultar_Planos",
+      "target_node_id": "Consultar_Planos_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_4_Cond_Consultar_Planos_to_Consultar_Todos_Planos_SharePoint",
+      "source_node_id": "Cond_Consultar_Planos",
+      "target_node_id": "Consultar_Todos_Planos_SharePoint",
+      "run_after_status": "Succeeded",
+      "branch_label": "false"
+    },
+    {
+      "edge_id": "edge_5_Cond_Consultar_Planos_to_Response_Consulta_OK",
+      "source_node_id": "Cond_Consultar_Planos",
+      "target_node_id": "Response_Consulta_OK",
+      "run_after_status": "Succeeded,Skipped,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_6_Cond_OneDrive_Explore_to_Response_Consulta_OK",
+      "source_node_id": "Cond_OneDrive_Explore",
+      "target_node_id": "Response_Consulta_OK",
+      "run_after_status": "Succeeded,Skipped,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_7_Cond_OneDrive_File_to_Response_Consulta_OK",
+      "source_node_id": "Cond_OneDrive_File",
+      "target_node_id": "Response_Consulta_OK",
+      "run_after_status": "Succeeded,Skipped,Failed",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_8_manual_to_Cond_OneDrive_Explore",
+      "source_node_id": "manual",
+      "target_node_id": "Cond_OneDrive_Explore",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_9_Cond_OneDrive_Explore_to_Consultar_OneDrive_unidade_op",
+      "source_node_id": "Cond_OneDrive_Explore",
+      "target_node_id": "Consultar_OneDrive_unidade_op",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    },
+    {
+      "edge_id": "edge_10_manual_to_Cond_OneDrive_File",
+      "source_node_id": "manual",
+      "target_node_id": "Cond_OneDrive_File",
+      "run_after_status": "Succeeded",
+      "branch_label": null
+    },
+    {
+      "edge_id": "edge_11_Cond_OneDrive_File_to_Get_OneDrive_File_Content",
+      "source_node_id": "Cond_OneDrive_File",
+      "target_node_id": "Get_OneDrive_File_Content",
+      "run_after_status": "Succeeded",
+      "branch_label": "true"
+    }
+  ]
+}
