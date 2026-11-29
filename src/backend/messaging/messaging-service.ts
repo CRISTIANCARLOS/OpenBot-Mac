@@ -100,6 +100,11 @@ import { WhatsAppConnect } from "./whatsapp/whatsapp-connect";
 import { isOtherOpenBotPost } from "./whatsapp/whatsapp-loop-guard";
 import { whatsAppOrchestratorMemories, whatsAppOrchestratorProfile } from "./whatsapp/whatsapp-orchestrator";
 import type { WhatsAppRuntime } from "./whatsapp/whatsapp-runtime";
+import {
+  createDefaultEncryptedSqliteBackup,
+  handleWhatsAppOwnerSelfCommand,
+  isWhatsAppOwnerSelfCommand,
+} from "./whatsapp/whatsapp-self-commands";
 
 const logger = createOpenBotLogger("messaging");
 
@@ -228,6 +233,23 @@ function resolveGeminiApiKeyForMedia(): string {
 async function describeWhatsAppMediaFile(filePath: string, mimeType: string): Promise<string | null> {
   try {
     if (!existsSync(filePath)) return null;
+    try {
+      const macLocalMediaModulePath = "./whatsapp/mac-local-media";
+      const mod = (await import(macLocalMediaModulePath)) as {
+        describeWhatsAppMediaFileSmart?: (
+          filePath: string,
+          mimeType: string,
+          options?: { apiKey?: string; fetchImpl?: typeof fetch },
+        ) => Promise<string | null>;
+      };
+      if (typeof mod.describeWhatsAppMediaFileSmart === "function") {
+        const smartResult = await mod.describeWhatsAppMediaFileSmart(filePath, mimeType, {
+          apiKey: resolveGeminiApiKeyForMedia(),
+          fetchImpl: globalThis.fetch,
+        });
+        if (smartResult) return smartResult;
+      }
+    } catch {}
     const bytes = readFileSync(filePath);
     if (bytes.byteLength === 0 || bytes.byteLength > 12 * 1024 * 1024) return null;
     const isAudio = mimeType.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(filePath);
@@ -378,6 +400,17 @@ export class MessagingService {
   readonly #sentWhatsAppUiBlockIds = new Set<string>();
   readonly #recentlyAutoPostedWhatsApp = new Map<string, number>();
   readonly #whatsappCopilotTurnCounts = new Map<string, number>();
+  readonly #pendingSelfChatAgentRequests = new Map<
+    string,
+    {
+      connectionId: string;
+      platformChannelId: string;
+      agentName: string;
+      baselineMessageIds: Set<string>;
+      createdAt: number;
+    }
+  >();
+  readonly #latestAgentAssistantText = new Map<string, string>();
   #whatsappFocusMode: {
     enabled: boolean;
     vipContacts: string[];
@@ -705,6 +738,8 @@ export class MessagingService {
     for (const batch of this.#whatsappCopilotBatches.values()) clearTimeout(batch.timer);
     this.#whatsappCopilotBatches.clear();
     this.#whatsappCopilotBusyUntil.clear();
+    this.#pendingSelfChatAgentRequests.clear();
+    this.#latestAgentAssistantText.clear();
     for (const timer of this.#scheduledWhatsAppTimers.values()) clearTimeout(timer);
     this.#scheduledWhatsAppTimers.clear();
     yield* Effect.forEach(
@@ -2053,6 +2088,12 @@ export class MessagingService {
     }
     const agentId = existing?.agentId ?? this.#orchestrator(live.record) ?? poster;
     if (live.record.platform === "whatsapp") {
+      if (isWhatsAppOwnerSelfCommand(message, live.identity.botUserId, live.record.workspaceId)) {
+        yield* Effect.tryPromise(() => this.#executeWhatsAppOwnerSelfCommand(live, message)).pipe(
+          Effect.catch((cause) => Effect.sync(() => this.#warn(cause, "Failed to execute WhatsApp self-chat command."))),
+        );
+        return;
+      }
       if (
         !agentId ||
         !message.isDirect ||
@@ -2847,11 +2888,67 @@ export class MessagingService {
     else if (event.type === "agent-input-resolved" && event.kind === "approval")
       this.#dispatch(this.#approvalResolved(event.requestId));
     else if (event.type === "conversation") {
+      const messages = event.snapshot.messages ?? [];
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        const msg = messages[i] as
+          | {
+              id?: string;
+              author?: string;
+              role?: string;
+              text?: string;
+              content?: string;
+              uiBlock?: unknown;
+            }
+          | undefined;
+        if (!msg) continue;
+        const isAssistant =
+          msg.author === "assistant" ||
+          msg.role === "assistant" ||
+          (!msg.author && !msg.role && !msg.uiBlock);
+        const msgText =
+          typeof msg.text === "string"
+            ? msg.text.trim()
+            : typeof msg.content === "string"
+              ? msg.content.trim()
+              : "";
+        if (isAssistant && msgText) {
+          const pendingReq = this.#pendingSelfChatAgentRequests.get(event.snapshot.agentId);
+          if (!pendingReq || !msg.id || !pendingReq.baselineMessageIds.has(msg.id)) {
+            this.#latestAgentAssistantText.set(event.snapshot.agentId, msgText);
+            break;
+          }
+        }
+      }
       this.#tryAutoSendWhatsAppFromUiBlock(event.snapshot.agentId, event.snapshot.messages);
     } else if (event.type === "turn-started" || event.type === "prompt") {
       this.#whatsappCopilotBusyUntil.set(event.agentId, Date.now() + WHATSAPP_COPILOT_BUSY_SAFETY_MS);
     } else if (event.type === "turn-completed") {
       this.#whatsappCopilotBusyUntil.delete(event.agentId);
+      const pendingSelfAsk = this.#pendingSelfChatAgentRequests.get(event.agentId);
+      if (pendingSelfAsk) {
+        this.#pendingSelfChatAgentRequests.delete(event.agentId);
+        const rawAnswer =
+          this.#latestAgentAssistantText.get(event.agentId)?.trim() ||
+          String((event as { text?: string; answer?: string }).text ?? (event as { answer?: string }).answer ?? "").trim() ||
+          this.#agents.listAgents().find((a) => a.id === event.agentId)?.preview?.trim() ||
+          "";
+        this.#latestAgentAssistantText.delete(event.agentId);
+        if (rawAnswer && rawAnswer !== "No messages yet") {
+          const formattedReply = `🤖 *[${pendingSelfAsk.agentName}]*:\n${rawAnswer}`;
+          const dedupKey = `${pendingSelfAsk.connectionId}:${pendingSelfAsk.platformChannelId}:${formattedReply.trim()}`;
+          this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
+          this.#dispatch(
+            this.#outboundPost(
+              pendingSelfAsk.connectionId,
+              { platformChannelId: pendingSelfAsk.platformChannelId, replyThreadId: null },
+              formattedReply,
+              [],
+              [],
+              true,
+            ).pipe(Effect.asVoid),
+          );
+        }
+      }
       if (this.#lastWhatsAppTargetByAgent.has(event.agentId)) {
         this.#whatsappCopilotTurnCounts.set(
           event.agentId,
@@ -2860,6 +2957,97 @@ export class MessagingService {
       }
       this.#flushNextWhatsAppCopilotBatch(event.agentId);
     }
+  }
+
+  async #executeWhatsAppOwnerSelfCommand(live: LiveConnection, message: InboundMessage): Promise<void> {
+    const normalize = (value: string) =>
+      String(value ?? "")
+        .normalize("NFKD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .trim();
+
+    const output = await handleWhatsAppOwnerSelfCommand(message.text, {
+      getFocusMode: () => this.getWhatsAppFocusMode(),
+      setFocusMode: (input) => this.setWhatsAppFocusMode(input),
+      scheduleMessage: (input) =>
+        this.scheduleWhatsAppMessage({
+          ...input,
+          connectionId: live.record.connectionId,
+        }),
+      listScheduledMessages: () => this.listScheduledWhatsAppMessages(),
+      cancelScheduledMessage: (id) => this.cancelScheduledWhatsAppMessage(id),
+      sendProactiveMessage: (input) =>
+        this.sendProactiveWhatsAppMessage({
+          ...input,
+          connectionId: live.record.connectionId,
+        }),
+      createBackup: () => createDefaultEncryptedSqliteBackup(),
+      askAgent: async (agentQuery, prompt) => {
+        if (!this.#agents.sendLocalMessage) {
+          return { ok: false, error: "Envio local para agentes indisponível." };
+        }
+        const agents = this.#agents.listAgents();
+        const needle = normalize(agentQuery);
+        const slugNeedle = needle.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        const matched =
+          agents.find((a) => normalize(a.id) === needle || normalize(a.name) === needle) ??
+          agents.find((a) => {
+            const nameNorm = normalize(a.name);
+            const titleNorm = normalize(a.title);
+            const idNorm = normalize(a.id);
+            const nameSlug = nameNorm.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+            return (
+              nameNorm.includes(needle) ||
+              needle.includes(nameNorm) ||
+              titleNorm.includes(needle) ||
+              idNorm.includes(needle) ||
+              (Boolean(slugNeedle) && nameSlug.includes(slugNeedle))
+            );
+          });
+        if (!matched) {
+          return {
+            ok: false,
+            error: `Agente "${agentQuery}" não encontrado. Disponíveis: ${agents.map((a) => a.name).join(", ") || "nenhum"}`,
+          };
+        }
+        this.#latestAgentAssistantText.delete(matched.id);
+        this.#pendingSelfChatAgentRequests.set(matched.id, {
+          connectionId: live.record.connectionId,
+          platformChannelId: message.platformChannelId,
+          agentName: matched.name,
+          baselineMessageIds: new Set(),
+          createdAt: Date.now(),
+        });
+        await Effect.runPromise(
+          this.#agents.sendLocalMessage({
+            agentId: matched.id,
+            text: prompt,
+            clientMessageId: `wa-self-ask:${randomUUID()}`,
+          }),
+        );
+        return {
+          ok: true,
+          agentId: matched.id,
+          agentName: matched.name,
+        };
+      },
+    });
+
+    const replyText = output.replyText.trim();
+    if (!replyText) return;
+    const dedupKey = `${live.record.connectionId}:${message.platformChannelId}:${replyText}`;
+    this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
+    await Effect.runPromise(
+      this.#outboundPost(
+        live.record.connectionId,
+        { platformChannelId: message.platformChannelId, replyThreadId: null },
+        replyText,
+        [],
+        [],
+        true,
+      ),
+    );
   }
 
   #tryAutoSendWhatsAppFromUiBlock(agentId: string, messages: readonly any[]): void {

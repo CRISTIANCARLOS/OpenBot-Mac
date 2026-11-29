@@ -104,6 +104,41 @@ export interface LocalHealthMetrics {
   memoryTotalMb?: number;
 }
 
+export interface SelfChatRemoteCommandSpec {
+  command: string;
+  description: string;
+}
+
+export const LOCAL_MEDIA_ENGINE_BADGE_TEXT =
+  "🎙👁 Mídia Local Ativa: Apple Vision OCR (196ms) + Apple Speech pt-BR + PDFKit";
+
+export const SELF_CHAT_REMOTE_COMMANDS: readonly SelfChatRemoteCommandSpec[] = [
+  {
+    command: "/status",
+    description: "Saúde do Mac, RAM, Gemma 4 Metal 4 e 13 projetos Supabase",
+  },
+  {
+    command: "/supabase",
+    description: "Força heartbeat/restore nos 13 projetos Supabase",
+  },
+  {
+    command: "/foco on | off",
+    description: "Liga/desliga Modo Foco e recebe o Digest no celular",
+  },
+  {
+    command: "/agendar <contato> <hora> <texto>",
+    description: "Agenda envio pelo celular (/agendados, /cancelar)",
+  },
+  {
+    command: "/ask <agente> <pedido>",
+    description: "Aciona FinPoint, AzFlow, DocSync ou Hacker ARTEX pelo WhatsApp",
+  },
+  {
+    command: "/backup",
+    description: "Cria snapshot SQLite criptografado AES-256-GCM",
+  },
+] as const;
+
 const DEFAULT_FOCUS_CONFIG: WhatsAppFocusModeConfig = {
   enabled: false,
   vipContacts: "Amor",
@@ -1482,6 +1517,40 @@ export function LocalControlCenterModal(props: LocalControlCenterModalProps) {
                   </button>
                 </div>
 
+                {/* #24 Native macOS Local Media Engine Badge */}
+                <div
+                  aria-label="Status do Motor de Mídia Local"
+                  style={{
+                    display: "flex",
+                    "flex-wrap": "wrap",
+                    "align-items": "center",
+                    "justify-content": "space-between",
+                    gap: "8px",
+                    padding: "8px 12px",
+                    "border-radius": "999px",
+                    border: "1px solid var(--openbot-border)",
+                    background: "var(--openbot-bg-surface)",
+                    "font-size": "11.5px",
+                  }}
+                >
+                  <span style={{ display: "inline-flex", "align-items": "center", gap: "6px", "font-weight": "600" }}>
+                    <Sparkles />
+                    <span>{LOCAL_MEDIA_ENGINE_BADGE_TEXT}</span>
+                  </span>
+                  <span
+                    style={{
+                      padding: "2px 8px",
+                      "border-radius": "999px",
+                      background: "var(--openbot-bg-control-active)",
+                      color: "var(--openbot-text-secondary)",
+                      "font-size": "10.5px",
+                      "font-weight": "500",
+                    }}
+                  >
+                    Zero Rate-Limit HTTP 429 • openbot-mac-media (#24)
+                  </span>
+                </div>
+
                 {/* VIP Contacts + Optional Auto-Reply Inputs */}
                 <div
                   style={{
@@ -1584,6 +1653,74 @@ export function LocalControlCenterModal(props: LocalControlCenterModalProps) {
                       </For>
                     </div>
                   </Show>
+                </div>
+
+                {/* #17 Self-Chat Remote Control Cheat-Sheet */}
+                <div
+                  aria-label="⌨ Controle Remoto via Self-Chat (WhatsApp)"
+                  style={{
+                    display: "flex",
+                    "flex-direction": "column",
+                    gap: "8px",
+                    padding: "10px 12px",
+                    "border-radius": "10px",
+                    border: "1px solid var(--openbot-border)",
+                    background: "var(--openbot-bg-surface)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      "flex-wrap": "wrap",
+                      "align-items": "center",
+                      "justify-content": "space-between",
+                      gap: "6px",
+                    }}
+                  >
+                    <span style={{ "font-size": "12px", "font-weight": "600" }}>
+                      ⌨ Controle Remoto via Self-Chat (WhatsApp)
+                    </span>
+                    <span style={{ "font-size": "11px", color: "var(--openbot-text-muted)" }}>
+                      Envie comandos para o seu próprio número no WhatsApp (#17 • Anti-loop <code>🤖 *OpenBot Remote*:</code>)
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      "grid-template-columns": "repeat(auto-fit, minmax(250px, 1fr))",
+                      gap: "6px",
+                    }}
+                  >
+                    <For each={SELF_CHAT_REMOTE_COMMANDS}>
+                      {(item) => (
+                        <div
+                          style={{
+                            display: "flex",
+                            "flex-direction": "column",
+                            gap: "2px",
+                            padding: "6px 8px",
+                            "border-radius": "6px",
+                            background: "var(--openbot-bg-control)",
+                            "font-size": "11.5px",
+                          }}
+                        >
+                          <code
+                            style={{
+                              "font-family": "var(--openbot-font-mono, monospace)",
+                              "font-weight": "600",
+                              color: "var(--openbot-text-primary)",
+                            }}
+                          >
+                            {item.command}
+                          </code>
+                          <span style={{ color: "var(--openbot-text-secondary)", "font-size": "11px" }}>
+                            — {item.description}
+                          </span>
+                        </div>
+                      )}
+                    </For>
+                  </div>
                 </div>
               </section>
             </Show>

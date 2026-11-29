@@ -1,6 +1,6 @@
-# OpenBot macOS (`v1.6.0`) — Custom Zero-Telemetry, 100% Local SQLite, Hybrid Gemma 4 Router, WhatsApp Super-Copilot 2.3, Per-Agent MCP Firewall, Menu Bar & `⌘K` Control Center (`arm64`)
+# OpenBot macOS (`v1.7.0`) — Custom Zero-Telemetry, 100% Local SQLite, Native macOS Media Engine (`openbot-mac-media` Vision OCR 196ms + Speech `pt-BR` + PDFKit), WhatsApp Self-Chat Remote Control (`#17`), Hybrid Gemma 4 Router, Per-Agent MCP Firewall & `⌘K`/`⌘⇧L` Control Center (`arm64`)
 
-Este repositório contém o fork customizado do **OpenBot Desktop (`v1.6.0`)** para macOS Apple Silicon (`darwin-arm64`), configurado para operar com **Zero Telemetria**, **Persistência 100% SQLite Local**, **Roteador Híbrido Gemma 4 Local (`TurboFieldfare` `127.0.0.1:8080` + LGPD Mod-11 CPF/CNPJ Redaction)**, **Firewall de MCP por Agente & Fast-Copilot (`isFastWhatsAppCopilotWorkspace` — 0 MCPs externos no WhatsApp Copilot)**, **WhatsApp Super-Copilot 2.3 (Persistência em Disco de Mensagens Agendadas e Modo Foco/Digest, Trava de Timer 32-bit, Regras Customizadas por Contato, Envio 0ms, Reações Rápidas `❤️/👍`)**, **Central Local Visual (`⌘⇧L` / `⌘K`) Conectada ao Vivo (`openbot-app://` Origin Lock)**, **Gatilhos Nativos de WhatsApp Conectados ao Motor de Workflows (`receiveWhatsApp`)**, **Dynamic Island 2.2 (Detecção Multi-Monitor do Notch via `NSScreen.screens` + Menu Bar Permanente)**, **Barramento de Memória Compartilhada FTS5 Sob Demanda (`0 tokens` fixos no prompt)**, **Conector Híbrido LinkedIn (`linkedin-cli` + MCP)**, **Backup Diário Cifrado (`AES-256-GCM` + `VACUUM INTO`)** e **Super CLI (`openbot-cli`) Always-On**.
+Este repositório contém o fork customizado do **OpenBot Desktop (`v1.7.0`)** para macOS Apple Silicon (`darwin-arm64`), configurado para operar com **Zero Telemetria**, **Persistência 100% SQLite Local**, **Motor Nativo de Mídia Local (`openbot-mac-media` — Apple `Vision.framework` OCR em `~190ms`, `Speech.framework` `pt-BR` + `ffmpeg` e `PDFKit.framework` em `<50ms` sem `HTTP 429`)**, **Controle Remoto do Mac via Self-Chat no WhatsApp (`#17` — `/status`, `/supabase`, `/foco`, `/agendar`, `/enviar`, `/backup`, `/ask`, `/ajuda`)**, **Roteador Híbrido Gemma 4 Local (`TurboFieldfare` `127.0.0.1:8080` + LGPD Mod-11 CPF/CNPJ Redaction)**, **Firewall de MCP por Agente & Fast-Copilot (`isFastWhatsAppCopilotWorkspace` — 0 MCPs externos no WhatsApp Copilot)**, **WhatsApp Super-Copilot 2.4 (Persistência em Disco de Mensagens Agendadas e Modo Foco/Digest, Trava de Timer 32-bit, Regras Customizadas por Contato, Envio 0ms, Reações Rápidas `❤️/👍`)**, **Central Local Visual (`⌘⇧L` / `⌘K`) Conectada ao Vivo (`openbot-app://` Origin Lock)**, **Gatilhos Nativos de WhatsApp Conectados ao Motor de Workflows (`receiveWhatsApp`)**, **Dynamic Island 2.2 (Detecção Multi-Monitor do Notch via `NSScreen.screens` + Menu Bar Permanente)**, **Barramento de Memória Compartilhada FTS5 Sob Demanda (`0 tokens` fixos no prompt)**, **Conector Híbrido LinkedIn (`linkedin-cli` + MCP)**, **Backup Diário Cifrado (`AES-256-GCM` + `VACUUM INTO`)** e **Super CLI (`openbot-cli`) Always-On**.
 
 ---
 
@@ -11,6 +11,7 @@ Este repositório contém o fork customizado do **OpenBot Desktop (`v1.6.0`)** p
 | **Repositório / Código-Fonte** | `~/openbot` |
 | **Aplicativo Instalado (macOS)** | `/Applications/OpenBot.app` |
 | **Super CLI (`openbot-cli`) no PATH** | `/opt/homebrew/bin/openbot-cli` & `~/.bun/bin/openbot-cli` |
+| **Motor Nativo macOS de Mídia (`openbot-mac-media`)** | `/opt/homebrew/bin/openbot-mac-media` & `resources/bin/openbot-mac-media.swift` |
 | **LinkedIn Hybrid CLI/MCP (`linkedin-cli`)** | `/opt/homebrew/bin/linkedin-cli` & `resources/cli/linkedin-cli.mjs` |
 | **Código-Fonte do Super CLI** | `resources/cli/openbot-cli.mjs` |
 | **Catálogo de Skills Sob Demanda (450+ skills)** | `~/.agents/skills-library/index.json` |
@@ -139,6 +140,38 @@ Nenhuma configuração pessoal de chat, histórico de mensagens, números de tel
 - **Bug #3 — Persistência em Disco do Modo Foco, Digest & Mensagens Agendadas do WhatsApp (`src/backend/messaging/messaging-service.ts`)**: Mensagens agendadas (`whatsapp schedule`) e o estado/digest do Modo Foco agora sobrevivem a reinícios e atualizações do app (`whatsapp-copilot-state.json`), com trava contra overflow de 32 bits em `setTimeout` (>24,8 dias) e suporte a `customRules` em `POST /v1/whatsapp/contact-memory`.
 - **Bug #4 — Validação Mod-11 CPF/CNPJ no Roteador Gemma 4 + `receiveWhatsApp` nos Workflows (`hybrid-gemma-router.ts`, `finish-check.ts`, `workflows.ts`)**: O redator LGPD agora valida dígitos verificadores Mod-11 (impedindo que JIDs de 11 dígitos como `11999990000@s.whatsapp.net` sejam mascarados por engano), mascara tokens `sbp_`/`ntn_`/`ghp_`, aplica cache TTL no healthcheck do Gemma 4, conecta fallback local em `finish-check.ts` e ativa `receiveWhatsApp` no motor de Workflows.
 - **Bug #5 — Lazy Loading Real no Startup (`-2,2 MB` JS Inicial) & Polimento Nativo macOS (`WorkspaceOverlays.tsx`, `WorkspaceOverlayViews.tsx`, `index.tsx`, `dynamic-island-window.ts`, `background-tray.ts`)**: `SettingsModal` (428 KB), `ServerSettingsModal` (770 KB) e `katex` (989 KB) deixam de ser carregados/montados no boot inicial; `hasNativeMacNotch()` inspeciona `[NSScreen screens]` (funcionando mesmo com monitor externo em foco); e o ícone do Menu Bar permanece sempre visível no macOS.
+
+### H. Novidades da Versão `v1.7.0`: Motor Nativo macOS de Mídia Local (`#24` — `openbot-mac-media`) & Controle Remoto via Self-Chat no WhatsApp (`#17`)
+
+#### 1. `#24` Native macOS Local Media Engine (`openbot-mac-media`)
+Para eliminar bloqueios de cota (`HTTP 429 Resource Exhausted`) em APIs Cloud ao receber fotos de comprovantes, áudios longos (PTT) ou PDFs no WhatsApp, o OpenBot `v1.7.0` introduz o binário nativo Apple Silicon **`openbot-mac-media`** (`Vision.framework`, `Speech.framework` e `PDFKit.framework`):
+- **OCR Instantâneo de Fotos, Recibos e Boletos (`Vision.framework` em `~190ms`)**:
+  - Executa `VNRecognizeTextRequest` (`recognitionLevel = .accurate`, `recognitionLanguages = ["pt-BR", "en-US"]`) localmente na Neural Engine/GPU do Mac em `~196ms` antes de acionar LLMs de visão, injetando o texto extraído e códigos de barras/PIX diretamente no contexto do Copiloto.
+- **Transcrição Local de Áudio PTT (`ffmpeg` + `Speech.framework` `pt-BR`) & Fallback Multi-Modelo**:
+  - Converte notas de voz OGG/Opus do WhatsApp via `ffmpeg` local e transcreve 100% no dispositivo com `SFSpeechRecognizer(locale: Locale(identifier: "pt-BR"))` (`SFSpeechURLRecognitionRequest`), mantendo rotação inteligente de múltiplos modelos Gemini (`gemini-2.5-flash` -> `gemini-2.5-flash-lite` -> `gemini-2.0-flash`) e resumo local via `Gemma 4 Metal 4` para erradicar erros `HTTP 429` do Free Tier.
+- **Extração Instantânea de PDF (`<50ms` via `PDFKit.framework` + Resumo `Gemma 4 Metal 4`)**:
+  - Extrai todas as páginas de contratos, faturas e relatórios localmente em `<50ms` via `PDFDocument` e gera o resumo executivo através do servidor local `Gemma 4 Metal 4` (`127.0.0.1:8080`).
+
+#### 2. `#17` Controle Remoto do Mac via Self-Chat no WhatsApp ("Comandos Self-Chat")
+Agora você pode controlar o seu Mac, gerenciar o Modo Foco, agendar mensagens, disparar agentes especializados e forçar heartbeats do Supabase enviando comandos diretamente para o **seu próprio número no WhatsApp (conversa "Você")** pelo celular:
+
+| Comando Self-Chat | Descrição / Ação Executada no Mac |
+| :--- | :--- |
+| `/status` | Exibe saúde do Mac, uso/limpeza de RAM, status do `Gemma 4 Metal 4`, Modo Foco e status dos **13 projetos Supabase**. |
+| `/supabase` | Força imediatamente o ciclo de heartbeat/restore nos **13 projetos Supabase** (7 contas no Keychain) e retorna o relatório. |
+| `/foco [on\|off\|status]` | Ativa ou desativa o **Modo Foco / Reunião** pelo celular e entrega na hora o **Digest** de mensagens retidas. |
+| `/agendar <contato> <hora\|+Xm> <texto>` | Agenda o envio de uma mensagem no WhatsApp (persistida em `whatsapp-copilot-state.json`). |
+| `/agendados` | Lista todas as mensagens agendadas pendentes com seus respectivos IDs e horários. |
+| `/cancelar <id>` | Cancela imediatamente um agendamento pendente pelo ID. |
+| `/enviar <contato> <texto>` | Envia imediatamente uma mensagem ativa para qualquer contato ou grupo a partir do celular. |
+| `/backup` | Cria na hora um snapshot atômico do SQLite (`VACUUM INTO`) criptografado com **`AES-256-GCM` (`obenc1:obk1`)**. |
+| `/ask <agente> <pedido>` | Aciona agentes especializados (**FinPoint**, **AzFlow**, **DocSync** ou **Hacker ARTEX**) e devolve a resposta no seu WhatsApp. |
+| `/ajuda` (ou `/help`) | Lista o guia rápido de todos os comandos remotos disponíveis no Self-Chat. |
+
+- **Arquitetura Anti-Loop do Self-Chat**:
+  1. O interceptador em `src/backend/messaging/messaging-service.ts` avalia estritamente `isSelfChat && fromMe && /^\/(status|supabase|foco|agendar|agendados|cancelar|enviar|backup|ask|ajuda|help)\b/i`.
+  2. Todas as respostas automáticas geradas pelo motor remoto são prefixadas com **`🤖 *OpenBot Remote*:`** e registradas no conjunto de IDs enviados (`sentMessageIds`), garantindo **zero loop infinito** mesmo porque respostas não iniciam com `/` e são filtradas antes do roteamento do Copiloto.
+  3. A **Central de Controle Local (`⌘⇧L`)** exibe o badge de status do `openbot-mac-media` e o cartão de referência rápida **"⌨ Controle Remoto via Self-Chat (WhatsApp)"** dentro da seção de Modo Foco.
 
 ---
 

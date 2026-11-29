@@ -8,11 +8,13 @@ import {
   closeLocalControlCenter,
   getLocalControlQuickActions,
   LOCAL_CONTROL_STORAGE_KEYS,
+  LOCAL_MEDIA_ENGINE_BADGE_TEXT,
   LocalControlCenterModal,
   LocalControlStatusPill,
   localControlModalOpen,
   openLocalControlCenter,
   resetContactLearnedExamples,
+  SELF_CHAT_REMOTE_COMMANDS,
   syncLocalControlStateFromStorage,
   toggleWhatsAppFocusMode,
   triggerEncryptedSqliteBackup,
@@ -78,6 +80,38 @@ describe("LocalControlCenterModal & ⌘K Super Command Bar Actions (#3, #4, #6)"
     // #4 Contact Memory (.whatsapp-contact-memory.json) with [Correção manual prioritária]
     expect(dialog.textContent).toContain("[Correção manual prioritária]");
     expect(dialog.textContent).toContain("Passo sim meu amor! Me manda a lista do que precisa ❤️");
+
+    // #24 Native Local Media Engine badge & #17 Self-Chat Remote Control Cheat-Sheet
+    expect(dialog.textContent).toContain(LOCAL_MEDIA_ENGINE_BADGE_TEXT);
+    expect(dialog.textContent).toContain("Zero Rate-Limit HTTP 429");
+    expect(dialog.textContent).toContain("⌨ Controle Remoto via Self-Chat (WhatsApp)");
+    for (const item of SELF_CHAT_REMOTE_COMMANDS) {
+      expect(dialog.textContent).toContain(item.command);
+      expect(dialog.textContent).toContain(item.description);
+    }
+  });
+
+  it("renders #24 Local Media Engine badge and #17 Self-Chat Remote Control cheat-sheet in the focus section", () => {
+    openLocalControlCenter("focus");
+    render(() => <LocalControlCenterModal />);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain(
+      "🎙👁 Mídia Local Ativa: Apple Vision OCR (196ms) + Apple Speech pt-BR + PDFKit",
+    );
+    expect(dialog.textContent).toContain("⌨ Controle Remoto via Self-Chat (WhatsApp)");
+    expect(dialog.textContent).toContain("/status");
+    expect(dialog.textContent).toContain("Saúde do Mac, RAM, Gemma 4 Metal 4 e 13 projetos Supabase");
+    expect(dialog.textContent).toContain("/supabase");
+    expect(dialog.textContent).toContain("Força heartbeat/restore nos 13 projetos Supabase");
+    expect(dialog.textContent).toContain("/foco on | off");
+    expect(dialog.textContent).toContain("Liga/desliga Modo Foco e recebe o Digest no celular");
+    expect(dialog.textContent).toContain("/agendar <contato> <hora> <texto>");
+    expect(dialog.textContent).toContain("Agenda envio pelo celular (/agendados, /cancelar)");
+    expect(dialog.textContent).toContain("/ask <agente> <pedido>");
+    expect(dialog.textContent).toContain("Aciona FinPoint, AzFlow, DocSync ou Hacker ARTEX pelo WhatsApp");
+    expect(dialog.textContent).toContain("/backup");
+    expect(dialog.textContent).toContain("Cria snapshot SQLite criptografado AES-256-GCM");
   });
 
   it("executes #6 health actions (Free Idle RAM, Create Encrypted Backup) and #4 Focus Mode / Digest / Contact Memory controls", () => {

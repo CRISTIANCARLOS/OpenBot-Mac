@@ -71,6 +71,11 @@ export function whatsAppDedupKey(message: WAMessage): string | null {
   return chat && id ? `${jidNormalizedUser(chat)}:${id}` : null;
 }
 
+export function isOwnerSelfChatSlashCommandText(text: string): boolean {
+  const trimmed = String(text ?? "").trim();
+  return /^\/[a-zA-ZÀ-ÿ0-9_-]+(?:\s|$)/.test(trimmed);
+}
+
 export async function whatsAppInbound(
   message: WAMessage,
   context: WhatsAppInboundContext,
@@ -179,7 +184,13 @@ export async function whatsAppInbound(
     sentAt: isoTime(message),
     ...(files.length ? { files } : {}),
   };
-  if (historyOnly || (isGroup && !addressed && !quotedThread)) {
+  const isSelfChatSlashCommand =
+    isSelfChat &&
+    Boolean(key.fromMe) &&
+    !context.historyOnly &&
+    !isOtherOpenBotPost(text) &&
+    isOwnerSelfChatSlashCommandText(text);
+  if ((historyOnly && !isSelfChatSlashCommand) || (isGroup && !addressed && !quotedThread)) {
     context.chats.rememberMessage(remembered);
     return null;
   }

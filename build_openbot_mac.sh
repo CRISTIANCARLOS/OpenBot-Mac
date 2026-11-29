@@ -200,6 +200,29 @@ if [[ -f "$REPO_ROOT/resources/cli/turbofieldfare-mcp.mjs" ]]; then
   chmod +x "$REPO_ROOT/resources/cli/turbofieldfare-mcp.mjs"
 fi
 
+# Sync Native macOS Media Helper (openbot-mac-media) into staged bundle (compile from Swift source if needed)
+if [[ ! -x "$REPO_ROOT/resources/bin/openbot-mac-media" && -f "$REPO_ROOT/resources/bin/openbot-mac-media.swift" ]]; then
+  log "Compiling native macOS media helper (resources/bin/openbot-mac-media)..."
+  mkdir -p "$REPO_ROOT/resources/bin"
+  if [[ -f "$REPO_ROOT/resources/bin/openbot-mac-media-Info.plist" ]]; then
+    /usr/bin/swiftc -O \
+      -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker "$REPO_ROOT/resources/bin/openbot-mac-media-Info.plist" \
+      "$REPO_ROOT/resources/bin/openbot-mac-media.swift" \
+      -o "$REPO_ROOT/resources/bin/openbot-mac-media"
+  else
+    /usr/bin/swiftc -O "$REPO_ROOT/resources/bin/openbot-mac-media.swift" -o "$REPO_ROOT/resources/bin/openbot-mac-media"
+  fi
+  chmod +x "$REPO_ROOT/resources/bin/openbot-mac-media"
+  codesign --force --sign - "$REPO_ROOT/resources/bin/openbot-mac-media" >/dev/null 2>&1 || true
+fi
+if [[ -f "$REPO_ROOT/resources/bin/openbot-mac-media" ]]; then
+  mkdir -p "$STAGED_APP/Contents/Resources/bin"
+  cp -f "$REPO_ROOT/resources/bin/openbot-mac-media" "$STAGED_APP/Contents/Resources/bin/openbot-mac-media"
+  chmod +x "$STAGED_APP/Contents/Resources/bin/openbot-mac-media"
+  chmod +x "$REPO_ROOT/resources/bin/openbot-mac-media"
+  codesign --force --sign - "$REPO_ROOT/resources/bin/openbot-mac-media" >/dev/null 2>&1 || true
+fi
+
 # Strip quarantine and stale detached code-signature extended attributes before modifying
 xattr -cr "$STAGED_APP"
 
@@ -445,6 +468,18 @@ if [[ -f "$TURBO_MCP_INSTALLED_BIN" ]]; then
   if [[ -d "/opt/homebrew/bin" && -w "/opt/homebrew/bin" ]]; then
     ln -sf "$TURBO_MCP_INSTALLED_BIN" "/opt/homebrew/bin/turbofieldfare-cli"
     log "Installed CLI symlink: /opt/homebrew/bin/turbofieldfare-cli -> $TURBO_MCP_INSTALLED_BIN"
+  fi
+fi
+
+MAC_MEDIA_INSTALLED_BIN="$DEST_APP/Contents/Resources/bin/openbot-mac-media"
+if [[ -f "$MAC_MEDIA_INSTALLED_BIN" ]]; then
+  chmod +x "$MAC_MEDIA_INSTALLED_BIN"
+  mkdir -p "$HOME/.bun/bin"
+  ln -sf "$MAC_MEDIA_INSTALLED_BIN" "$HOME/.bun/bin/openbot-mac-media"
+  log "Installed CLI symlink: $HOME/.bun/bin/openbot-mac-media -> $MAC_MEDIA_INSTALLED_BIN"
+  if [[ -d "/opt/homebrew/bin" && -w "/opt/homebrew/bin" ]]; then
+    ln -sf "$MAC_MEDIA_INSTALLED_BIN" "/opt/homebrew/bin/openbot-mac-media"
+    log "Installed CLI symlink: /opt/homebrew/bin/openbot-mac-media -> $MAC_MEDIA_INSTALLED_BIN"
   fi
 fi
 

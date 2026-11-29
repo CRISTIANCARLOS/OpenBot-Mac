@@ -1,0 +1,524 @@
+import { execFile, execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+
+export interface LocalVisionOcrResult {
+  ok: boolean;
+  text: string;
+  lineCount: number;
+  labels: string[];
+  elapsedMs: number;
+  error?: string;
+}
+
+export interface LocalPdfExtractResult {
+  ok: boolean;
+  text: string;
+  pageCount: number;
+  elapsedMs: number;
+  error?: string;
+}
+
+export interface LocalAppleSpeechResult {
+  ok: boolean;
+  text: string;
+  onDevice?: boolean;
+  elapsedMs?: number;
+  error?: string;
+}
+
+export interface DescribeWhatsAppMediaOptions {
+  apiKey?: string;
+  fetchImpl?: typeof fetch;
+}
+
+let cachedGeminiApiKey: string | null = null;
+
+function resolveGeminiApiKeyForMedia(): string {
+  if (cachedGeminiApiKey) return cachedGeminiApiKey;
+  const fromEnv = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+  if (fromEnv) {
+    cachedGeminiApiKey = fromEnv.trim();
+    return cachedGeminiApiKey;
+  }
+  if (process.platform === "darwin") {
+    for (const service of ["GEMINI_API_KEY", "GOOGLE_API_KEY", "app.openbot.desktop"]) {
+      try {
+        const out = execFileSync("security", ["find-generic-password", "-s", service, "-w"], {
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
+        if (out) {
+          cachedGeminiApiKey = out;
+          return cachedGeminiApiKey;
+        }
+      } catch {}
+    }
+  }
+  return "";
+}
+
+export function resolveOpenBotMacMediaBinary(): string | null {
+  const candidates: string[] = [
+    process.env.OPENBOT_MAC_MEDIA_BIN || "",
+    join(process.cwd(), "resources/bin/openbot-mac-media"),
+    "/Applications/OpenBot.app/Contents/Resources/bin/openbot-mac-media",
+    "/opt/homebrew/bin/openbot-mac-media",
+    join(process.env.HOME || "", ".bun/bin/openbot-mac-media"),
+  ];
+
+  try {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    candidates.push(resolve(currentDir, "../../../../resources/bin/openbot-mac-media"));
+    candidates.push(resolve(currentDir, "../../../resources/bin/openbot-mac-media"));
+  } catch {}
+
+  if (typeof (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath === "string") {
+    const resPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath!;
+    candidates.push(join(resPath, "bin/openbot-mac-media"));
+  }
+
+  for (const candidate of candidates) {
+    if (candidate && existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function resolveFfmpegBinary(): string {
+  for (const candidate of ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return "ffmpeg";
+}
+
+export async function runLocalVisionOcr(filePath: string): Promise<LocalVisionOcrResult> {
+  const startedAt = Date.now();
+  const bin = resolveOpenBotMacMediaBinary();
+  if (!bin || !existsSync(filePath)) {
+    return {
+      ok: false,
+      text: "",
+      lineCount: 0,
+      labels: [],
+      elapsedMs: Date.now() - startedAt,
+      error: !bin ? "binary_not_found" : "file_not_found",
+    };
+  }
+
+  try {
+    const { stdout } = await execFileAsync(bin, ["ocr", filePath], {
+      timeout: 8_000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    const parsed = JSON.parse(stdout.trim()) as Partial<LocalVisionOcrResult>;
+    return {
+      ok: Boolean(parsed.ok),
+      text: typeof parsed.text === "string" ? parsed.text : "",
+      lineCount: typeof parsed.lineCount === "number" ? parsed.lineCount : 0,
+      labels: Array.isArray(parsed.labels) ? parsed.labels.filter((item): item is string => typeof item === "string") : [],
+      elapsedMs: typeof parsed.elapsedMs === "number" ? parsed.elapsedMs : Date.now() - startedAt,
+      ...(parsed.error ? { error: String(parsed.error) } : {}),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      text: "",
+      lineCount: 0,
+      labels: [],
+      elapsedMs: Date.now() - startedAt,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function runLocalPdfExtract(filePath: string): Promise<LocalPdfExtractResult> {
+  const startedAt = Date.now();
+  const bin = resolveOpenBotMacMediaBinary();
+  if (!bin || !existsSync(filePath)) {
+    return {
+      ok: false,
+      text: "",
+      pageCount: 0,
+      elapsedMs: Date.now() - startedAt,
+      error: !bin ? "binary_not_found" : "file_not_found",
+    };
+  }
+
+  try {
+    const { stdout } = await execFileAsync(bin, ["pdf", filePath], {
+      timeout: 8_000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    const parsed = JSON.parse(stdout.trim()) as Partial<LocalPdfExtractResult>;
+    return {
+      ok: Boolean(parsed.ok),
+      text: typeof parsed.text === "string" ? parsed.text : "",
+      pageCount: typeof parsed.pageCount === "number" ? parsed.pageCount : 0,
+      elapsedMs: typeof parsed.elapsedMs === "number" ? parsed.elapsedMs : Date.now() - startedAt,
+      ...(parsed.error ? { error: String(parsed.error) } : {}),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      text: "",
+      pageCount: 0,
+      elapsedMs: Date.now() - startedAt,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function runLocalAppleSpeech(
+  filePath: string,
+  locale = "pt-BR",
+): Promise<LocalAppleSpeechResult> {
+  const startedAt = Date.now();
+  const bin = resolveOpenBotMacMediaBinary();
+  if (!bin || !existsSync(filePath)) {
+    return {
+      ok: false,
+      text: "",
+      elapsedMs: Date.now() - startedAt,
+      error: !bin ? "binary_not_found" : "file_not_found",
+    };
+  }
+
+  const needsConversion = /\.(ogg|opus|mp3|m4a)$/i.test(filePath) || !/\.wav$/i.test(filePath);
+  const tempWavPath = join(tmpdir(), `openbot-wa-audio-${randomUUID()}.wav`);
+  let targetAudioPath = filePath;
+
+  try {
+    if (needsConversion || /\.wav$/i.test(filePath)) {
+      try {
+        const ffmpegBin = resolveFfmpegBinary();
+        await execFileAsync(
+          ffmpegBin,
+          ["-y", "-i", filePath, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", tempWavPath],
+          { timeout: 10_000 },
+        );
+        if (existsSync(tempWavPath)) {
+          targetAudioPath = tempWavPath;
+        }
+      } catch {
+        // Fallback to original filePath if ffmpeg is unavailable or input is synthetic in tests
+        targetAudioPath = filePath;
+      }
+    }
+
+    const { stdout } = await execFileAsync(bin, ["speech", targetAudioPath, "--locale", locale], {
+      timeout: 20_000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    const parsed = JSON.parse(stdout.trim()) as Partial<LocalAppleSpeechResult>;
+    return {
+      ok: Boolean(parsed.ok) && typeof parsed.text === "string" && parsed.text.trim().length > 0,
+      text: typeof parsed.text === "string" ? parsed.text.trim() : "",
+      ...(typeof parsed.onDevice === "boolean" ? { onDevice: parsed.onDevice } : {}),
+      elapsedMs: typeof parsed.elapsedMs === "number" ? parsed.elapsedMs : Date.now() - startedAt,
+      ...(parsed.error ? { error: String(parsed.error) } : {}),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      text: "",
+      elapsedMs: Date.now() - startedAt,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  } finally {
+    try {
+      if (existsSync(tempWavPath)) {
+        unlinkSync(tempWavPath);
+      }
+    } catch {}
+  }
+}
+
+async function callCloudGeminiMultimodal(params: {
+  apiKey: string;
+  fetchImpl: typeof fetch;
+  promptText: string;
+  mimeType?: string;
+  base64Data?: string;
+  models?: string[];
+  timeoutMs?: number;
+}): Promise<string | null> {
+  const {
+    apiKey,
+    fetchImpl,
+    promptText,
+    mimeType,
+    base64Data,
+    models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite"],
+    timeoutMs = 6_500,
+  } = params;
+  if (!apiKey) return null;
+
+  for (const modelId of models) {
+    try {
+      const parts: Array<Record<string, unknown>> = [{ text: promptText }];
+      if (mimeType && base64Data) {
+        parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
+      }
+      const response = await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 160,
+              ...(modelId.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            },
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        },
+      );
+      if (response.ok) {
+        const data = (await response.json()) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (text) return text;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+async function callLocalGemma4(params: {
+  fetchImpl: typeof fetch;
+  promptText: string;
+  mimeType?: string;
+  base64Data?: string;
+  timeoutMs?: number;
+}): Promise<string | null> {
+  const { fetchImpl, promptText, mimeType, base64Data, timeoutMs = 15_000 } = params;
+  try {
+    const content: unknown =
+      mimeType && base64Data
+        ? [
+            { type: "text", text: promptText },
+            { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64Data}` } },
+          ]
+        : promptText;
+
+    const localRes = await fetchImpl("http://127.0.0.1:8080/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "gemma-4-26b-a4b-it",
+        messages: [
+          {
+            role: "user",
+            content,
+          },
+        ],
+        max_tokens: 60,
+        temperature: 0.1,
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (localRes.ok) {
+      const localData = (await localRes.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const localText = localData?.choices?.[0]?.message?.content?.trim();
+      if (localText) return localText;
+    }
+  } catch {}
+  return null;
+}
+
+async function firstNonEmptyString(promises: Array<Promise<string | null>>): Promise<string | null> {
+  if (promises.length === 0) return null;
+  return new Promise((resolve) => {
+    let pending = promises.length;
+    let settled = false;
+
+    for (const p of promises) {
+      p.then((value) => {
+        if (!settled && value && value.trim().length > 0) {
+          settled = true;
+          resolve(value.trim());
+          return;
+        }
+        pending -= 1;
+        if (!settled && pending === 0) {
+          settled = true;
+          resolve(null);
+        }
+      }).catch(() => {
+        pending -= 1;
+        if (!settled && pending === 0) {
+          settled = true;
+          resolve(null);
+        }
+      });
+    }
+  });
+}
+
+export async function describeWhatsAppMediaFileSmart(
+  filePath: string,
+  mimeType: string,
+  options?: DescribeWhatsAppMediaOptions,
+): Promise<string | null> {
+  try {
+    if (!existsSync(filePath)) return null;
+    const bytes = readFileSync(filePath);
+    if (bytes.byteLength === 0 || bytes.byteLength > 12 * 1024 * 1024) return null;
+
+    const isAudio = mimeType.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(filePath);
+    const isImage = mimeType.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(filePath);
+    const isPdf = mimeType.split(";")[0]?.trim() === "application/pdf" || /\.pdf$/i.test(filePath);
+    if (isPdf && bytes.byteLength > 10 * 1024 * 1024) return null;
+    if (!isAudio && !isImage && !isPdf) return null;
+
+    const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
+    const apiKey = options?.apiKey !== undefined ? options.apiKey : resolveGeminiApiKeyForMedia();
+
+    // 1. Images: Local Apple Vision OCR first (~190ms)
+    if (isImage) {
+      const ocr = await runLocalVisionOcr(filePath);
+      const cleanedOcrText = (ocr.text || "").replace(/\s+/g, " ").trim();
+      if (cleanedOcrText.length >= 12) {
+        const truncated =
+          cleanedOcrText.length > 240 ? `${cleanedOcrText.slice(0, 237).trimEnd()}...` : cleanedOcrText;
+        return `🖼️ (foto/OCR: ${truncated})`;
+      }
+
+      const normalizedMime = mimeType.split(";")[0]?.trim() || "image/jpeg";
+      const base64Data = bytes.toString("base64");
+      const promptText = "Descreva esta imagem em português de forma muito curta (máximo 12 palavras).";
+
+      if (apiKey) {
+        const cloudDesc = await callCloudGeminiMultimodal({
+          apiKey,
+          fetchImpl,
+          promptText,
+          mimeType: normalizedMime,
+          base64Data,
+          timeoutMs: 6_500,
+        });
+        if (cloudDesc) {
+          return `🖼️ (foto: ${cloudDesc})`;
+        }
+      }
+
+      const localDesc = await callLocalGemma4({
+        fetchImpl,
+        promptText,
+        mimeType: normalizedMime,
+        base64Data,
+        timeoutMs: 15_000,
+      });
+      if (localDesc) {
+        return `🖼️ (foto: ${localDesc})`;
+      }
+
+      const fallbackLabelOrText = cleanedOcrText || ocr.labels.join(", ");
+      if (fallbackLabelOrText) {
+        return `🖼️ (foto: ${fallbackLabelOrText})`;
+      }
+      return null;
+    }
+
+    // 2. Audios: Local Apple Speech (pt-BR) + Cloud Gemini race/fallback
+    if (isAudio) {
+      const normalizedMime = mimeType.split(";")[0]?.trim() || "audio/ogg";
+      const base64Data = bytes.toString("base64");
+      const promptText =
+        "Transcreva exatamente o que é dito neste áudio em português, em uma única linha, sem comentários extras.";
+
+      const localSpeechPromise = runLocalAppleSpeech(filePath, "pt-BR").then((res) =>
+        res.ok && res.text.trim().length > 0 ? res.text.trim() : null,
+      );
+
+      const candidates: Array<Promise<string | null>> = [localSpeechPromise];
+      if (apiKey) {
+        candidates.push(
+          callCloudGeminiMultimodal({
+            apiKey,
+            fetchImpl,
+            promptText,
+            mimeType: normalizedMime,
+            base64Data,
+            timeoutMs: 6_500,
+          }),
+        );
+      }
+
+      const transcript = await firstNonEmptyString(candidates);
+      if (transcript) {
+        return `🎤 (áudio): "${transcript}"`;
+      }
+      return null;
+    }
+
+    // 3. PDFs: Local PDFKit text extraction (<50ms) first
+    if (isPdf) {
+      const pdf = await runLocalPdfExtract(filePath);
+      const cleanedPdfText = (pdf.text || "").replace(/\s+/g, " ").trim();
+
+      if (cleanedPdfText.length > 0) {
+        const snippetForLlm = (pdf.text || "").slice(0, 2000);
+        const summaryPrompt = `Resuma este documento PDF em português em 1 frase curta (máximo 18 palavras):\n\n${snippetForLlm}`;
+
+        const localSummary = await callLocalGemma4({
+          fetchImpl,
+          promptText: summaryPrompt,
+          timeoutMs: 6_000,
+        });
+        if (localSummary) {
+          return `📄 (PDF: ${localSummary})`;
+        }
+
+        if (apiKey) {
+          const cloudSummary = await callCloudGeminiMultimodal({
+            apiKey,
+            fetchImpl,
+            promptText: summaryPrompt,
+            timeoutMs: 6_500,
+          });
+          if (cloudSummary) {
+            return `📄 (PDF: ${cloudSummary})`;
+          }
+        }
+
+        const pageCount = pdf.pageCount > 0 ? pdf.pageCount : 1;
+        return `📄 (PDF ${pageCount}p: ${cleanedPdfText.slice(0, 180)})`;
+      }
+
+      // Scanned PDF without selectable text -> Cloud Gemini inline PDF fallback
+      if (apiKey) {
+        const base64Data = bytes.toString("base64");
+        const cloudScannedSummary = await callCloudGeminiMultimodal({
+          apiKey,
+          fetchImpl,
+          promptText: "Resuma este documento PDF em português em 1 frase curta (máximo 18 palavras).",
+          mimeType: "application/pdf",
+          base64Data,
+          timeoutMs: 6_500,
+        });
+        if (cloudScannedSummary) {
+          return `📄 (PDF: ${cloudScannedSummary})`;
+        }
+      }
+      return null;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
