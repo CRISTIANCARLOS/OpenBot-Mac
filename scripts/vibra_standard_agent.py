@@ -566,8 +566,12 @@ def main():
             )
         )
     elif args.cmd == "serve":
+        ThreadingHTTPServer.allow_reuse_address = False
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", args.port), StandardAgentOpenAIHandler)
+        except OSError:
+            sys.exit(0)
         start_downloads_anexo_o_watcher()
-        srv = ThreadingHTTPServer(("127.0.0.1", args.port), StandardAgentOpenAIHandler)
         print(
             json.dumps(
                 {
