@@ -5,8 +5,8 @@ import { useServerActions } from "../servers/server-actions";
 import { useServerSwitch } from "../servers/server-switch";
 import { useServers } from "../servers/servers-context";
 import { useWindowPage } from "../window/window-page-context";
+import { ServerOnboarding } from "../../lazy-views";
 import { hostSetupProviderProps } from "./host-setup-provider-props";
-import { ServerOnboarding } from "./ServerOnboarding";
 import { useHostProviderSettings } from "./setup-provider-props";
 
 export function WorkspaceServerOnboarding() {

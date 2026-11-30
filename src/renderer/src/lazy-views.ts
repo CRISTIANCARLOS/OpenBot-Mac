@@ -80,6 +80,9 @@ export const WorkflowsCanvas = lazy(() =>
 export const ScheduleView = lazy(() =>
   import("./features/schedule/SchedulePanel").then((module) => ({ default: module.ScheduleView })),
 );
+export const SchedulePanel = lazy(() =>
+  import("./features/schedule/SchedulePanel").then((module) => ({ default: module.SchedulePanel })),
+);
 export const TasksView = lazy(() =>
   import("./features/tasks/TasksView").then((module) => ({ default: module.TasksView })),
 );

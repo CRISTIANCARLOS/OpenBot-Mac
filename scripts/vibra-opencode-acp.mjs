@@ -531,8 +531,8 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
   if (isCopilotoWhatsAppModel) {
     const aiReply = await invokeVibraStandardAgent("vibra-standard/new_CopilotoWhatsApp", lastUserText);
     const parsed = parseCopilotWhatsAppReply(lastUserText, aiReply);
-    if (parsed && launchWhatsAppCopilotPopup(parsed, 30)) {
-      return `${aiReply}\n\n🪟 *Popup OpenBot aberto na tela (30s · pausa se você digitar · ignora sozinho ao zerar).*`;
+    if (parsed && (await launchWhatsAppCopilotPopup(parsed, 30))) {
+      return `${aiReply}\n\n🪟 *Popup OpenBot nativo aberto na tela (30s · pausa se você digitar · ignora sozinho ao zerar).*`;
     }
     return aiReply;
   }
@@ -711,8 +711,20 @@ function parseCopilotWhatsAppReply(userInput, aiReply) {
   };
 }
 
-function launchWhatsAppCopilotPopup(parsed, timeoutSec = 30) {
+async function launchWhatsAppCopilotPopup(parsed, timeoutSec = 30) {
   try {
+    // 1. Tenta o popup Electron nativo pré-aquecido (< 15ms, zero PowerShell)
+    const res = await fetch("http://127.0.0.1:18791/popup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ ...parsed, timeoutSec }),
+      signal: AbortSignal.timeout(1_200),
+    });
+    if (res.ok) return true;
+  } catch {}
+
+  try {
+    // 2. Fallback para o runner local
     const dir = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
     mkdirSync(dir, { recursive: true });
     const payloadPath = join(dir, `wa-popup-${randomUUID()}.json`);

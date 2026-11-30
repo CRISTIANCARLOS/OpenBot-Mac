@@ -50,6 +50,7 @@ export default defineConfig({
       }),
     ],
     build: {
+      minify: !benchBuild,
       watch: devWatch,
       rollupOptions: {
         external: ["jimp", "sharp", "audio-decode", "link-preview-js"],
@@ -68,6 +69,7 @@ export default defineConfig({
   preload: {
     plugins: [externalizeDepsPlugin({ exclude: ["@openbot/contracts"] })],
     build: {
+      minify: !benchBuild,
       watch: devWatch,
       rollupOptions: {
         input: {

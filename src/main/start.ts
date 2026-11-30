@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { app, dialog, shell } from "electron";
 import { DOWNLOAD_URL } from "./download-url";
+import { startNativeWhatsAppCopilotPopupServer } from "./whatsapp-copilot-popup-window";
 
 const corporateCaBundle = join(homedir(), ".azure", "ca-bundle.pem");
 if (existsSync(corporateCaBundle)) {
@@ -13,6 +14,11 @@ if (existsSync(corporateCaBundle)) {
 }
 
 if (process.platform === "win32") {
+  void app.whenReady().then(() => {
+    try {
+      startNativeWhatsAppCopilotPopupServer();
+    } catch {}
+  });
   const standardBridgeScript = "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py";
   if (existsSync(standardBridgeScript)) {
     try {

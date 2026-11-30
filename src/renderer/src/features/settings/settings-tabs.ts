@@ -82,7 +82,6 @@ export const navItems: ReadonlyArray<SettingsNavItem> = [
       {
         titleKey: "settings.appearance.transparentWindow.title",
         descriptionKey: "settings.appearance.transparentWindow.description",
-        macOS: true,
       },
       { titleKey: "settings.logoColor.title", descriptionKey: "settings.logoColor.description" },
       { titleKey: "settings.chatColor.title", descriptionKey: "settings.chatColor.description" },

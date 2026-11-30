@@ -20,9 +20,10 @@ import type { ComposerDraft } from "../conversation/conversation-types";
 import { useDesktopMediaApproval } from "../conversation/desktop-media-approval";
 import { useNearPaymentApproval } from "../conversation/near-payment-approval";
 import { createVoiceStore, VOICE_LEVEL_COUNT, type VoiceStoreDeps } from "../conversation/stores/voice-store";
+import { TasksView } from "../../lazy-views";
 import { createServerResponseStyle } from "../servers/server-personality";
 import { useServers } from "../servers/servers-context";
-import { TasksView, type TasksVoiceAdapter, type TasksVoiceControls } from "./TasksView";
+import type { TasksVoiceAdapter, TasksVoiceControls } from "./TasksView";
 import { desktopTasksSource } from "./tasks-port";
 
 const VOICE_TARGET_AGENT_ID = "tasks";
