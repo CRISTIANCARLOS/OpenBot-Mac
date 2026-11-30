@@ -45,7 +45,11 @@ export function readProcessGroupOutput(
   options: { env: NodeJS.ProcessEnv; timeout: number; maxBuffer: number; signal: AbortSignal },
 ): Promise<{ stdout: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(file, [...args], { env: options.env, detached: true });
+    const child = spawn(file, [...args], {
+      env: options.env,
+      detached: process.platform !== "win32",
+      windowsHide: true,
+    });
     const leader = child.pid;
     if (leader === undefined) {
       child.once("error", reject);

@@ -68,6 +68,7 @@ def _get_flow_token() -> str:
         text=True,
         stdin=subprocess.DEVNULL,
         timeout=20,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if res.returncode != 0:
         raise RuntimeError(f"Erro ao obter token do Power Automate: {res.stderr[:300]}")

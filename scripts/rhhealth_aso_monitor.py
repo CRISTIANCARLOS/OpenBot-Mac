@@ -140,6 +140,7 @@ def _get_flow_access_token() -> str:
         text=True,
         stdin=subprocess.DEVNULL,
         timeout=20,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if res.returncode != 0:
         raise RuntimeError(f"Falha ao obter token do Power Automate via Azure CLI: {res.stderr[:300]}")

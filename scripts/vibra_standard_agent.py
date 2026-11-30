@@ -95,6 +95,7 @@ def get_token(resource: str) -> str:
         check=True,
         env=env,
         timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     data = json.loads(res.stdout)
     token = data["accessToken"]
@@ -492,6 +493,7 @@ def _notify_openbot_anexo_o_change(docx_path: str, event_kind: str):
             capture_output=True,
             text=True,
             timeout=20,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except Exception:
         pass

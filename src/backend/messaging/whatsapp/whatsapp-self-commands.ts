@@ -428,7 +428,7 @@ function runSupabaseKeepAliveCliDefault(): Promise<{ ok: boolean; stdout?: strin
         : existsSync("/opt/homebrew/bin/supabase-keepalive-cli")
           ? "/opt/homebrew/bin/supabase-keepalive-cli"
           : "supabase-keepalive-cli";
-    execFile(bin, ["run"], { timeout: 25_000 }, (error, stdout, stderr) => {
+    execFile(bin, ["run"], { timeout: 25_000, windowsHide: true }, (error, stdout, stderr) => {
       if (error) {
         resolve({
           ok: false,

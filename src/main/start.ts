@@ -16,8 +16,9 @@ if (process.platform === "win32") {
   const standardBridgeScript = "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py";
   if (existsSync(standardBridgeScript)) {
     try {
-      const bridgeChild = spawn("python", [standardBridgeScript, "serve", "--port", "18789"], {
-        detached: true,
+      const venvPythonw = join(homedir(), ".venv", "Scripts", "pythonw.exe");
+      const pyBin = existsSync(venvPythonw) ? venvPythonw : "pythonw";
+      const bridgeChild = spawn(pyBin, [standardBridgeScript, "serve", "--port", "18789"], {
         stdio: "ignore",
         windowsHide: true,
       });

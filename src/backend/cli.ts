@@ -1259,7 +1259,8 @@ export function runInLoginShell(
     const reject = (cause: unknown) => resume(Effect.fail(providerFailure(cause)));
     let finished = false;
     const child = spawn(shell.command, [...shell.args, script], {
-      detached: true,
+      detached: process.platform !== "win32",
+      windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
     const chunks: Buffer[] = [];

@@ -176,7 +176,11 @@ async function runAutoSigsPipeline(docxPath) {
     return `⚠️ O arquivo \`${docxPath || "(não encontrado)"}\` não foi localizado em Downloads.`;
   }
   return await new Promise((resolve) => {
-    execFile(pyExe, [pipelineScript, docxPath], { timeout: 60_000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(
+      pyExe,
+      [pipelineScript, docxPath],
+      { timeout: 60_000, maxBuffer: 10 * 1024 * 1024, windowsHide: true },
+      (err, stdout, stderr) => {
       if (err) {
         resolve(`❌ Erro ao executar \`autosigs_pipeline.py\` em \`${docxPath}\`:\n\`\`\`text\n${stderr || err.message}\n\`\`\``);
         return;
@@ -271,7 +275,7 @@ async function runRhHealthMonitor(subcmd, query = "") {
   const args = [scriptPath, subcmd];
   if (query && query.trim()) args.push("--query", query.trim());
   return await new Promise((resolve, reject) => {
-    execFile(pyExe, args, { timeout: 300_000, maxBuffer: 15 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(pyExe, args, { timeout: 300_000, maxBuffer: 15 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
       if (err) {
         reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
         return;
@@ -402,7 +406,7 @@ async function runFlowWatchdog(subcmd, query = "") {
   const args = [scriptPath, subcmd];
   if (query && query.trim()) args.push("--query", query.trim());
   return await new Promise((resolve, reject) => {
-    execFile(pyExe, args, { timeout: 120_000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(pyExe, args, { timeout: 120_000, maxBuffer: 10 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
       if (err) {
         reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
         return;
@@ -452,7 +456,7 @@ async function runOpenBotFocusCli(args) {
     execFile(
       process.execPath,
       ["D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs", "focus", ...args, "--json"],
-      { timeout: 30_000, maxBuffer: 4 * 1024 * 1024 },
+      { timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
       (err, stdout, stderr) => {
         if (err) {
           reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
@@ -717,7 +721,6 @@ function launchWhatsAppCopilotPopup(parsed, timeoutSec = 30) {
       process.execPath,
       ["D:\\OpenBot-Mac\\scripts\\whatsapp-popup-runner.mjs", payloadPath, String(timeoutSec)],
       {
-        detached: true,
         stdio: "ignore",
         windowsHide: true,
       }
