@@ -237,9 +237,9 @@ const DEFAULT_BACKUPS: LocalBackupEntry[] = [
 const DEFAULT_HEALTH_METRICS: LocalHealthMetrics = {
   sqliteWalActive: true,
   zeroTelemetryActive: true,
-  gemma4Endpoint: "127.0.0.1:8080",
-  gemma4Status: "ready",
-  gemma4LatencyMs: 18,
+  gemma4Endpoint: "Não configurado (Opcional)",
+  gemma4Status: "offline",
+  gemma4LatencyMs: 0,
   freedRamMbTotal: 312,
   lastRamCleanupAt: "Hoje às 15:45",
 };
@@ -880,14 +880,15 @@ export function executeLocalControlCommand(command: LocalControlCommandId): void
 }
 
 export function getLocalControlQuickActions(): GlobalSearchAction[] {
+  const isWin = typeof navigator !== "undefined" && /Win/i.test(navigator.userAgent || "");
   return [
     {
       id: "local-control:open-center",
       label: "🎛️ Abrir Central Local (Modo Foco, Gemma 4, Backups & Memória WhatsApp)",
-      detail: "⌘⇧L • Central Local v1.5.0",
+      detail: `${isWin ? "Ctrl+Shift+L" : "⌘⇧L"} • Central Local v1.5.0`,
       group: "actions",
       icon: SlidersHorizontal,
-      keywords: "central local controle modo foco gemma 4 metal backups sqlite memoria whatsapp cmd+shift+l",
+      keywords: "central local controle modo foco gemma 4 metal backups sqlite memoria whatsapp cmd+shift+l ctrl+shift+l",
       run: () => executeLocalControlCommand("local-control:open-center"),
     },
     {
@@ -932,14 +933,16 @@ export function getLocalControlQuickActions(): GlobalSearchAction[] {
 export function LocalControlStatusPill() {
   const focusActive = () => focusConfig().enabled;
   const digestCount = () => digestMessages().length;
+  const isWin = typeof navigator !== "undefined" && /Win/i.test(navigator.userAgent || "");
+  const shortcutLabel = isWin ? "Ctrl+Shift+L" : "⌘⇧L";
 
   return (
     <div style={{ padding: "4px 8px" }}>
       <button
         type="button"
         onClick={() => openLocalControlCenter("all")}
-        aria-label="Abrir Central Local (⌘⇧L)"
-        title="Abrir Central Local • Saúde, Gemma 4, Modo Foco WhatsApp & Backups (⌘⇧L)"
+        aria-label={`Abrir Central Local (${shortcutLabel})`}
+        title={`Abrir Central Local • Saúde, Gemma 4, Modo Foco WhatsApp & Backups (${shortcutLabel})`}
         style={{
           display: "flex",
           width: "100%",
@@ -989,7 +992,7 @@ export function LocalControlStatusPill() {
               {digestCount()}
             </span>
           </Show>
-          <Kbd style={{ "font-size": "10px" }}>⌘⇧L</Kbd>
+          <Kbd style={{ "font-size": "10px" }}>{shortcutLabel}</Kbd>
         </span>
       </button>
     </div>
@@ -1966,7 +1969,13 @@ export function LocalControlCenterModal(props: LocalControlCenterModalProps) {
             }}
           >
             <span>
-              Atalhos rápidos: <Kbd>⌘K</Kbd> Super Command Bar • <Kbd>⌘⇧L</Kbd> Abrir/Fechar Central Local
+              Atalhos rápidos:{" "}
+              <Kbd>{typeof navigator !== "undefined" && /Win/i.test(navigator.userAgent || "") ? "Ctrl+K" : "⌘K"}</Kbd>{" "}
+              Super Command Bar •{" "}
+              <Kbd>
+                {typeof navigator !== "undefined" && /Win/i.test(navigator.userAgent || "") ? "Ctrl+Shift+L" : "⌘⇧L"}
+              </Kbd>{" "}
+              Abrir/Fechar Central Local
             </span>
             <span>100% Local-First • SQLite WAL • AES-256-GCM</span>
           </footer>

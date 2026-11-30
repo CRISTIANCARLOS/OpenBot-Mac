@@ -274,7 +274,7 @@ function AppearanceRows(props: SettingsGeneralTabProps) {
               />
             </ItemActions>
           </Item>
-          <Show when={props.platform === "darwin"}>
+          <Show when={props.platform === "darwin" || props.platform === "win32"}>
             <SwitchField
               data-settings-row="settings.appearance.transparentWindow.title"
               checked={appearance.transparentWindow()}

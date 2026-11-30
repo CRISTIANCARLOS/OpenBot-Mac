@@ -319,7 +319,12 @@ export const resolveOpencodeCli: (input?: {
   ): Effect.fn.Return<OpencodeCliInfo, ProviderClientOperationError> {
     const bundledExecutable =
       input.bundledExecutable === undefined ? bundledOpencodeExecutable() : input.bundledExecutable;
-    const candidates = yield* cliCandidates("opencode", input.systemCandidates, bundledExecutable);
+    const rawCandidates = yield* cliCandidates("opencode", input.systemCandidates, bundledExecutable);
+    const localOpencodeCmd = win32.join(homedir(), ".opencode", "bin", "opencode.cmd");
+    const candidates =
+      process.platform === "win32"
+        ? [{ executable: localOpencodeCmd, source: "system" as const }, ...rawCandidates]
+        : rawCandidates;
     let found = false;
     for (const candidate of candidates) {
       if (!(yield* isExecutable(candidate.executable))) continue;

@@ -93,6 +93,14 @@ export function resolveOpenBotMacMediaBinary(): string | null {
 }
 
 function resolveFfmpegBinary(): string {
+  if (process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA || "";
+    if (localAppData) {
+      const wingetFfmpeg = join(localAppData, "Microsoft", "WinGet", "Links", "ffmpeg.exe");
+      if (existsSync(wingetFfmpeg)) return wingetFfmpeg;
+    }
+    return "ffmpeg";
+  }
   for (const candidate of ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]) {
     if (existsSync(candidate)) return candidate;
   }
@@ -102,14 +110,64 @@ function resolveFfmpegBinary(): string {
 export async function runLocalVisionOcr(filePath: string): Promise<LocalVisionOcrResult> {
   const startedAt = Date.now();
   const bin = resolveOpenBotMacMediaBinary();
-  if (!bin || !existsSync(filePath)) {
+  if (!existsSync(filePath)) {
     return {
       ok: false,
       text: "",
       lineCount: 0,
       labels: [],
       elapsedMs: Date.now() - startedAt,
-      error: !bin ? "binary_not_found" : "file_not_found",
+      error: "file_not_found",
+    };
+  }
+  if (!bin && process.platform === "win32") {
+    try {
+      const psScript = `
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime]
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1' })[0]
+function Await($WinRtTask, $ResultType) {
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  $netTask.Wait(-1) | Out-Null
+  $netTask.Result
+}
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($args[0])) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+$res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+Write-Output $res.Text
+`;
+      const { stdout } = await execFileAsync(
+        "powershell.exe",
+        ["-NoProfile", "-NonInteractive", "-Command", psScript, filePath],
+        { timeout: 10_000, maxBuffer: 4 * 1024 * 1024 },
+      );
+      const text = String(stdout ?? "").trim();
+      const lines = text ? text.split(/\r?\n/).filter(Boolean) : [];
+      return {
+        ok: true,
+        text,
+        lineCount: lines.length,
+        labels: [],
+        elapsedMs: Date.now() - startedAt,
+      };
+    } catch {
+      // fall through to binary_not_found
+    }
+  }
+  if (!bin) {
+    return {
+      ok: false,
+      text: "",
+      lineCount: 0,
+      labels: [],
+      elapsedMs: Date.now() - startedAt,
+      error: "binary_not_found",
     };
   }
 

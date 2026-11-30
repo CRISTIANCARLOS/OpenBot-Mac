@@ -405,7 +405,7 @@ function formatUptime(seconds: number): string {
 function resolveSupabaseStatusPath(customPath?: string): string {
   if (customPath && customPath.trim()) return customPath.trim();
   const homeCandidate = join(homedir(), "OpenBot", "Shared", "Data", "supabase-keepalive-status.json");
-  if (existsSync(homeCandidate)) return homeCandidate;
+  if (existsSync(homeCandidate) || process.platform === "win32") return homeCandidate;
   return "/Users/cristiancarlos/OpenBot/Shared/Data/supabase-keepalive-status.json";
 }
 
@@ -421,9 +421,13 @@ function readSupabaseKeepAliveStatus(customPath?: string): SupabaseKeepAliveStat
 
 function runSupabaseKeepAliveCliDefault(): Promise<{ ok: boolean; stdout?: string; error?: string }> {
   return new Promise((resolve) => {
-    const bin = existsSync("/opt/homebrew/bin/supabase-keepalive-cli")
-      ? "/opt/homebrew/bin/supabase-keepalive-cli"
-      : "supabase-keepalive-cli";
+    const winCandidate = join(homedir(), ".bun", "bin", "supabase-keepalive-cli.cmd");
+    const bin =
+      process.platform === "win32" && existsSync(winCandidate)
+        ? winCandidate
+        : existsSync("/opt/homebrew/bin/supabase-keepalive-cli")
+          ? "/opt/homebrew/bin/supabase-keepalive-cli"
+          : "supabase-keepalive-cli";
     execFile(bin, ["run"], { timeout: 25_000 }, (error, stdout, stderr) => {
       if (error) {
         resolve({

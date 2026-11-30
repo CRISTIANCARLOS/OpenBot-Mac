@@ -7,7 +7,7 @@ export type AppAppearance = (typeof APP_APPEARANCES)[number];
 
 export const DEFAULT_APP_APPEARANCE: AppAppearance = "dark";
 
-export const DEFAULT_TRANSPARENT_WINDOW = false;
+export const DEFAULT_TRANSPARENT_WINDOW = true;
 
 export const APP_THEME_PALETTE_COLORS = [
   "canvas",

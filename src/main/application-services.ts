@@ -1541,7 +1541,7 @@ export async function createApplicationServices({
   const appearance = new AppearanceService({
     path: join(app.getPath("userData"), APPEARANCE_PREFERENCE_FILE),
     paletteDirectory: join(app.getPath("userData"), THEME_PALETTE_DIRECTORY),
-    supportsTransparentWindow: process.platform === "darwin",
+    supportsTransparentWindow: process.platform === "darwin" || process.platform === "win32",
   });
   const interfaceSize = new InterfaceSizeService({
     path: join(app.getPath("userData"), INTERFACE_SIZE_PREFERENCE_FILE),

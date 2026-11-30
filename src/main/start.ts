@@ -1,5 +1,30 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { app, dialog, shell } from "electron";
 import { DOWNLOAD_URL } from "./download-url";
+
+const corporateCaBundle = join(homedir(), ".azure", "ca-bundle.pem");
+if (existsSync(corporateCaBundle)) {
+  process.env.NODE_EXTRA_CA_CERTS ||= corporateCaBundle;
+  process.env.SSL_CERT_FILE ||= corporateCaBundle;
+  process.env.REQUESTS_CA_BUNDLE ||= corporateCaBundle;
+}
+
+if (process.platform === "win32") {
+  const standardBridgeScript = "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py";
+  if (existsSync(standardBridgeScript)) {
+    try {
+      const bridgeChild = spawn("python", [standardBridgeScript, "serve", "--port", "18789"], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      bridgeChild.unref();
+    } catch {}
+  }
+}
 
 if (process.platform === "darwin") {
   app.commandLine.appendSwitch("use-mock-keychain");

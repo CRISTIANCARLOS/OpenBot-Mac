@@ -183,6 +183,9 @@ export async function isLocalGemmaAvailable(
   endpoint?: string,
   options?: boolean | LocalGemmaHealthcheckOptions,
 ): Promise<boolean> {
+  if (!endpoint?.trim() && process.env.OPENBOT_ENABLE_LOCAL_GEMMA !== "1") {
+    return false;
+  }
   const base = normalizeEndpoint(endpoint);
   const forceRefresh = typeof options === "boolean" ? options : Boolean(options?.forceRefresh);
   const ttlMs =

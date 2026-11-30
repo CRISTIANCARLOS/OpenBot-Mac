@@ -428,6 +428,10 @@ configureLinuxGpu({
   server: hostedServer !== null || serverMode !== null,
 });
 const appVariant = readAppVariant(process.env.OPENBOT_APP_VARIANT, app.isPackaged);
+if (process.platform === "win32") {
+  app.setName("OpenBot");
+  app.setAppUserModelId("app.openbot.desktop");
+}
 const appIconPath = resolveAppIconPath({
   variant: appVariant,
   platform: process.platform,
@@ -1536,7 +1540,7 @@ if (!hasSingleInstanceLock) {
       configureContentSecurityPolicy();
       configureRendererPermissions();
       if (!localServerChild) await Effect.runPromise(windows.restoreMainWindowBounds());
-      if (process.platform === "darwin" && !localServerChild)
+      if ((process.platform === "darwin" || process.platform === "win32") && !localServerChild)
         setInitialWindowGlass(
           await runCauseEffect(readSavedTransparentWindow(join(app.getPath("userData"), APPEARANCE_PREFERENCE_FILE))),
         );

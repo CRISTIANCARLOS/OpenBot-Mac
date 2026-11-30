@@ -49,19 +49,36 @@ export function setInitialWindowGlass(transparentWindow: boolean): void {
 
 export function glassWindowOptions(
   darkColor: string,
-): { vibrancy: typeof GLASS_VIBRANCY } | { backgroundColor: string } {
-  return current.transparentWindow
-    ? { vibrancy: GLASS_VIBRANCY }
-    : { backgroundColor: windowBackgroundColor(darkColor) };
+):
+  | { vibrancy: typeof GLASS_VIBRANCY }
+  | { backgroundMaterial: "acrylic"; backgroundColor: string }
+  | { backgroundColor: string } {
+  if (!current.transparentWindow) {
+    return { backgroundColor: windowBackgroundColor(darkColor) };
+  }
+  if (process.platform === "win32") {
+    return { backgroundMaterial: "acrylic", backgroundColor: "#00000000" };
+  }
+  return { vibrancy: GLASS_VIBRANCY };
 }
 
 export function followWindowGlass(window: BrowserWindow, darkColor: string): void {
   let glass = current.transparentWindow;
+  const applyGlass = (enabled: boolean) => {
+    if (process.platform === "win32") {
+      try {
+        window.setBackgroundMaterial(enabled ? "acrylic" : "none");
+      } catch {}
+    } else {
+      window.setVibrancy(enabled ? GLASS_VIBRANCY : null);
+    }
+  };
+  applyGlass(glass);
   const update = () => {
     if (window.isDestroyed()) return;
     if (current.transparentWindow !== glass) {
       glass = current.transparentWindow;
-      window.setVibrancy(glass ? GLASS_VIBRANCY : null);
+      applyGlass(glass);
     }
     window.setBackgroundColor(glass ? "#00000000" : windowBackgroundColor(darkColor));
   };
