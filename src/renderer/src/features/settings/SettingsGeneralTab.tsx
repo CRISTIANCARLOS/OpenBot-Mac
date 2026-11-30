@@ -274,15 +274,13 @@ function AppearanceRows(props: SettingsGeneralTabProps) {
               />
             </ItemActions>
           </Item>
-          <Show when={props.platform === "darwin" || props.platform === "win32"}>
-            <SwitchField
-              data-settings-row="settings.appearance.transparentWindow.title"
-              checked={appearance.transparentWindow()}
-              onChange={appearance.changeTransparentWindow}
-              label={i18n.t("settings.appearance.transparentWindow.title")}
-              description={i18n.t("settings.appearance.transparentWindow.description")}
-            />
-          </Show>
+          <SwitchField
+            data-settings-row="settings.appearance.transparentWindow.title"
+            checked={appearance.transparentWindow()}
+            onChange={appearance.changeTransparentWindow}
+            label="Glassmorphism (Janela translúcida)"
+            description="Aplica vidro fosco translúcido (Acrylic / Vibrancy) no OpenBot e nos popups flutuantes."
+          />
           <Item data-settings-row="settings.logoColor.title" class="settings-modal-row settings-logo-color-row">
             <ItemContent>
               <ItemTitle>{i18n.t("settings.logoColor.title")}</ItemTitle>

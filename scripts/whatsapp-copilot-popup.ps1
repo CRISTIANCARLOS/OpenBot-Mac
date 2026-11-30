@@ -77,6 +77,27 @@ $optFormal = [string]($payload.formal)
 $optObjetiva = [string]($payload.objetiva)
 $optCordial = [string]($payload.cordial)
 
+# Read Glassmorphism toggle from OpenBot Appearance Settings (openbot-appearance-preference-v1.json)
+$useGlass = $true
+$appearancePrefPath = Join-Path $env:APPDATA "OpenBot\openbot-appearance-preference-v1.json"
+if (Test-Path $appearancePrefPath) {
+    try {
+        $appPref = Get-Content $appearancePrefPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($null -ne $appPref.transparentWindow) {
+            $useGlass = [bool]$appPref.transparentWindow
+        }
+    } catch {}
+}
+
+$shellTopColor = if ($useGlass) { "#D61C1C20" } else { "#FF1A1A1A" }
+$shellBotColor = if ($useGlass) { "#CC121215" } else { "#FF1A1A1A" }
+$shellBorderTop = if ($useGlass) { "#38FFFFFF" } else { "#FF2E2E31" }
+$shellBorderBot = if ($useGlass) { "#14FFFFFF" } else { "#FF2E2E31" }
+$optBgColor = if ($useGlass) { "#7A222226" } else { "#FF212121" }
+$optBorderColor = if ($useGlass) { "#22FFFFFF" } else { "#FF2D2D30" }
+$ctxBgColor = if ($useGlass) { "#780D0D10" } else { "#FF141414" }
+$ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
+
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -96,8 +117,8 @@ $optCordial = [string]($payload.cordial)
         UseLayoutRounding="True">
     <Window.Resources>
         <Style x:Key="OpenBotOptionButton" TargetType="Button">
-            <Setter Property="Background" Value="#7A222226"/>
-            <Setter Property="BorderBrush" Value="#22FFFFFF"/>
+            <Setter Property="Background" Value="$optBgColor"/>
+            <Setter Property="BorderBrush" Value="$optBorderColor"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,9"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -209,14 +230,14 @@ $optCordial = [string]($payload.cordial)
     <Border Margin="14" CornerRadius="16" BorderThickness="1">
         <Border.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#D61C1C20" Offset="0.0"/>
-                <GradientStop Color="#CC121215" Offset="1.0"/>
+                <GradientStop Color="$shellTopColor" Offset="0.0"/>
+                <GradientStop Color="$shellBotColor" Offset="1.0"/>
             </LinearGradientBrush>
         </Border.Background>
         <Border.BorderBrush>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#38FFFFFF" Offset="0.0"/>
-                <GradientStop Color="#14FFFFFF" Offset="1.0"/>
+                <GradientStop Color="$shellBorderTop" Offset="0.0"/>
+                <GradientStop Color="$shellBorderBot" Offset="1.0"/>
             </LinearGradientBrush>
         </Border.BorderBrush>
         <Border.Effect>
@@ -267,7 +288,7 @@ $optCordial = [string]($payload.cordial)
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="14,0,14,13">
-                <Border Background="#780D0D10" BorderBrush="#1CFFFFFF" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,0,10">
+                <Border Background="$ctxBgColor" BorderBrush="$ctxBorderColor" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock x:Name="TxtSummary" Foreground="#DCDCDC" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" LineHeight="17"/>
                         <TextBlock x:Name="TxtIncoming" Foreground="#88888E" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="16"/>
