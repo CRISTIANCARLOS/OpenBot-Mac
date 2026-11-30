@@ -522,3 +522,100 @@ export async function describeWhatsAppMediaFileSmart(
     return null;
   }
 }
+
+export async function extractSelfChatMediaContext(
+  filePath: string,
+  mimeType: string,
+  options?: { apiKey?: string; fetchImpl?: typeof fetch },
+): Promise<{
+  kind: "image" | "audio" | "pdf" | "other";
+  rawText: string;
+  summary: string | null;
+  labels?: string[];
+}> {
+  const isAudio = mimeType.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(filePath);
+  const isImage = mimeType.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(filePath);
+  const isPdf = mimeType.split(";")[0]?.trim() === "application/pdf" || /\.pdf$/i.test(filePath);
+
+  if (isImage) {
+    const ocr = await runLocalVisionOcr(filePath);
+    const rawText = (ocr.text || "").trim();
+    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, options);
+    return {
+      kind: "image",
+      rawText,
+      summary,
+      labels: ocr.labels,
+    };
+  }
+
+  if (isPdf) {
+    const pdf = await runLocalPdfExtract(filePath);
+    const rawText = (pdf.text || "").trim();
+    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, options);
+    return {
+      kind: "pdf",
+      rawText,
+      summary,
+    };
+  }
+
+  if (isAudio) {
+    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, options);
+    let rawText = "";
+    if (summary) {
+      const match = /^🎤\s*\([^)]*\):\s*"?([\s\S]*?)"?$/u.exec(summary.trim());
+      rawText = (match?.[1] ?? summary).trim();
+    }
+    return {
+      kind: "audio",
+      rawText,
+      summary,
+    };
+  }
+
+  return {
+    kind: "other",
+    rawText: "",
+    summary: null,
+  };
+}
+
+export function normalizeSpokenSelfChatCommand(transcript: string): string | null {
+  const cleaned = String(transcript ?? "")
+    .trim()
+    .replace(/^["'“”«»]+|["'“”«»]+$/gu, "")
+    .trim();
+  if (!cleaned) return null;
+
+  if (/^[!/]\s*[a-zA-ZÀ-ÿ0-9_-]+/u.test(cleaned)) {
+    const normalized = cleaned.replace(/^[!/]\s*/u, "/").replace(/[.!,;]+$/u, "").trim();
+    return normalized || null;
+  }
+
+  const askMatch =
+    /^(?:comando\s+|barra\s+|openbot\s+)?(?:pergunta|pergunte)\s+(?:pro|pra|para\s+o|para\s+a|para|ao|à)\s+([^\s,:]+)[,:]?\s+(.+)$/iu.exec(
+      cleaned,
+    );
+  if (askMatch) {
+    const agent = (askMatch[1] ?? "").trim();
+    const question = (askMatch[2] ?? "").trim();
+    if (agent && question) {
+      return `/ask ${agent} ${question}`;
+    }
+  }
+
+  const prefixMatch = /^(?:comando|barra|openbot)[,:]?\s+(.+)$/iu.exec(cleaned);
+  if (prefixMatch) {
+    const rest = (prefixMatch[1] ?? "")
+      .trim()
+      .replace(/^[!/]\s*/u, "")
+      .replace(/[.!,;]+$/u, "")
+      .trim();
+    if (rest) {
+      return `/${rest}`;
+    }
+  }
+
+  return null;
+}

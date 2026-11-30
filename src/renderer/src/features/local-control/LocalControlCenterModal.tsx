@@ -115,14 +115,14 @@ export const LOCAL_MEDIA_ENGINE_BADGE_TEXT =
 export const SELF_CHAT_REMOTE_COMMANDS: readonly SelfChatRemoteCommandSpec[] = [
   {
     command: "/status",
-    description: "Saúde do Mac, RAM, Gemma 4 Metal 4 e 13 projetos Supabase",
+    description: "Saúde do Mac, RAM, Gemma 4 Metal 4, Modo Foco e 13 projetos Supabase",
   },
   {
-    command: "/supabase",
+    command: "/supabase [run|status]",
     description: "Força heartbeat/restore nos 13 projetos Supabase",
   },
   {
-    command: "/foco on | off",
+    command: "/foco on | off | vip",
     description: "Liga/desliga Modo Foco e recebe o Digest no celular",
   },
   {
@@ -131,11 +131,25 @@ export const SELF_CHAT_REMOTE_COMMANDS: readonly SelfChatRemoteCommandSpec[] = [
   },
   {
     command: "/ask <agente> <pedido>",
-    description: "Aciona FinPoint, AzFlow, DocSync ou Hacker ARTEX pelo WhatsApp",
+    description:
+      "Aciona qualquer agente (aceita foto/PDF/áudio ou mensagem citada!) e recebe a resposta no WhatsApp (/agentes)",
+  },
+  {
+    command: "/pendente e /1 /2 /3 /skip",
+    description: "Vê e aprova/ignora sugestões do Copiloto pelo celular",
+  },
+  {
+    command: "/regra <contato> <regra> e /memoria <contato>",
+    description: "Ensina regra de estilo permanente por contato pelo celular",
+  },
+  {
+    command: "/ocr ou /resumir",
+    description:
+      "Extrai texto (Vision 196ms / PDFKit / Speech pt-BR) de foto, PDF ou áudio encaminhado ao Self-Chat",
   },
   {
     command: "/backup",
-    description: "Cria snapshot SQLite criptografado AES-256-GCM",
+    description: "Cria snapshot SQLite criptografado AES-256-GCM (.obenc1)",
   },
 ] as const;
 
@@ -1681,7 +1695,9 @@ export function LocalControlCenterModal(props: LocalControlCenterModalProps) {
                       ⌨ Controle Remoto via Self-Chat (WhatsApp)
                     </span>
                     <span style={{ "font-size": "11px", color: "var(--openbot-text-muted)" }}>
-                      Envie comandos para o seu próprio número no WhatsApp (#17 • Anti-loop <code>🤖 *OpenBot Remote*:</code>)
+                      Envie comandos para o seu próprio número no WhatsApp (#17 • Anti-loop <code>🤖 *OpenBot Remote*:</code>) •{" "}
+                      <strong>Voice Notes (áudio falando &ldquo;comando status&rdquo; / &ldquo;pergunta pro FinPoint...&rdquo;)</strong> e{" "}
+                      <strong>Quoted messages (arrastar para responder)</strong> funcionam no Self-Chat!
                     </span>
                   </div>
 

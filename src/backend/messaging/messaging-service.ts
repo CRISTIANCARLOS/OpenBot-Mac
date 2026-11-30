@@ -103,7 +103,10 @@ import type { WhatsAppRuntime } from "./whatsapp/whatsapp-runtime";
 import {
   createDefaultEncryptedSqliteBackup,
   handleWhatsAppOwnerSelfCommand,
+  isWhatsAppOwnerSelfChatMessage,
   isWhatsAppOwnerSelfCommand,
+  normalizeSpokenSelfChatCommand,
+  type WhatsAppSelfChatAttachmentContext,
 } from "./whatsapp/whatsapp-self-commands";
 
 const logger = createOpenBotLogger("messaging");
@@ -344,6 +347,94 @@ async function describeWhatsAppMediaFile(filePath: string, mimeType: string): Pr
     return null;
   }
 }
+
+async function extractWhatsAppSelfChatAttachmentContext(
+  filePath: string,
+  mimeType: string,
+): Promise<WhatsAppSelfChatAttachmentContext | null> {
+  try {
+    if (!existsSync(filePath)) return null;
+    const isAudio = mimeType.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(filePath);
+    const isImage = mimeType.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(filePath);
+    const isPdf = mimeType.split(";")[0]?.trim() === "application/pdf" || /\.pdf$/i.test(filePath);
+    const kind: WhatsAppSelfChatAttachmentContext["kind"] = isPdf
+      ? "pdf"
+      : isAudio
+        ? "audio"
+        : isImage
+          ? "image"
+          : "other";
+
+    let rawText = "";
+    try {
+      const macLocalMediaModulePath = "./whatsapp/mac-local-media";
+      const mod = (await import(macLocalMediaModulePath)) as {
+        extractSelfChatMediaContext?: (
+          filePath: string,
+          mimeType: string,
+          options?: { apiKey?: string; fetchImpl?: typeof fetch },
+        ) => Promise<WhatsAppSelfChatAttachmentContext | null>;
+        runLocalVisionOcr?: (filePath: string) => Promise<{ ok: boolean; text: string }>;
+        runLocalPdfExtract?: (filePath: string) => Promise<{ ok: boolean; text: string }>;
+        runLocalAppleSpeech?: (filePath: string, locale?: string) => Promise<{ ok: boolean; text: string }>;
+      };
+      if (typeof mod.extractSelfChatMediaContext === "function") {
+        const extracted = await mod.extractSelfChatMediaContext(filePath, mimeType, {
+          apiKey: resolveGeminiApiKeyForMedia(),
+          fetchImpl: globalThis.fetch,
+        });
+        if (extracted && (extracted.rawText || extracted.summary)) {
+          return extracted;
+        }
+      }
+      if (kind === "image" && typeof mod.runLocalVisionOcr === "function") {
+        const ocr = await mod.runLocalVisionOcr(filePath);
+        if (ocr.ok && ocr.text.trim()) rawText = ocr.text.trim();
+      } else if (kind === "pdf" && typeof mod.runLocalPdfExtract === "function") {
+        const pdf = await mod.runLocalPdfExtract(filePath);
+        if (pdf.ok && pdf.text.trim()) rawText = pdf.text.trim();
+      } else if (kind === "audio" && typeof mod.runLocalAppleSpeech === "function") {
+        const speech = await mod.runLocalAppleSpeech(filePath, "pt-BR");
+        if (speech.ok && speech.text.trim()) rawText = speech.text.trim();
+      }
+    } catch {}
+
+    const summary = await describeWhatsAppMediaFile(filePath, mimeType);
+    if (!rawText && summary) {
+      rawText = summary
+        .replace(/^🖼️\s*\(foto(?:\/OCR)?:\s*/i, "")
+        .replace(/^🎤\s*\(áudio\):\s*"?/i, "")
+        .replace(/^📄\s*\(PDF[^:]*:\s*/i, "")
+        .replace(/["')]+$/g, "")
+        .trim();
+    }
+
+    if (!rawText && !summary) return null;
+    return {
+      kind,
+      rawText: rawText || summary || "",
+      summary,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveSpokenSelfChatCommand(transcript: string): Promise<string | null> {
+  const cleaned = String(transcript ?? "").trim();
+  if (!cleaned) return null;
+  try {
+    const macLocalMediaModulePath = "./whatsapp/mac-local-media";
+    const mod = (await import(macLocalMediaModulePath)) as {
+      normalizeSpokenSelfChatCommand?: (text: string) => string | null;
+    };
+    if (typeof mod.normalizeSpokenSelfChatCommand === "function") {
+      const res = mod.normalizeSpokenSelfChatCommand(cleaned);
+      if (res) return res;
+    }
+  } catch {}
+  return normalizeSpokenSelfChatCommand(cleaned);
+}
 const LIVE_STATES = new Set<MessagingConnectionState>(["connecting", "connected", "reconnecting", "rate_limited"]);
 const STARTING_STATES = new Set<MessagingConnectionState>(["connecting", "reconnecting", "rate_limited"]);
 const RECENT_MESSAGES = 2_000;
@@ -406,11 +497,24 @@ export class MessagingService {
       connectionId: string;
       platformChannelId: string;
       agentName: string;
+      clientMessageId: string;
+      prompt: string;
+      baselineText: string;
+      seenUserPrompt: boolean;
+      turnCompleted: boolean;
+      fallbackTimer?: ReturnType<typeof setTimeout>;
       baselineMessageIds: Set<string>;
       createdAt: number;
     }
   >();
   readonly #latestAgentAssistantText = new Map<string, string>();
+  #latestPendingWhatsAppUiBlock: {
+    agentId: string;
+    blockId: string;
+    contactName: string;
+    incomingText: string;
+    options: Array<{ id: string; label: string }>;
+  } | null = null;
   #whatsappFocusMode: {
     enabled: boolean;
     vipContacts: string[];
@@ -738,8 +842,12 @@ export class MessagingService {
     for (const batch of this.#whatsappCopilotBatches.values()) clearTimeout(batch.timer);
     this.#whatsappCopilotBatches.clear();
     this.#whatsappCopilotBusyUntil.clear();
+    for (const req of this.#pendingSelfChatAgentRequests.values()) {
+      if (req.fallbackTimer) clearTimeout(req.fallbackTimer);
+    }
     this.#pendingSelfChatAgentRequests.clear();
     this.#latestAgentAssistantText.clear();
+    this.#latestPendingWhatsAppUiBlock = null;
     for (const timer of this.#scheduledWhatsAppTimers.values()) clearTimeout(timer);
     this.#scheduledWhatsAppTimers.clear();
     yield* Effect.forEach(
@@ -2088,10 +2196,67 @@ export class MessagingService {
     }
     const agentId = existing?.agentId ?? this.#orchestrator(live.record) ?? poster;
     if (live.record.platform === "whatsapp") {
-      if (isWhatsAppOwnerSelfCommand(message, live.identity.botUserId, live.record.workspaceId)) {
-        yield* Effect.tryPromise(() => this.#executeWhatsAppOwnerSelfCommand(live, message)).pipe(
-          Effect.catch((cause) => Effect.sync(() => this.#warn(cause, "Failed to execute WhatsApp self-chat command."))),
-        );
+      const isSelfChat = isWhatsAppOwnerSelfChatMessage(
+        message,
+        live.identity.botUserId,
+        live.record.workspaceId,
+      );
+      const isDirectCommand = isWhatsAppOwnerSelfCommand(
+        message,
+        live.identity.botUserId,
+        live.record.workspaceId,
+      );
+      const quotedFiles = quote?.files ?? [];
+      if (isSelfChat && (isDirectCommand || message.files.length > 0)) {
+        let attachmentContext: WhatsAppSelfChatAttachmentContext | null = null;
+        const firstSelfFile = message.files[0] ?? (isDirectCommand ? quotedFiles[0] : undefined);
+        if (firstSelfFile) {
+          const selfMediaStaging = join(this.#downloadsRoot, `wa-self-media-${randomUUID()}`);
+          let candidatePath = (firstSelfFile as { path?: string }).path;
+          if (!candidatePath) {
+            const downloaded = yield* this.#download(adapter, [firstSelfFile], selfMediaStaging).pipe(
+              Effect.orElseSucceed(() => ({ paths: [] as string[], skipped: new Map() })),
+            );
+            candidatePath = downloaded.paths[0];
+          }
+          if (candidatePath) {
+            attachmentContext = yield* Effect.tryPromise(() =>
+              extractWhatsAppSelfChatAttachmentContext(candidatePath, firstSelfFile.mimeType || ""),
+            ).pipe(Effect.orElseSucceed(() => null));
+          }
+          yield* messagingIo(() => rm(selfMediaStaging, { recursive: true, force: true })).pipe(
+            Effect.catch(() => Effect.void),
+          );
+        }
+
+        let effectiveMessage = message;
+        let shouldExecute = isDirectCommand;
+        if (!shouldExecute && attachmentContext?.rawText) {
+          const rawTrimmed = String(message.text ?? "").trim();
+          const isEmptyOrFilename = !rawTrimmed || (firstSelfFile && rawTrimmed === firstSelfFile.name);
+          if (isEmptyOrFilename) {
+            const spokenCommand = yield* Effect.tryPromise(() =>
+              resolveSpokenSelfChatCommand(attachmentContext!.rawText),
+            ).pipe(Effect.orElseSucceed(() => null));
+            if (spokenCommand) {
+              effectiveMessage = { ...message, text: spokenCommand };
+              shouldExecute = true;
+            }
+          }
+        }
+
+        if (shouldExecute) {
+          yield* Effect.tryPromise(() =>
+            this.#executeWhatsAppOwnerSelfCommand(live, effectiveMessage, {
+              quotedText: replyTo?.text ?? message.replyTo?.text ?? null,
+              attachmentContext,
+            }),
+          ).pipe(
+            Effect.catch((cause) =>
+              Effect.sync(() => this.#warn(cause, "Failed to execute WhatsApp self-chat command.")),
+            ),
+          );
+        }
         return;
       }
       if (
@@ -2877,6 +3042,235 @@ export class MessagingService {
     );
   }
 
+  #deliverPendingSelfChatAgentAnswer(agentId: string, rawAnswer: string): boolean {
+    const pendingSelfAsk = this.#pendingSelfChatAgentRequests.get(agentId);
+    if (!pendingSelfAsk) return false;
+    const cleanAnswer = rawAnswer.trim();
+    if (
+      !cleanAnswer ||
+      cleanAnswer === "No messages yet" ||
+      (pendingSelfAsk.baselineText && cleanAnswer === pendingSelfAsk.baselineText)
+    ) {
+      return false;
+    }
+    if (pendingSelfAsk.fallbackTimer) {
+      clearTimeout(pendingSelfAsk.fallbackTimer);
+    }
+    this.#pendingSelfChatAgentRequests.delete(agentId);
+    this.#latestAgentAssistantText.delete(agentId);
+    const formattedReply = `🤖 *[${pendingSelfAsk.agentName}]*:\n${cleanAnswer}`;
+    const dedupKey = `${pendingSelfAsk.connectionId}:${pendingSelfAsk.platformChannelId}:${formattedReply.trim()}`;
+    this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
+    this.#dispatch(
+      this.#outboundPost(
+        pendingSelfAsk.connectionId,
+        { platformChannelId: pendingSelfAsk.platformChannelId, replyThreadId: null },
+        formattedReply,
+        [],
+        [],
+        true,
+      ).pipe(Effect.asVoid),
+    );
+    return true;
+  }
+
+  #findWhatsAppContactMemoryWorkspacePath(preferredConnectionId?: string): string | null {
+    const agents = this.#agents.listAgents();
+    if (preferredConnectionId) {
+      const record = this.#threads.store.connection(preferredConnectionId);
+      const orchId = record ? this.#orchestrator(record) : null;
+      const orchAgent = orchId ? agents.find((a) => a.id === orchId) : null;
+      if (orchAgent?.workspacePath) return orchAgent.workspacePath;
+    }
+    const platformOrchId = this.#platformOrchestrator("whatsapp");
+    const platformOrch = platformOrchId ? agents.find((a) => a.id === platformOrchId) : null;
+    if (platformOrch?.workspacePath) return platformOrch.workspacePath;
+
+    const existingWithFile = agents.find(
+      (a) => a.workspacePath && existsSync(join(a.workspacePath, ".whatsapp-contact-memory.json")),
+    );
+    if (existingWithFile?.workspacePath) return existingWithFile.workspacePath;
+
+    const copilotNamed = agents.find(
+      (a) =>
+        a.workspacePath &&
+        (a.name.toLowerCase().includes("whatsapp") ||
+          a.name.toLowerCase().includes("copiloto") ||
+          a.id.toLowerCase().includes("whatsapp")),
+    );
+    if (copilotNamed?.workspacePath) return copilotNamed.workspacePath;
+
+    return agents.find((a) => Boolean(a.workspacePath))?.workspacePath ?? null;
+  }
+
+  #addWhatsAppContactStyleRule(
+    contactQuery: string,
+    rule: string,
+    preferredConnectionId?: string,
+  ): { ok: boolean; contactName?: string; rules?: string[]; error?: string } {
+    const cleanContact = String(contactQuery ?? "").trim();
+    const cleanRule = String(rule ?? "").trim();
+    if (!cleanContact || !cleanRule) {
+      return { ok: false, error: "Contato e regra são obrigatórios." };
+    }
+    const workspacePath = this.#findWhatsAppContactMemoryWorkspacePath(preferredConnectionId);
+    if (!workspacePath) {
+      return { ok: false, error: "Workspace do Copiloto WhatsApp não encontrado." };
+    }
+    try {
+      mkdirSync(workspacePath, { recursive: true });
+      const memoryFile = join(workspacePath, ".whatsapp-contact-memory.json");
+      let store: {
+        contacts?: Record<
+          string,
+          {
+            contactName: string;
+            updatedAt: string;
+            customRules?: string[];
+            examples: Array<{
+              incoming: string;
+              reply: string;
+              at: string;
+              corrected?: boolean;
+              rejectedOptions?: string[];
+            }>;
+          }
+        >;
+      } = { contacts: {} };
+      try {
+        if (existsSync(memoryFile)) {
+          store = JSON.parse(readFileSync(memoryFile, "utf8"));
+        }
+      } catch {}
+      store.contacts ??= {};
+
+      const resolved = this.resolveWhatsAppContactTarget(cleanContact, preferredConnectionId);
+      const lowerQuery = cleanContact.toLowerCase();
+      let targetKey = resolved?.platformChannelId ?? "";
+      if (!targetKey || !store.contacts[targetKey]) {
+        const matchedEntry = Object.entries(store.contacts).find(([key, val]) => {
+          const cName = String(val?.contactName ?? "").trim().toLowerCase();
+          return (
+            key.toLowerCase() === lowerQuery ||
+            cName === lowerQuery ||
+            (cName && (cName.includes(lowerQuery) || lowerQuery.includes(cName)))
+          );
+        });
+        if (matchedEntry) {
+          targetKey = matchedEntry[0];
+        }
+      }
+      if (!targetKey) {
+        const digits = cleanContact.replace(/\D/g, "");
+        targetKey =
+          digits.length >= 8
+            ? `${digits}@s.whatsapp.net`
+            : `${cleanContact.toLowerCase().replace(/\s+/g, "_")}@s.whatsapp.net`;
+      }
+
+      const existing = store.contacts[targetKey] ?? {
+        contactName: cleanContact,
+        updatedAt: new Date().toISOString(),
+        customRules: [],
+        examples: [],
+      };
+      existing.contactName = existing.contactName || cleanContact;
+      existing.updatedAt = new Date().toISOString();
+      const rules = Array.isArray(existing.customRules)
+        ? existing.customRules.map((r) => String(r ?? "").trim()).filter(Boolean)
+        : [];
+      if (!rules.includes(cleanRule)) {
+        rules.push(cleanRule);
+      }
+      existing.customRules = rules;
+      store.contacts[targetKey] = existing;
+      writeFileSync(memoryFile, JSON.stringify(store, null, 2), "utf8");
+      return {
+        ok: true,
+        contactName: existing.contactName,
+        rules: [...rules],
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  #getWhatsAppContactStyleMemory(
+    contactQuery: string,
+    preferredConnectionId?: string,
+  ): {
+    ok: boolean;
+    contactName?: string;
+    rules?: string[];
+    examplesCount?: number;
+    recentExamples?: Array<{ incoming: string; reply: string }>;
+    error?: string;
+  } {
+    const cleanContact = String(contactQuery ?? "").trim();
+    if (!cleanContact) {
+      return { ok: false, error: "Informe o nome ou número do contato." };
+    }
+    const workspacePath = this.#findWhatsAppContactMemoryWorkspacePath(preferredConnectionId);
+    if (!workspacePath) {
+      return { ok: false, error: "Workspace do Copiloto WhatsApp não encontrado." };
+    }
+    try {
+      const memoryFile = join(workspacePath, ".whatsapp-contact-memory.json");
+      if (!existsSync(memoryFile)) {
+        return { ok: false, error: `Nenhuma memória encontrada para "${cleanContact}".` };
+      }
+      const parsed = JSON.parse(readFileSync(memoryFile, "utf8")) as {
+        contacts?: Record<
+          string,
+          {
+            contactName?: string;
+            customRules?: string[];
+            examples?: Array<{ incoming: string; reply: string }>;
+          }
+        >;
+      };
+      const contacts = parsed.contacts ?? {};
+      const resolved = this.resolveWhatsAppContactTarget(cleanContact, preferredConnectionId);
+      const lowerQuery = cleanContact.toLowerCase();
+      const matched =
+        (resolved?.platformChannelId ? contacts[resolved.platformChannelId] : undefined) ??
+        Object.entries(contacts).find(([key, val]) => {
+          const cName = String(val?.contactName ?? "").trim().toLowerCase();
+          return (
+            key.toLowerCase() === lowerQuery ||
+            cName === lowerQuery ||
+            (cName && (cName.includes(lowerQuery) || lowerQuery.includes(cName)))
+          );
+        })?.[1];
+
+      if (!matched) {
+        return { ok: false, error: `Nenhuma memória encontrada para "${cleanContact}".` };
+      }
+      const rules = Array.isArray(matched.customRules)
+        ? matched.customRules.map((r) => String(r ?? "").trim()).filter(Boolean)
+        : [];
+      const examples = Array.isArray(matched.examples) ? matched.examples : [];
+      return {
+        ok: true,
+        contactName: matched.contactName || cleanContact,
+        rules,
+        examplesCount: examples.length,
+        recentExamples: examples.slice(-5).map((ex) => ({
+          incoming: String(ex.incoming ?? ""),
+          reply: String(ex.reply ?? ""),
+        })),
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
   #agentEvent(event: AgentEvent): void {
     if (event.type === "approval")
       this.#dispatch(
@@ -2889,7 +3283,56 @@ export class MessagingService {
       this.#dispatch(this.#approvalResolved(event.requestId));
     else if (event.type === "conversation") {
       const messages = event.snapshot.messages ?? [];
-      for (let i = messages.length - 1; i >= 0; i -= 1) {
+      const pendingReq = this.#pendingSelfChatAgentRequests.get(event.snapshot.agentId);
+      let minAssistantIndex = 0;
+      if (pendingReq) {
+        let clientPromptIndex = -1;
+        let lastUserIndex = -1;
+        for (let i = 0; i < messages.length; i += 1) {
+          const m = messages[i] as
+            | { id?: string; author?: string; role?: string; text?: string; content?: string }
+            | undefined;
+          if (!m) continue;
+          const isUser = m.author === "user" || m.role === "user";
+          const mText =
+            typeof m.text === "string"
+              ? m.text.trim()
+              : typeof m.content === "string"
+                ? m.content.trim()
+                : "";
+          if (m.id && m.id === pendingReq.clientMessageId) {
+            clientPromptIndex = i;
+          } else if (isUser && pendingReq.prompt && mText === pendingReq.prompt) {
+            clientPromptIndex = i;
+          }
+          if (isUser) {
+            lastUserIndex = i;
+          }
+        }
+        if (clientPromptIndex >= 0) {
+          pendingReq.seenUserPrompt = true;
+          minAssistantIndex = clientPromptIndex + 1;
+        } else if (lastUserIndex >= 0) {
+          const lastUserMsg = messages[lastUserIndex] as { text?: string; content?: string } | undefined;
+          const lastUserText =
+            typeof lastUserMsg?.text === "string"
+              ? lastUserMsg.text.trim()
+              : typeof lastUserMsg?.content === "string"
+                ? lastUserMsg.content.trim()
+                : "";
+          if (lastUserText && pendingReq.prompt && lastUserText !== pendingReq.prompt && !pendingReq.seenUserPrompt) {
+            for (let j = 0; j < messages.length; j += 1) {
+              const prev = messages[j] as { id?: string } | undefined;
+              if (prev?.id) pendingReq.baselineMessageIds.add(prev.id);
+            }
+            minAssistantIndex = messages.length;
+          } else {
+            minAssistantIndex = lastUserIndex + 1;
+          }
+        }
+      }
+
+      for (let i = messages.length - 1; i >= minAssistantIndex; i -= 1) {
         const msg = messages[i] as
           | {
               id?: string;
@@ -2912,9 +3355,15 @@ export class MessagingService {
               ? msg.content.trim()
               : "";
         if (isAssistant && msgText) {
-          const pendingReq = this.#pendingSelfChatAgentRequests.get(event.snapshot.agentId);
-          if (!pendingReq || !msg.id || !pendingReq.baselineMessageIds.has(msg.id)) {
+          if (
+            !pendingReq ||
+            ((!msg.id || !pendingReq.baselineMessageIds.has(msg.id)) &&
+              (!pendingReq.baselineText || msgText !== pendingReq.baselineText))
+          ) {
             this.#latestAgentAssistantText.set(event.snapshot.agentId, msgText);
+            if (pendingReq?.turnCompleted) {
+              this.#deliverPendingSelfChatAgentAnswer(event.snapshot.agentId, msgText);
+            }
             break;
           }
         }
@@ -2926,27 +3375,35 @@ export class MessagingService {
       this.#whatsappCopilotBusyUntil.delete(event.agentId);
       const pendingSelfAsk = this.#pendingSelfChatAgentRequests.get(event.agentId);
       if (pendingSelfAsk) {
-        this.#pendingSelfChatAgentRequests.delete(event.agentId);
-        const rawAnswer =
-          this.#latestAgentAssistantText.get(event.agentId)?.trim() ||
-          String((event as { text?: string; answer?: string }).text ?? (event as { answer?: string }).answer ?? "").trim() ||
-          this.#agents.listAgents().find((a) => a.id === event.agentId)?.preview?.trim() ||
-          "";
-        this.#latestAgentAssistantText.delete(event.agentId);
-        if (rawAnswer && rawAnswer !== "No messages yet") {
-          const formattedReply = `🤖 *[${pendingSelfAsk.agentName}]*:\n${rawAnswer}`;
-          const dedupKey = `${pendingSelfAsk.connectionId}:${pendingSelfAsk.platformChannelId}:${formattedReply.trim()}`;
-          this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
-          this.#dispatch(
-            this.#outboundPost(
-              pendingSelfAsk.connectionId,
-              { platformChannelId: pendingSelfAsk.platformChannelId, replyThreadId: null },
-              formattedReply,
-              [],
-              [],
-              true,
-            ).pipe(Effect.asVoid),
-          );
+        const latestFromConv = this.#latestAgentAssistantText.get(event.agentId)?.trim() || "";
+        const eventText = String(
+          (event as { text?: string; answer?: string }).text ?? (event as { answer?: string }).answer ?? "",
+        ).trim();
+        const immediateAnswer = latestFromConv || eventText;
+        if (immediateAnswer && this.#deliverPendingSelfChatAgentAnswer(event.agentId, immediateAnswer)) {
+          // Delivered immediately
+        } else {
+          pendingSelfAsk.turnCompleted = true;
+          if (pendingSelfAsk.fallbackTimer) clearTimeout(pendingSelfAsk.fallbackTimer);
+          const fallbackDelayMs = this.#downloadsRoot.includes("test") ? 120 : 600;
+          pendingSelfAsk.fallbackTimer = setTimeout(() => {
+            const stillPending = this.#pendingSelfChatAgentRequests.get(event.agentId);
+            if (!stillPending) return;
+            const fallbackAnswer =
+              this.#latestAgentAssistantText.get(event.agentId)?.trim() ||
+              String(
+                (event as { text?: string; answer?: string }).text ??
+                  (event as { answer?: string }).answer ??
+                  "",
+              ).trim() ||
+              this.#agents.listAgents().find((a) => a.id === event.agentId)?.preview?.trim() ||
+              "";
+            if (!this.#deliverPendingSelfChatAgentAnswer(event.agentId, fallbackAnswer)) {
+              this.#pendingSelfChatAgentRequests.delete(event.agentId);
+              this.#latestAgentAssistantText.delete(event.agentId);
+            }
+          }, fallbackDelayMs);
+          pendingSelfAsk.fallbackTimer.unref?.();
         }
       }
       if (this.#lastWhatsAppTargetByAgent.has(event.agentId)) {
@@ -2959,7 +3416,20 @@ export class MessagingService {
     }
   }
 
-  async #executeWhatsAppOwnerSelfCommand(live: LiveConnection, message: InboundMessage): Promise<void> {
+  async #executeWhatsAppOwnerSelfCommand(
+    live: LiveConnection,
+    message: InboundMessage,
+    extraContext?: {
+      quotedText?: string | null;
+      attachmentContext?: WhatsAppSelfChatAttachmentContext | null;
+    },
+  ): Promise<void> {
+    await Effect.runPromise(
+      this.#react(live, message.target, message.platformMessageId, "received", true).pipe(
+        Effect.catch(() => Effect.void),
+      ),
+    );
+
     const normalize = (value: string) =>
       String(value ?? "")
         .normalize("NFKD")
@@ -2968,6 +3438,95 @@ export class MessagingService {
         .trim();
 
     const output = await handleWhatsAppOwnerSelfCommand(message.text, {
+      quotedText: extraContext?.quotedText ?? message.replyTo?.text ?? null,
+      attachmentContext: extraContext?.attachmentContext ?? null,
+      listAgents: () =>
+        this.#agents.listAgents().map((a) => ({
+          id: a.id,
+          name: a.name,
+          title: a.title,
+          model: a.model,
+          preview: a.preview,
+        })),
+      getPendingCopilotSuggestion: () => {
+        const pending = this.#latestPendingWhatsAppUiBlock;
+        if (!pending || this.#sentWhatsAppUiBlockIds.has(pending.blockId)) {
+          return null;
+        }
+        return {
+          blockId: pending.blockId,
+          contactName: pending.contactName,
+          incomingText: pending.incomingText,
+          options: pending.options.map((o) => ({ ...o })),
+        };
+      },
+      answerPendingCopilotSuggestion: async (choice) => {
+        const pending = this.#latestPendingWhatsAppUiBlock;
+        if (!pending || this.#sentWhatsAppUiBlockIds.has(pending.blockId)) {
+          this.#latestPendingWhatsAppUiBlock = null;
+          return { ok: false, error: "Nenhuma sugestão do Copiloto pendente no momento." };
+        }
+        const target = this.#whatsappUiBlockTargets.get(pending.blockId);
+        if (!target) {
+          this.#latestPendingWhatsAppUiBlock = null;
+          return { ok: false, error: "Alvo da sugestão não encontrado." };
+        }
+        const normalizedChoice = String(choice ?? "").trim().toLowerCase();
+        if (normalizedChoice === "skip" || normalizedChoice === "ignorar") {
+          this.#sentWhatsAppUiBlockIds.add(pending.blockId);
+          this.#latestPendingWhatsAppUiBlock = null;
+          return { ok: true, skipped: true, contactName: pending.contactName };
+        }
+        const idx = Number(normalizedChoice) - 1;
+        const selectedOption =
+          Number.isInteger(idx) && idx >= 0 && idx < pending.options.length
+            ? pending.options[idx]
+            : pending.options.find((o) => o.id.toLowerCase() === normalizedChoice);
+        if (!selectedOption || !selectedOption.label.trim()) {
+          return {
+            ok: false,
+            error: `Opção "${choice}" inválida. Escolha entre 1 e ${pending.options.length} ou /skip.`,
+          };
+        }
+        const textToSend = selectedOption.label.trim();
+        this.#sentWhatsAppUiBlockIds.add(pending.blockId);
+        this.#latestPendingWhatsAppUiBlock = null;
+        const dedupKey = `${target.connectionId}:${target.platformChannelId}:${textToSend}`;
+        this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
+        this.#recordWhatsAppContactReplyMemory(
+          pending.agentId,
+          target.platformChannelId,
+          target.authorName,
+          target.lastIncomingText,
+          textToSend,
+        );
+        const postRes = await Effect.runPromise(
+          this.#outboundPost(
+            target.connectionId,
+            { platformChannelId: target.platformChannelId, replyThreadId: null },
+            textToSend,
+            [],
+            [],
+            true,
+          ),
+        );
+        if ("posted" in postRes && postRes.posted) {
+          return {
+            ok: true,
+            sentText: textToSend,
+            contactName: pending.contactName,
+          };
+        }
+        return {
+          ok: false,
+          contactName: pending.contactName,
+          error: "error" in postRes ? postRes.error : "Falha ao enviar resposta.",
+        };
+      },
+      addContactRule: (contactQuery, rule) =>
+        this.#addWhatsAppContactStyleRule(contactQuery, rule, live.record.connectionId),
+      getContactMemory: (contactQuery) =>
+        this.#getWhatsAppContactStyleMemory(contactQuery, live.record.connectionId),
       getFocusMode: () => this.getWhatsAppFocusMode(),
       setFocusMode: (input) => this.setWhatsAppFocusMode(input),
       scheduleMessage: (input) =>
@@ -3011,19 +3570,32 @@ export class MessagingService {
             error: `Agente "${agentQuery}" não encontrado. Disponíveis: ${agents.map((a) => a.name).join(", ") || "nenhum"}`,
           };
         }
+        const existingPending = this.#pendingSelfChatAgentRequests.get(matched.id);
+        if (existingPending?.fallbackTimer) {
+          clearTimeout(existingPending.fallbackTimer);
+        }
+        const clientMsgId = `wa-self-ask:${randomUUID()}`;
+        const cleanPrompt = prompt.trim();
+        const baselineText =
+          matched.preview && matched.preview !== "No messages yet" ? matched.preview.trim() : "";
         this.#latestAgentAssistantText.delete(matched.id);
         this.#pendingSelfChatAgentRequests.set(matched.id, {
           connectionId: live.record.connectionId,
           platformChannelId: message.platformChannelId,
           agentName: matched.name,
+          clientMessageId: clientMsgId,
+          prompt: cleanPrompt,
+          baselineText,
+          seenUserPrompt: false,
+          turnCompleted: false,
           baselineMessageIds: new Set(),
           createdAt: Date.now(),
         });
         await Effect.runPromise(
           this.#agents.sendLocalMessage({
             agentId: matched.id,
-            text: prompt,
-            clientMessageId: `wa-self-ask:${randomUUID()}`,
+            text: cleanPrompt,
+            clientMessageId: clientMsgId,
           }),
         );
         return {
@@ -3035,18 +3607,28 @@ export class MessagingService {
     });
 
     const replyText = output.replyText.trim();
-    if (!replyText) return;
-    const dedupKey = `${live.record.connectionId}:${message.platformChannelId}:${replyText}`;
-    this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
+    if (replyText) {
+      const dedupKey = `${live.record.connectionId}:${message.platformChannelId}:${replyText}`;
+      this.#recentlyAutoPostedWhatsApp.set(dedupKey, Date.now());
+      await Effect.runPromise(
+        this.#outboundPost(
+          live.record.connectionId,
+          { platformChannelId: message.platformChannelId, replyThreadId: null },
+          replyText,
+          [],
+          [],
+          true,
+        ),
+      );
+    }
     await Effect.runPromise(
-      this.#outboundPost(
-        live.record.connectionId,
-        { platformChannelId: message.platformChannelId, replyThreadId: null },
-        replyText,
-        [],
-        [],
+      this.#react(
+        live,
+        message.target,
+        message.platformMessageId,
+        output.ok ? "done" : "failed",
         true,
-      ),
+      ).pipe(Effect.catch(() => Effect.void)),
     );
   }
 
@@ -3055,12 +3637,39 @@ export class MessagingService {
     for (const message of messages) {
       const uiBlock = message?.uiBlock;
       if (!uiBlock?.blockId) continue;
-      if (uiBlock.state?.status === "pending" && latestTarget && !this.#whatsappUiBlockTargets.has(uiBlock.blockId)) {
-        this.#whatsappUiBlockTargets.set(uiBlock.blockId, { ...latestTarget });
-        this.#lastWhatsAppTargetByAgent.delete(agentId);
+      if (uiBlock.state?.status === "pending" && !this.#sentWhatsAppUiBlockIds.has(uiBlock.blockId)) {
+        const pendingTarget = this.#whatsappUiBlockTargets.get(uiBlock.blockId) ?? latestTarget;
+        if (pendingTarget) {
+          if (!this.#whatsappUiBlockTargets.has(uiBlock.blockId)) {
+            this.#whatsappUiBlockTargets.set(uiBlock.blockId, { ...pendingTarget });
+            this.#lastWhatsAppTargetByAgent.delete(agentId);
+          }
+          const rawOptions = Array.isArray(uiBlock.spec?.options) ? uiBlock.spec.options : [];
+          const options = rawOptions
+            .map((opt: any) => ({
+              id: String(opt?.id ?? "").trim(),
+              label: String(opt?.label ?? "").trim(),
+            }))
+            .filter(
+              (opt: { id: string; label: string }) =>
+                Boolean(opt.id) &&
+                Boolean(opt.label) &&
+                !["skip", "cancel", "later", "react_heart", "react_thumbsup"].includes(opt.id),
+            );
+          this.#latestPendingWhatsAppUiBlock = {
+            agentId,
+            blockId: String(uiBlock.blockId),
+            contactName: pendingTarget.authorName,
+            incomingText: pendingTarget.lastIncomingText,
+            options,
+          };
+        }
         continue;
       }
       if (uiBlock.state?.status !== "answered") continue;
+      if (this.#latestPendingWhatsAppUiBlock?.blockId === uiBlock.blockId) {
+        this.#latestPendingWhatsAppUiBlock = null;
+      }
       if (this.#sentWhatsAppUiBlockIds.has(uiBlock.blockId)) continue;
       const target = this.#whatsappUiBlockTargets.get(uiBlock.blockId) ?? latestTarget;
       if (!target) continue;

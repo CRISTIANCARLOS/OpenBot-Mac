@@ -619,4 +619,746 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
     rmSync("/tmp/openbot-test-self-cmd-downloads", { recursive: true, force: true });
     await Effect.runPromise(service.stop());
   });
+
+  it("supports Brazilian 9th-digit number forms (5571988887777 vs 557188887777@s.whatsapp.net), @lid channels, and !<cmd> / '/ <cmd>' prefixes", async () => {
+    const baseSelfMsg: InboundMessage = {
+      dedupKey: "557188887777@s.whatsapp.net:SELF-BR-1",
+      platformChannelId: "557188887777@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "557188887777@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "SELF-BR-1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "557188887777",
+      text: "/status",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: true,
+    };
+
+    // 13-digit workspace/botUserId vs 12-digit @s.whatsapp.net channel
+    expect(isWhatsAppOwnerSelfCommand(baseSelfMsg, "5571988887777", "5571988887777")).toBe(true);
+    // 12-digit workspace/botUserId vs 13-digit @s.whatsapp.net channel
+    expect(
+      isWhatsAppOwnerSelfCommand(
+        {
+          ...baseSelfMsg,
+          platformChannelId: "5571988887777@s.whatsapp.net",
+          authorId: "5571988887777",
+        },
+        "557188887777",
+        "557188887777",
+      ),
+    ).toBe(true);
+
+    // @lid channel where authorId is owner's 12-digit number and workspace is 13-digit
+    expect(
+      isWhatsAppOwnerSelfCommand(
+        {
+          ...baseSelfMsg,
+          platformChannelId: "998877665544@lid",
+          authorId: "557188887777",
+        },
+        "5571988887777",
+        "5571988887777",
+      ),
+    ).toBe(true);
+
+    // !<cmd> and '/ <cmd>' mobile keyboard space prefixes
+    expect(
+      isWhatsAppOwnerSelfCommand(
+        { ...baseSelfMsg, text: "!status" },
+        "5571988887777",
+        "5571988887777",
+      ),
+    ).toBe(true);
+    expect(
+      isWhatsAppOwnerSelfCommand(
+        { ...baseSelfMsg, text: "/ status" },
+        "5571988887777",
+        "5571988887777",
+      ),
+    ).toBe(true);
+    expect(
+      isWhatsAppOwnerSelfCommand(
+        { ...baseSelfMsg, text: "! ask FinPoint saldo" },
+        "5571988887777",
+        "5571988887777",
+      ),
+    ).toBe(true);
+
+    const bangRes = await handleWhatsAppOwnerSelfCommand("!ajuda");
+    expect(bangRes.ok).toBe(true);
+    expect(bangRes.command).toBe("ajuda");
+
+    const spacedSlashRes = await handleWhatsAppOwnerSelfCommand("/ agentes");
+    expect(spacedSlashRes.ok).toBe(true);
+    expect(spacedSlashRes.command).toBe("agentes");
+    expect(spacedSlashRes.replyText).toContain("FinPoint");
+    expect(spacedSlashRes.replyText).toContain("Hacker ARTEX");
+  });
+
+  it("handles /ask with quotedText and attachmentContext, /enviar with quotedText, /agentes, /ocr, /resumir, /pendente, /1, /regra, and /memoria", async () => {
+    const askAgentSpy = vi.fn(async (agentQuery: string, _prompt: string) => ({
+      ok: true,
+      agentId: "agent-1",
+      agentName: agentQuery,
+    }));
+    const sendProactiveSpy = vi.fn(async () => ({
+      ok: true,
+      platformChannelId: "5511999999999@s.whatsapp.net",
+      messageId: "msg-sent-1",
+    }));
+    const answerCopilotSpy = vi.fn(async (choice: string) => ({
+      ok: true,
+      sentText: choice === "1" ? "Perfeito, fechado!" : "Depois te falo",
+      contactName: "João",
+      skipped: choice === "skip",
+    }));
+    const rulesStore: string[] = [];
+
+    const baseDeps = {
+      askAgent: askAgentSpy,
+      sendProactiveMessage: sendProactiveSpy,
+      listAgents: () => [
+        { id: "finpoint", name: "FinPoint", title: "Gestão Financeira", model: "gemini-3.8-flash", preview: "Ativo" },
+        { id: "azflow", name: "AzFlow", title: "Automações", model: "gemini-3.8-flash", preview: "" },
+      ],
+      getPendingCopilotSuggestion: () => ({
+        blockId: "block-pending-1",
+        contactName: "João",
+        incomingText: "Fechamos a proposta hoje?",
+        options: [
+          { id: "opt1", label: "Perfeito, fechado!" },
+          { id: "opt2", label: "Me dá 10 min" },
+          { id: "opt3", label: "Vamos revisar amanhã" },
+        ],
+      }),
+      answerPendingCopilotSuggestion: answerCopilotSpy,
+      addContactRule: (contactQuery: string, rule: string) => {
+        rulesStore.push(rule);
+        return { ok: true, contactName: contactQuery, rules: [...rulesStore] };
+      },
+      getContactMemory: (contactQuery: string) => ({
+        ok: true,
+        contactName: contactQuery,
+        rules: [...rulesStore],
+        examplesCount: 4,
+        recentExamples: [{ incoming: "E aí mano", reply: "Fala parceiro!" }],
+      }),
+    };
+
+    // 1. /ask with quotedText and explicit prompt
+    await handleWhatsAppOwnerSelfCommand("/ask FinPoint analisa essa cobrança", {
+      ...baseDeps,
+      quotedText: "Boleto AWS R$ 1.420,00 vencimento 05/12",
+    });
+    expect(askAgentSpy).toHaveBeenLastCalledWith(
+      "FinPoint",
+      'analisa essa cobrança\n\n[Mensagem citada]:\n"Boleto AWS R$ 1.420,00 vencimento 05/12"',
+    );
+
+    // 2. /ask with attachmentContext (PDF/OCR) and omitted prompt -> uses default objective analysis prompt
+    await handleWhatsAppOwnerSelfCommand("/ask FinPoint", {
+      ...baseDeps,
+      attachmentContext: {
+        kind: "pdf",
+        rawText: "Nota Fiscal #9012 - Valor Total R$ 8.500,00",
+        summary: "📄 (PDF: Nota Fiscal #9012)",
+      },
+    });
+    expect(askAgentSpy).toHaveBeenLastCalledWith(
+      "FinPoint",
+      "Analise o conteúdo abaixo e responda de forma objetiva:\n\n[Documento PDF]:\nNota Fiscal #9012 - Valor Total R$ 8.500,00",
+    );
+
+    // 3. /enviar <contato> without text when quotedText is present
+    const enviarQuotedRes = await handleWhatsAppOwnerSelfCommand("/enviar João", {
+      ...baseDeps,
+      quotedText: "Segue o comprovante atualizado.",
+    });
+    expect(enviarQuotedRes.ok).toBe(true);
+    expect(sendProactiveSpy).toHaveBeenLastCalledWith({
+      contact: "João",
+      text: "Segue o comprovante atualizado.",
+    });
+
+    // 4. /agentes
+    const agentesRes = await handleWhatsAppOwnerSelfCommand("/agentes", baseDeps);
+    expect(agentesRes.ok).toBe(true);
+    expect(agentesRes.replyText).toContain("FinPoint");
+    expect(agentesRes.replyText).toContain("AzFlow");
+
+    // 5. /ocr & /resumir
+    const ocrRes = await handleWhatsAppOwnerSelfCommand("/ocr", {
+      ...baseDeps,
+      attachmentContext: {
+        kind: "image",
+        rawText: "CNPJ 12.345.678/0001-90 - Total R$ 250,00",
+        summary: "🖼️ (foto/OCR: CNPJ 12.345.678/0001-90)",
+      },
+    });
+    expect(ocrRes.ok).toBe(true);
+    expect(ocrRes.replyText).toContain("CNPJ 12.345.678/0001-90 - Total R$ 250,00");
+
+    const resumirRes = await handleWhatsAppOwnerSelfCommand("/resumir", {
+      ...baseDeps,
+      attachmentContext: {
+        kind: "pdf",
+        rawText: "Cláusula 1: Objeto do contrato...",
+        summary: "📄 (PDF: Contrato de prestação de serviços)",
+      },
+    });
+    expect(resumirRes.ok).toBe(true);
+    expect(resumirRes.replyText).toContain("Contrato de prestação de serviços");
+
+    // 6. /pendente & /1 & /skip
+    const pendenteRes = await handleWhatsAppOwnerSelfCommand("/pendente", baseDeps);
+    expect(pendenteRes.ok).toBe(true);
+    expect(pendenteRes.replyText).toContain("João");
+    expect(pendenteRes.replyText).toContain("Fechamos a proposta hoje?");
+    expect(pendenteRes.replyText).toContain("Perfeito, fechado!");
+
+    const approve1Res = await handleWhatsAppOwnerSelfCommand("/1", baseDeps);
+    expect(approve1Res.ok).toBe(true);
+    expect(answerCopilotSpy).toHaveBeenCalledWith("1");
+    expect(approve1Res.replyText).toContain("Perfeito, fechado!");
+
+    const skipRes = await handleWhatsAppOwnerSelfCommand("/skip", baseDeps);
+    expect(skipRes.ok).toBe(true);
+    expect(answerCopilotSpy).toHaveBeenCalledWith("skip");
+    expect(skipRes.replyText).toContain("ignorada");
+
+    // 7. /regra & /memoria
+    const regraRes = await handleWhatsAppOwnerSelfCommand(
+      "/regra João Sempre responda de forma direta e chame de parceiro",
+      baseDeps,
+    );
+    expect(regraRes.ok).toBe(true);
+    expect(regraRes.replyText).toContain("Regra de estilo salva para João");
+
+    const memoriaRes = await handleWhatsAppOwnerSelfCommand("/memoria João", baseDeps);
+    expect(memoriaRes.ok).toBe(true);
+    expect(memoriaRes.replyText).toContain("Sempre responda de forma direta e chame de parceiro");
+    expect(memoriaRes.replyText).toContain("Exemplos aprendidos*: 4");
+    expect(memoriaRes.replyText).toContain("Fala parceiro!");
+  });
+
+  it("ignores old assistant messages before the user prompt in /ask and delivers reply even if turn-completed fires before final conversation snapshot", async () => {
+    let capturedSink: TransportSink | null = null;
+    let agentEventListener: ((event: any) => void) | null = null;
+    const postAnswerSpy = vi.fn(() => Effect.succeed("msg-self-reply-race"));
+    const reactSpy = vi.fn(() => Effect.void);
+    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const workspaceDir = "/tmp/openbot-test-self-cmd-race";
+    rmSync(workspaceDir, { recursive: true, force: true });
+    mkdirSync(workspaceDir, { recursive: true });
+
+    const connectionRecord: MessagingConnectionRecord = {
+      connectionId: "conn-wa-self-race",
+      platform: "whatsapp",
+      workspaceId: "5571988887777",
+      workspaceName: "Local Owner",
+      botUserId: "5571988887777",
+      appId: "whatsapp",
+      enabled: true,
+      lastErrorCode: null,
+      orchestratorAgentId: "agent-whatsapp-copilot",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const adapter: MessagingAdapter = {
+      platform: "whatsapp",
+      identify: () =>
+        Effect.succeed<ConnectionIdentity>({
+          workspaceId: "5571988887777",
+          workspaceName: "Local Owner",
+          botUserId: "5571988887777",
+          appId: "whatsapp",
+          missingScopes: [],
+        }),
+      post: vi.fn(() => Effect.succeed("msg-1")),
+      edit: vi.fn(() => Effect.succeed("msg-1")),
+      postPrivate: vi.fn(() => Effect.void),
+      react: reactSpy,
+      postAnswer: postAnswerSpy,
+      upload: vi.fn(() => Effect.succeed({ skipped: [], firstId: null })),
+      history: vi.fn(() => Effect.succeed([])),
+      recent: vi.fn(() => Effect.succeed({ messages: [] })),
+      download: vi.fn(() => Effect.void),
+      authorName: vi.fn(() => Effect.succeed("Local Owner")),
+      placeName: vi.fn((p: string) => Effect.succeed(p)),
+      places: vi.fn(() => Effect.succeed({ places: [] })),
+      mention: (u: string) => `@${u}`,
+    };
+
+    const service = new MessagingService({
+      threads: {
+        store: {
+          connections: () => [connectionRecord],
+          connection: (id: string) => (id === connectionRecord.connectionId ? connectionRecord : null),
+          connectionForWorkspace: () => connectionRecord,
+          updateConnection: () => {},
+          allowedRoles: () => [],
+          linkByKey: () => null,
+          pings: () => [],
+        } as unknown as MessagingStore,
+        history: { prune: () => [], forget: () => {} } as unknown as MessagingThreads["history"],
+        onActivity: () => () => {},
+        setContextSource: () => {},
+        setOwnerPostSource: () => {},
+        setHistorySource: () => {},
+        setOutbound: () => {},
+        receive: vi.fn() as unknown as MessagingThreads["receive"],
+      } as unknown as MessagingThreads,
+      agents: {
+        listAgents: () => [
+          {
+            id: "agent-finpoint-race",
+            name: "FinPoint",
+            title: "Gestão Financeira",
+            description: "FinPoint",
+            notifications: true,
+            provider: "antigravity",
+            model: "gemini-3.8-flash",
+            reasoningEffort: "low",
+            threadId: "thread-finpoint-race",
+            workspacePath: workspaceDir,
+            preview: "Resposta antiga do turno anterior",
+            updatedAt: new Date().toISOString(),
+            avatarSeed: "finpoint",
+            avatarHue: 120,
+            avatarUrl: null,
+          },
+        ],
+        respondToApproval: () => Effect.void,
+        approvalExecutionThreadId: () => undefined,
+        onEvent: (listener) => {
+          agentEventListener = listener;
+          return () => {
+            agentEventListener = null;
+          };
+        },
+        createAgentProfile: vi.fn(),
+        createMemory: vi.fn(),
+        ensureDeletable: () => Effect.void,
+        deleteAgent: () => Effect.void,
+        sidebarChatIds: () => new Set(),
+        sendLocalMessage,
+      },
+      credentials: {
+        keys: () => [connectionRecord.connectionId],
+        status: () => "saved",
+        get: () => ({ whatsappStoreKey: "dGVzdA==", storeId: "link-1", ownNumber: "1" }),
+        set: () => Effect.void,
+        clear: () => Effect.void,
+        retain: () => Effect.void,
+      },
+      drivers: [
+        {
+          platform: "whatsapp",
+          requiredCredential: "whatsappStoreKey",
+          createAdapter: () => adapter,
+          createTransport: () => ({
+            start(sink) {
+              capturedSink = sink;
+              sink.state("connected");
+            },
+            reconnect() {},
+            stop: () => Effect.void,
+          }),
+        },
+      ],
+      downloadsRoot: "/tmp/openbot-test-self-cmd-race-downloads",
+    });
+
+    await Effect.runPromise(service.start());
+
+    // Send command from 12-digit Brazilian JID (557188887777@s.whatsapp.net) while workspace is 13-digit (5571988887777)
+    capturedSink!.message({
+      dedupKey: "557188887777@s.whatsapp.net:MSG-ASK-RACE-1",
+      platformChannelId: "557188887777@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "557188887777@s.whatsapp.net", replyThreadId: "dm:MSG-ASK-RACE-1" },
+      platformMessageId: "MSG-ASK-RACE-1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "557188887777",
+      text: "/ask FinPoint qual a despesa de hoje?",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    // Verify instant reaction feedback: "received" then "done"
+    expect(reactSpy).toHaveBeenCalledWith(
+      { platformChannelId: "557188887777@s.whatsapp.net", replyThreadId: "dm:MSG-ASK-RACE-1" },
+      "MSG-ASK-RACE-1",
+      "received",
+      true,
+    );
+    expect(reactSpy).toHaveBeenCalledWith(
+      { platformChannelId: "557188887777@s.whatsapp.net", replyThreadId: "dm:MSG-ASK-RACE-1" },
+      "MSG-ASK-RACE-1",
+      "done",
+      true,
+    );
+
+    const sentClientMsgId = (sendLocalMessage.mock.calls[0]?.[0] as any)?.clientMessageId;
+    expect(sentClientMsgId).toMatch(/^wa-self-ask:/);
+
+    // 1. Intermediate snapshot containing old assistant message + new user prompt (no new assistant reply yet)
+    agentEventListener?.({
+      type: "conversation",
+      snapshot: {
+        agentId: "agent-finpoint-race",
+        threadId: "thread-finpoint-race",
+        revision: 1,
+        activeTurnId: "turn-race-1",
+        messages: [
+          {
+            id: "msg-old-user",
+            author: "user",
+            text: "pergunta antiga",
+          },
+          {
+            id: "msg-old-assistant",
+            author: "assistant",
+            text: "Resposta antiga do turno anterior",
+          },
+          {
+            id: sentClientMsgId,
+            author: "user",
+            text: "qual a despesa de hoje?",
+          },
+        ],
+      },
+    });
+
+    // 2. turn-completed fires BEFORE the final conversation snapshot with the new assistant message!
+    agentEventListener?.({
+      type: "turn-completed",
+      agentId: "agent-finpoint-race",
+      threadId: "thread-finpoint-race",
+      turnId: "turn-race-1",
+      status: "completed",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+
+    // Must NOT have posted the old assistant message! Still only the initial "Pedido enviado..." post.
+    expect(postAnswerSpy).toHaveBeenCalledTimes(1);
+
+    // 3. Final conversation snapshot arrives 30ms after turn-completed
+    agentEventListener?.({
+      type: "conversation",
+      snapshot: {
+        agentId: "agent-finpoint-race",
+        threadId: "thread-finpoint-race",
+        revision: 2,
+        activeTurnId: null,
+        messages: [
+          {
+            id: "msg-old-user",
+            author: "user",
+            text: "pergunta antiga",
+          },
+          {
+            id: "msg-old-assistant",
+            author: "assistant",
+            text: "Resposta antiga do turno anterior",
+          },
+          {
+            id: sentClientMsgId,
+            author: "user",
+            text: "qual a despesa de hoje?",
+          },
+          {
+            id: "msg-new-assistant",
+            author: "assistant",
+            text: "A despesa de hoje foi R$ 310,00 em servidores.",
+          },
+        ],
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(postAnswerSpy).toHaveBeenCalledTimes(2);
+    expect(postAnswerSpy).toHaveBeenLastCalledWith(
+      { platformChannelId: "557188887777@s.whatsapp.net", replyThreadId: null },
+      "🤖 *[FinPoint]*:\nA despesa de hoje foi R$ 310,00 em servidores.",
+      null,
+    );
+
+    rmSync(workspaceDir, { recursive: true, force: true });
+    rmSync("/tmp/openbot-test-self-cmd-race-downloads", { recursive: true, force: true });
+    await Effect.runPromise(service.stop());
+  });
+
+  it("wires /pendente, /1, /regra, and /memoria end-to-end in MessagingService", async () => {
+    let capturedSink: TransportSink | null = null;
+    let agentEventListener: ((event: any) => void) | null = null;
+    const postAnswerSpy = vi.fn(() => Effect.succeed("msg-copilot-wire"));
+    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const workspaceDir = "/tmp/openbot-test-self-copilot-wire";
+    rmSync(workspaceDir, { recursive: true, force: true });
+    mkdirSync(workspaceDir, { recursive: true });
+
+    const connectionRecord: MessagingConnectionRecord = {
+      connectionId: "conn-wa-self-wire",
+      platform: "whatsapp",
+      workspaceId: "5511900000000",
+      workspaceName: "Local Owner",
+      botUserId: "5511900000000",
+      appId: "whatsapp",
+      enabled: true,
+      lastErrorCode: null,
+      orchestratorAgentId: "agent-whatsapp-copilot-wire",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const service = new MessagingService({
+      threads: {
+        store: {
+          connections: () => [connectionRecord],
+          connection: (id: string) => (id === connectionRecord.connectionId ? connectionRecord : null),
+          connectionForWorkspace: () => connectionRecord,
+          updateConnection: () => {},
+          allowedRoles: () => [],
+          linkByKey: () => null,
+          pings: () => [],
+        } as unknown as MessagingStore,
+        history: { prune: () => [], forget: () => {} } as unknown as MessagingThreads["history"],
+        onActivity: () => () => {},
+        setContextSource: () => {},
+        setOwnerPostSource: () => {},
+        setHistorySource: () => {},
+        setOutbound: () => {},
+        receive: vi.fn() as unknown as MessagingThreads["receive"],
+      } as unknown as MessagingThreads,
+      agents: {
+        listAgents: () => [
+          {
+            id: "agent-whatsapp-copilot-wire",
+            name: "Copiloto WhatsApp",
+            title: "Copiloto",
+            description: "Copiloto",
+            notifications: true,
+            provider: "antigravity",
+            model: "gemini-3.8-flash",
+            reasoningEffort: "low",
+            threadId: "thread-copilot-wire",
+            workspacePath: workspaceDir,
+            preview: "",
+            updatedAt: new Date().toISOString(),
+            avatarSeed: "wa",
+            avatarHue: 150,
+            avatarUrl: null,
+          },
+        ],
+        respondToApproval: () => Effect.void,
+        approvalExecutionThreadId: () => undefined,
+        onEvent: (listener) => {
+          agentEventListener = listener;
+          return () => {
+            agentEventListener = null;
+          };
+        },
+        createAgentProfile: vi.fn(),
+        createMemory: vi.fn(),
+        ensureDeletable: () => Effect.void,
+        deleteAgent: () => Effect.void,
+        sidebarChatIds: () => new Set(),
+        sendLocalMessage,
+      },
+      credentials: {
+        keys: () => [connectionRecord.connectionId],
+        status: () => "saved",
+        get: () => ({ whatsappStoreKey: "dGVzdA==", storeId: "link-1", ownNumber: "1" }),
+        set: () => Effect.void,
+        clear: () => Effect.void,
+        retain: () => Effect.void,
+      },
+      drivers: [
+        {
+          platform: "whatsapp",
+          requiredCredential: "whatsappStoreKey",
+          createAdapter: () => ({
+            platform: "whatsapp",
+            identify: () =>
+              Effect.succeed<ConnectionIdentity>({
+                workspaceId: "5511900000000",
+                workspaceName: "Local Owner",
+                botUserId: "5511900000000",
+                appId: "whatsapp",
+                missingScopes: [],
+              }),
+            post: vi.fn(() => Effect.succeed("msg-1")),
+            edit: vi.fn(() => Effect.succeed("msg-1")),
+            postPrivate: vi.fn(() => Effect.void),
+            react: vi.fn(() => Effect.void),
+            postAnswer: postAnswerSpy,
+            upload: vi.fn(() => Effect.succeed({ skipped: [], firstId: null })),
+            history: vi.fn(() => Effect.succeed([])),
+            recent: vi.fn(() => Effect.succeed({ messages: [] })),
+            download: vi.fn(() => Effect.void),
+            authorName: vi.fn((u: string) => Effect.succeed(u === "5511999999999" ? "João" : "Local Owner")),
+            placeName: vi.fn((p: string) => Effect.succeed(p)),
+            places: vi.fn(() => Effect.succeed({ places: [] })),
+            mention: (u: string) => `@${u}`,
+          }),
+          createTransport: () => ({
+            start(sink) {
+              capturedSink = sink;
+              sink.state("connected");
+            },
+            reconnect() {},
+            stop: () => Effect.void,
+          }),
+        },
+      ],
+      downloadsRoot: "/tmp/openbot-test-self-copilot-wire-downloads",
+    });
+
+    await Effect.runPromise(service.start());
+
+    // 1. Incoming message from João -> Copilot generates a pending uiBlock
+    capturedSink!.message({
+      dedupKey: "5511999999999@s.whatsapp.net:MSG-JOAO-1",
+      platformChannelId: "5511999999999@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511999999999@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-JOAO-1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511999999999",
+      text: "Consegue revisar o contrato hoje?",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: false,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    agentEventListener?.({
+      type: "conversation",
+      snapshot: {
+        agentId: "agent-whatsapp-copilot-wire",
+        threadId: "thread-copilot-wire",
+        revision: 1,
+        activeTurnId: "turn-wire-1",
+        messages: [
+          {
+            id: "question-prompt:turn-wire-1:req-1",
+            uiBlock: {
+              version: 1,
+              blockId: "block-wire-1",
+              spec: {
+                type: "quick_replies",
+                title: "Responder para João",
+                allowText: true,
+                options: [
+                  { id: "opt1", label: "Consigo sim, te mando até as 18h!" },
+                  { id: "opt2", label: "Amanhã cedo reviso sem falta" },
+                ],
+              },
+              state: {
+                status: "pending",
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    // 2. Owner checks `/pendente` in Self-Chat
+    capturedSink!.message({
+      dedupKey: "5511900000000@s.whatsapp.net:MSG-SELF-PEND-1",
+      platformChannelId: "5511900000000@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511900000000@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-SELF-PEND-1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511900000000",
+      text: "/pendente",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(postAnswerSpy).toHaveBeenLastCalledWith(
+      { platformChannelId: "5511900000000@s.whatsapp.net", replyThreadId: null },
+      expect.stringContaining("Consigo sim, te mando até as 18h!"),
+      null,
+    );
+
+    // 3. Owner approves option 1 via `/1` from phone Self-Chat -> sends to João and confirms in Self-Chat
+    capturedSink!.message({
+      dedupKey: "5511900000000@s.whatsapp.net:MSG-SELF-OPT1",
+      platformChannelId: "5511900000000@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511900000000@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-SELF-OPT1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511900000000",
+      text: "/1",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(postAnswerSpy).toHaveBeenCalledWith(
+      { platformChannelId: "5511999999999@s.whatsapp.net", replyThreadId: null },
+      "Consigo sim, te mando até as 18h!",
+      null,
+    );
+
+    // 4. Owner saves a style rule via `/regra` and inspects via `/memoria`
+    capturedSink!.message({
+      dedupKey: "5511900000000@s.whatsapp.net:MSG-SELF-REGRA",
+      platformChannelId: "5511900000000@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511900000000@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-SELF-REGRA",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511900000000",
+      text: "/regra João Tratar de forma cordial e objetiva",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    capturedSink!.message({
+      dedupKey: "5511900000000@s.whatsapp.net:MSG-SELF-MEMORIA",
+      platformChannelId: "5511900000000@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511900000000@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-SELF-MEMORIA",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511900000000",
+      text: "/memoria João",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(postAnswerSpy).toHaveBeenLastCalledWith(
+      { platformChannelId: "5511900000000@s.whatsapp.net", replyThreadId: null },
+      expect.stringContaining("Tratar de forma cordial e objetiva"),
+      null,
+    );
+
+    rmSync(workspaceDir, { recursive: true, force: true });
+    rmSync("/tmp/openbot-test-self-copilot-wire-downloads", { recursive: true, force: true });
+    await Effect.runPromise(service.stop());
+  });
 });

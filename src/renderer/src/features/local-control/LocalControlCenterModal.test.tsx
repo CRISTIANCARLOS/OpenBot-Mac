@@ -100,18 +100,31 @@ describe("LocalControlCenterModal & ⌘K Super Command Bar Actions (#3, #4, #6)"
       "🎙👁 Mídia Local Ativa: Apple Vision OCR (196ms) + Apple Speech pt-BR + PDFKit",
     );
     expect(dialog.textContent).toContain("⌨ Controle Remoto via Self-Chat (WhatsApp)");
+    expect(dialog.textContent).toContain("Voice Notes");
+    expect(dialog.textContent).toContain("Quoted messages (arrastar para responder)");
+    expect(SELF_CHAT_REMOTE_COMMANDS).toHaveLength(9);
     expect(dialog.textContent).toContain("/status");
-    expect(dialog.textContent).toContain("Saúde do Mac, RAM, Gemma 4 Metal 4 e 13 projetos Supabase");
-    expect(dialog.textContent).toContain("/supabase");
+    expect(dialog.textContent).toContain("Saúde do Mac, RAM, Gemma 4 Metal 4, Modo Foco e 13 projetos Supabase");
+    expect(dialog.textContent).toContain("/supabase [run|status]");
     expect(dialog.textContent).toContain("Força heartbeat/restore nos 13 projetos Supabase");
-    expect(dialog.textContent).toContain("/foco on | off");
+    expect(dialog.textContent).toContain("/foco on | off | vip");
     expect(dialog.textContent).toContain("Liga/desliga Modo Foco e recebe o Digest no celular");
     expect(dialog.textContent).toContain("/agendar <contato> <hora> <texto>");
     expect(dialog.textContent).toContain("Agenda envio pelo celular (/agendados, /cancelar)");
     expect(dialog.textContent).toContain("/ask <agente> <pedido>");
-    expect(dialog.textContent).toContain("Aciona FinPoint, AzFlow, DocSync ou Hacker ARTEX pelo WhatsApp");
+    expect(dialog.textContent).toContain(
+      "Aciona qualquer agente (aceita foto/PDF/áudio ou mensagem citada!) e recebe a resposta no WhatsApp (/agentes)",
+    );
+    expect(dialog.textContent).toContain("/pendente e /1 /2 /3 /skip");
+    expect(dialog.textContent).toContain("Vê e aprova/ignora sugestões do Copiloto pelo celular");
+    expect(dialog.textContent).toContain("/regra <contato> <regra> e /memoria <contato>");
+    expect(dialog.textContent).toContain("Ensina regra de estilo permanente por contato pelo celular");
+    expect(dialog.textContent).toContain("/ocr ou /resumir");
+    expect(dialog.textContent).toContain(
+      "Extrai texto (Vision 196ms / PDFKit / Speech pt-BR) de foto, PDF ou áudio encaminhado ao Self-Chat",
+    );
     expect(dialog.textContent).toContain("/backup");
-    expect(dialog.textContent).toContain("Cria snapshot SQLite criptografado AES-256-GCM");
+    expect(dialog.textContent).toContain("Cria snapshot SQLite criptografado AES-256-GCM (.obenc1)");
   });
 
   it("executes #6 health actions (Free Idle RAM, Create Encrypted Backup) and #4 Focus Mode / Digest / Contact Memory controls", () => {

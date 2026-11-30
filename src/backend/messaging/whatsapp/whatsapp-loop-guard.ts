@@ -43,6 +43,9 @@ export function isOtherOpenBotPost(text: string): boolean {
   return (
     OLD_SPACER.test(text) ||
     posts.has(trimmed) ||
+    trimmed.startsWith("🤖 *OpenBot Remote*:") ||
+    trimmed.startsWith("🤖 *OpenBot") ||
+    /^🤖\s*\*\[[^\]]+\]\*:/u.test(trimmed) ||
     chatFailureReason(trimmed) !== null ||
     menus.some((menu) => trimmed.endsWith(menu))
   );

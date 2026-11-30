@@ -14,7 +14,12 @@ import {
 import type { InboundAction, InboundFile, InboundMessage, MessageTarget } from "../messaging-types";
 import type { WhatsAppChatState } from "./whatsapp-chats";
 import { isOtherOpenBotPost } from "./whatsapp-loop-guard";
-import { type SenderDecision, senderDecision, type WhatsAppSenderRules } from "./whatsapp-senders";
+import {
+  type SenderDecision,
+  senderDecision,
+  type WhatsAppSenderRules,
+  whatsAppNumberForms,
+} from "./whatsapp-senders";
 
 export const WHATSAPP_DIRECT_THREAD = "dm";
 const APPEND_GRACE_MS = 60_000;
@@ -73,7 +78,16 @@ export function whatsAppDedupKey(message: WAMessage): string | null {
 
 export function isOwnerSelfChatSlashCommandText(text: string): boolean {
   const trimmed = String(text ?? "").trim();
-  return /^\/[a-zA-ZÀ-ÿ0-9_-]+(?:\s|$)/.test(trimmed);
+  if (!trimmed || trimmed.startsWith("🤖")) return false;
+  if (/^[!/][a-zA-ZÀ-ÿ0-9_-]+(?:\s|$)/u.test(trimmed)) return true;
+  if (
+    /^[!/]\s+(?:status|saude|saúde|health|supabase|foco|agendar|agendados|agenda|cancelar|enviar|backup|ask|agente|agentes|pendente|sugestoes|sugestões|regra|regras|memoria|memória|ocr|ler|resumir|transcrever|ajuda|help|[123]|skip|ignorar)\b/iu.test(
+      trimmed,
+    )
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export async function whatsAppInbound(
@@ -190,7 +204,13 @@ export async function whatsAppInbound(
     !context.historyOnly &&
     !isOtherOpenBotPost(text) &&
     isOwnerSelfChatSlashCommandText(text);
-  if ((historyOnly && !isSelfChatSlashCommand) || (isGroup && !addressed && !quotedThread)) {
+  const isSelfChatVoiceNote =
+    isSelfChat &&
+    Boolean(key.fromMe) &&
+    !context.historyOnly &&
+    Boolean(content.audioMessage) &&
+    files.length > 0;
+  if ((historyOnly && !isSelfChatSlashCommand && !isSelfChatVoiceNote) || (isGroup && !addressed && !quotedThread)) {
     context.chats.rememberMessage(remembered);
     return null;
   }
@@ -441,14 +461,22 @@ function withMentions(text: string, mentioned: string[], me: WhatsAppIdentity): 
 }
 
 function isMe(jid: string, me: WhatsAppIdentity): boolean {
-  const user = userOf(jid);
-  return user !== null && (user === me.number || (me.lid !== null && `${user}@lid` === me.lid));
+  const rawUser = userOf(jid);
+  const user = rawUser ? (rawUser.split(":")[0] ?? rawUser) : null;
+  if (user === null) return false;
+  if (whatsAppNumberForms(me.number).includes(user)) return true;
+  const meLidUser = me.lid ? (userOf(me.lid) ?? me.lid.split("@")[0]?.split(":")[0] ?? null) : null;
+  if (meLidUser && user === meLidUser) return true;
+  return false;
 }
 
 async function isOwnChat(chatJid: string, alt: string | null | undefined, context: WhatsAppInboundContext) {
   if (isMe(chatJid, context.me)) return true;
   if (alt && isMe(jidNormalizedUser(alt), context.me)) return true;
-  if (isLidUser(chatJid)) return (await context.numberForLid(chatJid)) === context.me.number;
+  if (isLidUser(chatJid)) {
+    const lidNumber = await context.numberForLid(chatJid);
+    return lidNumber !== null && whatsAppNumberForms(context.me.number).includes(lidNumber);
+  }
   return false;
 }
 

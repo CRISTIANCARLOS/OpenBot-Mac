@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { InboundMessage } from "../messaging-types";
 import { isOwnerSelfChatSlashCommandText } from "./whatsapp-events";
 import { isOtherOpenBotPost } from "./whatsapp-loop-guard";
+import { whatsAppNumberForms } from "./whatsapp-senders";
 
 export const OPENBOT_REMOTE_PREFIX = "🤖 *OpenBot Remote*:";
 
@@ -23,6 +24,16 @@ const KNOWN_MULTIWORD_AGENT_PREFIXES = [
   "arquiteto fullstack",
   "desenvolvedor fullstack",
   "engenheiro de testes",
+];
+
+const DEFAULT_KNOWN_AGENTS: Array<{ name: string; title: string; model: string }> = [
+  { name: "FinPoint", title: "Gestão Financeira Pessoal e Empresarial", model: "gemini-3.8-flash" },
+  { name: "AzFlow", title: "Automação de Fluxos e Integrações", model: "gemini-3.8-flash" },
+  { name: "DocSync", title: "Sincronização de Documentação e Obsidian", model: "gemini-3.8-flash" },
+  { name: "Hacker ARTEX", title: "Segurança Ofensiva e Engenharia Reversa", model: "gemini-3.8-pro" },
+  { name: "Guardião Supabase", title: "Monitoramento e Keep-Alive de Projetos Supabase", model: "gemini-3.8-flash" },
+  { name: "Arquiteto Fullstack", title: "Arquitetura Fullstack e Backend", model: "gemini-3.8-pro" },
+  { name: "Copiloto WhatsApp", title: "Sugestão Inteligente de Respostas WhatsApp", model: "gemini-3.8-flash" },
 ];
 
 export interface WhatsAppFocusModeSnapshot {
@@ -68,6 +79,12 @@ export interface SupabaseKeepAliveStatusReport {
   restoredProjects?: number;
   pausingProjects?: number;
   projects?: SupabaseProjectHeartbeat[];
+}
+
+export interface WhatsAppSelfChatAttachmentContext {
+  kind: "image" | "audio" | "pdf" | "other";
+  rawText: string;
+  summary: string | null;
 }
 
 export interface WhatsAppSelfCommandDeps {
@@ -118,6 +135,43 @@ export interface WhatsAppSelfCommandDeps {
     agentName?: string;
     error?: string;
   }>;
+  quotedText?: string | null;
+  attachmentContext?: WhatsAppSelfChatAttachmentContext | null;
+  listAgents?: () => Array<{ id: string; name: string; title?: string; model?: string; preview?: string }>;
+  getPendingCopilotSuggestion?: () => {
+    blockId: string;
+    contactName: string;
+    incomingText: string;
+    options: Array<{ id: string; label: string }>;
+  } | null;
+  answerPendingCopilotSuggestion?: (
+    choice: "1" | "2" | "3" | "skip" | string,
+  ) => Promise<{
+    ok: boolean;
+    sentText?: string;
+    contactName?: string;
+    skipped?: boolean;
+    error?: string;
+  }>;
+  addContactRule?: (
+    contactQuery: string,
+    rule: string,
+  ) => {
+    ok: boolean;
+    contactName?: string;
+    rules?: string[];
+    error?: string;
+  };
+  getContactMemory?: (
+    contactQuery: string,
+  ) => {
+    ok: boolean;
+    contactName?: string;
+    rules?: string[];
+    examplesCount?: number;
+    recentExamples?: Array<{ incoming: string; reply: string }>;
+    error?: string;
+  };
   supabaseStatusPath?: string;
   runSupabaseKeepAlive?: () => Promise<{ ok: boolean; stdout?: string; error?: string }>;
   fetchImpl?: typeof fetch;
@@ -132,38 +186,120 @@ export interface WhatsAppSelfCommandOutput {
   text: string;
 }
 
-export function isWhatsAppOwnerSelfCommand(
+export function normalizeSelfChatCommandText(text: string): string {
+  const trimmed = String(text ?? "").trim();
+  const match = /^[/!]\s*([a-zA-ZÀ-ÿ0-9_-]+)(?:\s+([\s\S]*))?$/.exec(trimmed);
+  if (!match) return trimmed;
+  const cmd = match[1]!;
+  const rest = (match[2] ?? "").trim();
+  return rest ? `/${cmd} ${rest}` : `/${cmd}`;
+}
+
+export function normalizeSpokenSelfChatCommand(transcript: string): string | null {
+  const cleaned = String(transcript ?? "")
+    .replace(/^🎤\s*\(áudio\):\s*/i, "")
+    .replace(/^["'“”«»]+|["'“”«»]+$/g, "")
+    .trim();
+  if (!cleaned) return null;
+
+  const direct = normalizeSelfChatCommandText(cleaned);
+  if (/^\/[a-zA-ZÀ-ÿ0-9_-]+(?:\s|$)/.test(direct)) {
+    return direct;
+  }
+
+  const lower = cleaned
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[.,!?]+$/g, "")
+    .trim();
+
+  // "comando status", "barra status", "openbot status", "comando foco on"
+  const prefixMatch = /^(?:comando|barra|openbot)\s+([a-z0-9_-]+)(?:\s+([\s\S]*))?$/i.exec(lower);
+  if (prefixMatch) {
+    const rawCmd = prefixMatch[1]!;
+    const rawArgs = cleaned
+      .replace(/^(?:comando|barra|openbot)\s+\S+\s*/i, "")
+      .replace(/[.,!?]+$/g, "")
+      .trim();
+    return rawArgs ? `/${rawCmd} ${rawArgs}` : `/${rawCmd}`;
+  }
+
+  // "pergunta pro FinPoint ...", "perguntar para o FinPoint ...", "pede pro FinPoint ...", "aciona o FinPoint ..."
+  const askMatch =
+    /^(?:pergunta(?:r)?|pede|peca|peça|fala|aciona(?:r)?)\s+(?:pro|para\s+o|para\s+a|para|ao|com\s+o|o|a)\s+([\s\S]+)$/i.exec(
+      cleaned.replace(/[.,!?]+$/g, "").trim(),
+    );
+  if (askMatch?.[1]) {
+    return `/ask ${askMatch[1].trim()}`;
+  }
+
+  if (/^(?:ativar|ligar)\s+(?:o\s+)?modo\s+foco(?:\s+([\s\S]+))?$/i.test(lower)) {
+    const extra = cleaned.replace(/^(?:ativar|ligar)\s+(?:o\s+)?modo\s+foco\s*/i, "").trim();
+    return extra ? `/foco on ${extra}` : "/foco on";
+  }
+  if (/^(?:desativar|desligar)\s+(?:o\s+)?modo\s+foco$/i.test(lower)) {
+    return "/foco off";
+  }
+
+  return null;
+}
+
+export function isWhatsAppOwnerSelfChatMessage(
   message: InboundMessage,
   botUserId: string,
   workspaceId: string,
 ): boolean {
   if (!message || message.isDirect !== true || message.fromMe !== true) return false;
   const text = String(message.text ?? "").trim();
-  if (!text || text.startsWith("🤖")) return false;
-  if (!isOwnerSelfChatSlashCommandText(text)) return false;
-  if (isOtherOpenBotPost(text)) return false;
+  if (text.startsWith("🤖") || isOtherOpenBotPost(text)) return false;
 
-  const cleanBot = String(botUserId ?? "").trim();
-  const cleanWorkspace = String(workspaceId ?? "").trim();
+  const cleanBot = (String(botUserId ?? "").trim().split("@")[0]?.split(":")[0] ?? "").trim();
+  const cleanWorkspace = (String(workspaceId ?? "").trim().split("@")[0]?.split(":")[0] ?? "").trim();
+  const ownerForms = new Set<string>(
+    [
+      ...(cleanWorkspace ? whatsAppNumberForms(cleanWorkspace) : []),
+      ...(cleanBot ? whatsAppNumberForms(cleanBot) : []),
+    ].filter(Boolean),
+  );
+  if (ownerForms.size === 0) return false;
+
   const channel = String(message.platformChannelId ?? "").trim();
   const author = String(message.authorId ?? "").trim();
 
   if (channel.endsWith("@s.whatsapp.net")) {
     const channelUser = channel.slice(0, -"@s.whatsapp.net".length).split(":")[0] ?? "";
-    return (
-      (Boolean(cleanWorkspace) && channelUser === cleanWorkspace) ||
-      (Boolean(cleanBot) && channelUser === cleanBot)
-    );
+    return Boolean(channelUser) && whatsAppNumberForms(channelUser).some((form) => ownerForms.has(form));
   }
 
+  const channelUser = (channel.split("@")[0]?.split(":")[0] ?? "").trim();
+  const authorUser = (author.split("@")[0]?.split(":")[0] ?? "").trim();
+
   const channelMatches =
-    (Boolean(cleanWorkspace) && (channel === cleanWorkspace || channel.startsWith(`${cleanWorkspace}@`))) ||
-    (Boolean(cleanBot) && (channel === cleanBot || channel.startsWith(`${cleanBot}@`)));
+    Boolean(channelUser) && whatsAppNumberForms(channelUser).some((form) => ownerForms.has(form));
   const authorMatches =
-    (Boolean(cleanWorkspace) && author === cleanWorkspace) ||
-    (Boolean(cleanBot) && author === cleanBot);
+    Boolean(authorUser) && whatsAppNumberForms(authorUser).some((form) => ownerForms.has(form));
 
   return channelMatches || authorMatches;
+}
+
+export function isWhatsAppOwnerSelfCommand(
+  message: InboundMessage,
+  botUserId: string,
+  workspaceId: string,
+): boolean {
+  if (!isWhatsAppOwnerSelfChatMessage(message, botUserId, workspaceId)) return false;
+  const text = String(message.text ?? "").trim();
+  if (!text || text.startsWith("🤖")) return false;
+  const normalizedText = normalizeSelfChatCommandText(text);
+  if (
+    !isOwnerSelfChatSlashCommandText(text) &&
+    !isOwnerSelfChatSlashCommandText(normalizedText) &&
+    !/^\/[a-zA-ZÀ-ÿ0-9_-]+(?:\s|$)/.test(normalizedText)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function parseSelfChatScheduleTime(
@@ -441,30 +577,61 @@ export function parseQuotedOrFirstArg(rawArgs: string): { first: string; rest: s
   };
 }
 
-function parseAgentQueryAndPrompt(rawArgs: string): { agentQuery: string; prompt: string } | null {
+function parseAgentQueryAndPrompt(
+  rawArgs: string,
+  allowEmptyPrompt = false,
+): { agentQuery: string; prompt: string } | null {
   const trimmed = String(rawArgs ?? "").trim();
   if (!trimmed) return null;
 
   if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
     const parsed = parseQuotedOrFirstArg(trimmed);
-    if (!parsed || !parsed.rest) return null;
+    if (!parsed || (!parsed.rest && !allowEmptyPrompt)) return null;
     return { agentQuery: parsed.first, prompt: parsed.rest };
   }
 
   const lower = trimmed.toLowerCase();
   for (const prefix of KNOWN_MULTIWORD_AGENT_PREFIXES) {
+    if (lower === prefix && allowEmptyPrompt) {
+      return { agentQuery: trimmed, prompt: "" };
+    }
     if (lower.startsWith(`${prefix} `)) {
       const agentQuery = trimmed.slice(0, prefix.length).trim();
       const prompt = trimmed.slice(prefix.length).trim();
-      if (agentQuery && prompt) {
+      if (agentQuery && (prompt || allowEmptyPrompt)) {
         return { agentQuery, prompt };
       }
     }
   }
 
   const parsed = parseQuotedOrFirstArg(trimmed);
-  if (!parsed || !parsed.rest) return null;
+  if (!parsed || (!parsed.rest && !allowEmptyPrompt)) return null;
   return { agentQuery: parsed.first, prompt: parsed.rest };
+}
+
+function buildContextualAppendix(deps: WhatsAppSelfCommandDeps): string[] {
+  const parts: string[] = [];
+  const cleanQuoted = String(deps.quotedText ?? "").trim();
+  if (cleanQuoted) {
+    parts.push(`[Mensagem citada]:\n"${cleanQuoted}"`);
+  }
+  if (deps.attachmentContext) {
+    const rawAtt = String(deps.attachmentContext.rawText ?? "").trim();
+    const sumAtt = String(deps.attachmentContext.summary ?? "").trim();
+    const content = rawAtt || sumAtt;
+    if (content) {
+      const kindLabel =
+        deps.attachmentContext.kind === "pdf"
+          ? "Documento PDF"
+          : deps.attachmentContext.kind === "audio"
+            ? "Transcrição de Áudio"
+            : deps.attachmentContext.kind === "image"
+              ? "Imagem / OCR"
+              : "Anexo";
+      parts.push(`[${kindLabel}]:\n${content}`);
+    }
+  }
+  return parts;
 }
 
 function makeOutput(command: string, body: string, ok = true): WhatsAppSelfCommandOutput {
@@ -482,8 +649,8 @@ export async function handleWhatsAppOwnerSelfCommand(
   rawText: string,
   deps: WhatsAppSelfCommandDeps = {},
 ): Promise<WhatsAppSelfCommandOutput> {
-  const trimmed = String(rawText ?? "").trim();
-  const match = /^\/([a-zA-ZÀ-ÿ0-9_-]+)(?:\s+([\s\S]*))?$/.exec(trimmed);
+  const normalized = normalizeSelfChatCommandText(rawText);
+  const match = /^\/([a-zA-ZÀ-ÿ0-9_-]+)(?:\s+([\s\S]*))?$/.exec(normalized);
   if (!match) {
     return makeOutput("ajuda", buildHelpCheatSheet(), false);
   }
@@ -714,7 +881,8 @@ export async function handleWhatsAppOwnerSelfCommand(
         );
       }
       const timeParsed = parseQuotedOrFirstArg(contactParsed.rest);
-      if (!timeParsed || !timeParsed.rest) {
+      const scheduledText = timeParsed?.rest || String(deps.quotedText ?? "").trim();
+      if (!timeParsed || !scheduledText) {
         return makeOutput(
           "agendar",
           `${OPENBOT_REMOTE_PREFIX} Informe o horário/delay e o texto. Ex: \`/agendar ${contactParsed.first} 14:30 Olá!\``,
@@ -734,7 +902,7 @@ export async function handleWhatsAppOwnerSelfCommand(
       }
       const scheduled = deps.scheduleMessage({
         contact: contactParsed.first,
-        text: timeParsed.rest,
+        text: scheduledText,
         delayMs: scheduleTime.delayMs,
       });
       const shortId = scheduled.id.replace(/^wa-sched-/, "").slice(0, 8);
@@ -798,15 +966,19 @@ export async function handleWhatsAppOwnerSelfCommand(
 
     case "enviar": {
       const parsed = parseQuotedOrFirstArg(argsText);
-      if (!parsed || !parsed.rest) {
-        return makeOutput("enviar", `${OPENBOT_REMOTE_PREFIX} Uso: \`/enviar <contato> <texto>\``, false);
+      const textToSend =
+        parsed?.rest ||
+        String(deps.quotedText ?? "").trim() ||
+        String(deps.attachmentContext?.rawText ?? deps.attachmentContext?.summary ?? "").trim();
+      if (!parsed || !textToSend) {
+        return makeOutput("enviar", `${OPENBOT_REMOTE_PREFIX} Uso: \`/enviar <contato> <texto>\` (ou responda a uma mensagem com \`/enviar <contato>\`).`, false);
       }
       if (!deps.sendProactiveMessage) {
         return makeOutput("enviar", `${OPENBOT_REMOTE_PREFIX} Envio proativo indisponível.`, false);
       }
       const res = await deps.sendProactiveMessage({
         contact: parsed.first,
-        text: parsed.rest,
+        text: textToSend,
       });
       if (!res.ok) {
         return makeOutput(
@@ -817,7 +989,7 @@ export async function handleWhatsAppOwnerSelfCommand(
       }
       return makeOutput(
         "enviar",
-        `${OPENBOT_REMOTE_PREFIX} ✅ Mensagem enviada para *${parsed.first}* (${res.platformChannelId || "WhatsApp"}): "${parsed.rest}"`,
+        `${OPENBOT_REMOTE_PREFIX} ✅ Mensagem enviada para *${parsed.first}* (${res.platformChannelId || "WhatsApp"}): "${textToSend}"`,
       );
     }
 
@@ -843,20 +1015,258 @@ export async function handleWhatsAppOwnerSelfCommand(
       );
     }
 
+    case "agentes":
+    case "agents": {
+      const liveAgents = deps.listAgents?.() ?? [];
+      const items =
+        liveAgents.length > 0
+          ? liveAgents.map((a) => ({
+              name: a.name,
+              title: a.title || "Agente OpenBot",
+              model: a.model || "gemini-3.8-flash",
+              status: a.preview && a.preview !== "No messages yet" ? "🟢 Ativo" : "🟢 Pronto",
+            }))
+          : DEFAULT_KNOWN_AGENTS.map((a) => ({
+              name: a.name,
+              title: a.title,
+              model: a.model,
+              status: "🟢 Pronto",
+            }));
+
+      const lines = items.map(
+        (agent, idx) =>
+          `${idx + 1}. *${agent.name}* — ${agent.title} (\`${agent.model}\` | ${agent.status})`,
+      );
+      return makeOutput(
+        "agentes",
+        [
+          `${OPENBOT_REMOTE_PREFIX} 🤖 *Agentes Disponíveis no OpenBot (${items.length})*:`,
+          ...lines,
+          `💡 Use \`/ask <agente> <pedido>\` (ou responda a uma foto/PDF/mensagem com \`/ask <agente>\`).`,
+        ].join("\n"),
+      );
+    }
+
+    case "ocr":
+    case "ler":
+    case "transcrever":
+    case "resumir": {
+      const attRaw = String(deps.attachmentContext?.rawText ?? "").trim();
+      const attSum = String(deps.attachmentContext?.summary ?? "").trim();
+      const quoted = String(deps.quotedText ?? "").trim();
+      const fallbackText = argsText.trim();
+
+      if (!attRaw && !attSum && !quoted && !fallbackText) {
+        return makeOutput(
+          rawCmd,
+          `${OPENBOT_REMOTE_PREFIX} ⚠️ Envie ou responda a uma foto, PDF, áudio ou mensagem com \`/${rawCmd}\` para extrair ou resumir o conteúdo.`,
+          false,
+        );
+      }
+
+      if (rawCmd === "resumir") {
+        const primary = attSum || attRaw || quoted || fallbackText;
+        const lines = [
+          `${OPENBOT_REMOTE_PREFIX} 📝 *Resumo / Conteúdo Extraído*:`,
+          primary,
+        ];
+        if (attSum && attRaw && attRaw !== attSum) {
+          lines.push(`\n📄 *Texto Integrado*:\n${attRaw}`);
+        }
+        return makeOutput("resumir", lines.join("\n"));
+      }
+
+      const extracted = attRaw || attSum || quoted || fallbackText;
+      const header =
+        deps.attachmentContext?.kind === "audio" || rawCmd === "transcrever"
+          ? "🎤 *Transcrição de Áudio*"
+          : deps.attachmentContext?.kind === "pdf"
+            ? "📄 *Texto Extraído do PDF*"
+            : "🔍 *Texto Extraído (OCR / Leitura)*";
+      return makeOutput(rawCmd, `${OPENBOT_REMOTE_PREFIX} ${header}:\n${extracted}`);
+    }
+
+    case "pendente":
+    case "sugestoes":
+    case "sugestao": {
+      const pending = deps.getPendingCopilotSuggestion?.() ?? null;
+      if (!pending) {
+        return makeOutput(
+          "pendente",
+          `${OPENBOT_REMOTE_PREFIX} 📭 Nenhuma sugestão do Copiloto WhatsApp pendente no momento.`,
+        );
+      }
+      const optionLines =
+        pending.options.length > 0
+          ? pending.options.map((opt, idx) => `  *${idx + 1}.* "${opt.label}"`)
+          : ["  (sem opções rápidas disponíveis)"];
+      return makeOutput(
+        "pendente",
+        [
+          `${OPENBOT_REMOTE_PREFIX} 💬 *Sugestão Pendente do Copiloto WhatsApp*`,
+          `• *Contato*: *${pending.contactName}*`,
+          `• *Mensagem recebida*: "${pending.incomingText}"`,
+          `• *Opções de resposta*:`,
+          ...optionLines,
+          `👉 Responda com \`/1\`, \`/2\`, \`/3\` para aprovar e enviar, ou \`/skip\` para ignorar.`,
+        ].join("\n"),
+      );
+    }
+
+    case "1":
+    case "2":
+    case "3":
+    case "skip":
+    case "ignorar": {
+      const choice = rawCmd === "ignorar" ? "skip" : rawCmd;
+      if (!deps.answerPendingCopilotSuggestion) {
+        return makeOutput(
+          rawCmd,
+          `${OPENBOT_REMOTE_PREFIX} ⚠️ Nenhuma sugestão pendente ou serviço indisponível.`,
+          false,
+        );
+      }
+      const res = await deps.answerPendingCopilotSuggestion(choice);
+      if (!res.ok) {
+        return makeOutput(
+          rawCmd,
+          `${OPENBOT_REMOTE_PREFIX} ❌ ${res.error || "Nenhuma sugestão pendente para responder."}`,
+          false,
+        );
+      }
+      if (res.skipped || choice === "skip") {
+        return makeOutput(
+          rawCmd,
+          `${OPENBOT_REMOTE_PREFIX} ⏭️ Sugestão para *${res.contactName || "contato"}* ignorada.`,
+        );
+      }
+      return makeOutput(
+        rawCmd,
+        `${OPENBOT_REMOTE_PREFIX} ✅ Opção *${choice}* enviada para *${res.contactName || "contato"}*: "${res.sentText || ""}"`,
+      );
+    }
+
+    case "regra":
+    case "regras": {
+      const parsed = parseQuotedOrFirstArg(argsText);
+      if (rawCmd === "regras" && parsed && !parsed.rest && deps.getContactMemory) {
+        const mem = deps.getContactMemory(parsed.first);
+        if (mem.ok) {
+          const ruleLines =
+            mem.rules && mem.rules.length > 0
+              ? mem.rules.map((r, i) => `  ${i + 1}. ${r}`)
+              : ["  (nenhuma regra fixa cadastrada)"];
+          return makeOutput(
+            "regras",
+            [
+              `${OPENBOT_REMOTE_PREFIX} 🧠 *Regras de Estilo — ${mem.contactName || parsed.first}*`,
+              ...ruleLines,
+            ].join("\n"),
+          );
+        }
+      }
+      if (!parsed || !parsed.rest) {
+        return makeOutput(
+          "regra",
+          `${OPENBOT_REMOTE_PREFIX} Uso: \`/regra <contato> <nova regra de estilo>\` (ex: \`/regra João Sempre responda curto e chame de parceiro\`).`,
+          false,
+        );
+      }
+      if (!deps.addContactRule) {
+        return makeOutput(
+          "regra",
+          `${OPENBOT_REMOTE_PREFIX} Serviço de memória de contatos indisponível.`,
+          false,
+        );
+      }
+      const res = deps.addContactRule(parsed.first, parsed.rest);
+      if (!res.ok) {
+        return makeOutput(
+          "regra",
+          `${OPENBOT_REMOTE_PREFIX} ❌ Falha ao salvar regra para *${parsed.first}*: ${res.error || "erro desconhecido"}`,
+          false,
+        );
+      }
+      return makeOutput(
+        "regra",
+        [
+          `${OPENBOT_REMOTE_PREFIX} 🧠 *Regra de estilo salva para ${res.contactName || parsed.first}!*`,
+          `• *Nova regra*: "${parsed.rest}"`,
+          ...(res.rules?.length ? [`• *Total de regras ativas*: ${res.rules.length}`] : []),
+        ].join("\n"),
+      );
+    }
+
+    case "memoria":
+    case "memorias": {
+      const contactQuery = parseQuotedOrFirstArg(argsText)?.first || argsText.trim();
+      if (!contactQuery) {
+        return makeOutput(
+          "memoria",
+          `${OPENBOT_REMOTE_PREFIX} Uso: \`/memoria <contato>\` (ex: \`/memoria João\`).`,
+          false,
+        );
+      }
+      if (!deps.getContactMemory) {
+        return makeOutput(
+          "memoria",
+          `${OPENBOT_REMOTE_PREFIX} Serviço de memória de contatos indisponível.`,
+          false,
+        );
+      }
+      const mem = deps.getContactMemory(contactQuery);
+      if (!mem.ok) {
+        return makeOutput(
+          "memoria",
+          `${OPENBOT_REMOTE_PREFIX} ❌ ${mem.error || `Memória não encontrada para "${contactQuery}".`}`,
+          false,
+        );
+      }
+      const rulesList =
+        mem.rules && mem.rules.length > 0
+          ? mem.rules.map((r, i) => `  ${i + 1}. ${r}`)
+          : ["  (nenhuma regra fixa cadastrada)"];
+      const examplesCount = mem.examplesCount ?? mem.recentExamples?.length ?? 0;
+      const exampleLines =
+        mem.recentExamples && mem.recentExamples.length > 0
+          ? [
+              `• *Últimos exemplos*:`,
+              ...mem.recentExamples.slice(-3).map((ex, i) => `  ${i + 1}. "${ex.incoming}" → "${ex.reply}"`),
+            ]
+          : [];
+      return makeOutput(
+        "memoria",
+        [
+          `${OPENBOT_REMOTE_PREFIX} 🧠 *Memória de Estilo — ${mem.contactName || contactQuery}*`,
+          `• *Regras fixas (${mem.rules?.length ?? 0})*:`,
+          ...rulesList,
+          `• *Exemplos aprendidos*: ${examplesCount}`,
+          ...exampleLines,
+        ].join("\n"),
+      );
+    }
+
     case "ask":
     case "agente": {
-      const parsed = parseAgentQueryAndPrompt(argsText);
-      if (!parsed) {
+      const contextAppendix = buildContextualAppendix(deps);
+      const parsed = parseAgentQueryAndPrompt(argsText, contextAppendix.length > 0);
+      if (!parsed || (!parsed.prompt && contextAppendix.length === 0)) {
         return makeOutput(
           "ask",
-          `${OPENBOT_REMOTE_PREFIX} Uso: \`/ask <agente> <pedido>\` (ex: \`/ask FinPoint resumo do caixa\` ou \`/ask "Hacker ARTEX" verificar portas\`).`,
+          `${OPENBOT_REMOTE_PREFIX} Uso: \`/ask <agente> <pedido>\` (ex: \`/ask FinPoint resumo do caixa\` ou responda a uma foto/PDF/mensagem com \`/ask FinPoint\`).`,
           false,
         );
       }
       if (!deps.askAgent) {
         return makeOutput("ask", `${OPENBOT_REMOTE_PREFIX} Ponte de agentes indisponível.`, false);
       }
-      const res = await deps.askAgent(parsed.agentQuery, parsed.prompt);
+      const finalPrompt =
+        contextAppendix.length > 0
+          ? parsed.prompt
+            ? `${parsed.prompt}\n\n${contextAppendix.join("\n\n")}`
+            : `Analise o conteúdo abaixo e responda de forma objetiva:\n\n${contextAppendix.join("\n\n")}`
+          : parsed.prompt;
+      const res = await deps.askAgent(parsed.agentQuery, finalPrompt);
       if (!res.ok) {
         return makeOutput(
           "ask",
@@ -881,15 +1291,29 @@ export async function handleWhatsAppOwnerSelfCommand(
 function buildHelpCheatSheet(): string {
   return [
     `${OPENBOT_REMOTE_PREFIX} *Comandos Self-Chat do OpenBot*`,
+    "",
+    "📊 *Sistema & Infraestrutura*",
     "• `/status` ou `/saude` — RAM do Mac, Gemma 4 Metal 4, Foco, Agendamentos e Supabase",
     "• `/supabase [status|run|restore]` — Status ou execução imediata do Keep-Alive (13 projetos)",
+    "• `/backup` — Dispara snapshot SQLite criptografado (`AES-256-GCM`)",
+    "",
+    "🤖 *Agentes & Mídia Local*",
+    "• `/ask <agente> [pedido]` — Aciona qualquer agente (aceita mensagem citada, foto, PDF ou áudio)",
+    "• `/agentes` — Lista todos os agentes disponíveis (FinPoint, AzFlow, DocSync, Hacker ARTEX, Supabase...)",
+    "• `/ocr` | `/ler` | `/transcrever` | `/resumir` — Extrai texto (Vision OCR / PDFKit / Speech) ou resume anexo",
+    "",
+    "💬 *Copiloto WhatsApp & Memória*",
+    "• `/pendente` ou `/sugestoes` — Mostra o card ativo do Copiloto WhatsApp (opções 1, 2, 3)",
+    "• `/1`, `/2`, `/3` ou `/skip` — Aprova e envia (ou ignora) a sugestão pendente pelo celular",
+    "• `/regra <contato> <regra>` — Salva uma regra permanente de estilo para o contato",
+    "• `/memoria <contato>` — Exibe regras fixas e exemplos aprendidos do contato",
+    "",
+    "📅 *Foco, Envio & Agendamentos*",
     "• `/foco [on|off|status|clear|vip ...]` — Ativa/desativa Modo Foco e exibe resumo retido",
-    "• `/agendar <contato> <hora|delay> <texto>` — Agenda envio (ex: `15m`, `2h`, `14:30`)",
+    "• `/enviar <contato> [texto]` — Envia mensagem ativa imediata (ou encaminha mensagem citada)",
+    "• `/agendar <contato> <hora|delay> [texto]` — Agenda envio (ex: `15m`, `2h`, `14:30`)",
     "• `/agendados` ou `/agenda` — Lista mensagens agendadas pendentes",
     "• `/cancelar <id>` — Cancela um agendamento pelo ID curto ou completo",
-    "• `/enviar <contato> <texto>` — Envia mensagem ativa imediata para um contato",
-    "• `/backup` — Dispara snapshot SQLite criptografado (`AES-256-GCM`)",
-    "• `/ask <agente> <pedido>` — Aciona qualquer agente (FinPoint, AzFlow, DocSync, Hacker ARTEX, Supabase) e recebe a resposta aqui",
     "• `/ajuda` ou `/help` — Exibe esta lista de comandos",
   ].join("\n");
 }
