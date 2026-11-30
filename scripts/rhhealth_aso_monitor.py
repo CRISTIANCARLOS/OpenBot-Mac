@@ -30,9 +30,18 @@ import unicodedata
 import urllib.request
 import pandas as pd
 
-SKILL_SCRIPTS_DIR = r"C:\Users\CE9X\.agents\skills\rehealth-aso\scripts"
-SKILL_DATA_CSV = r"C:\Users\CE9X\.agents\skills\rehealth-aso\data\pessoas_alvo.csv"
-LEGACY_OUTPUT_DIR = r"C:\Users\CE9X\Downloads\ASOs"
+_HOME_DIR = os.path.expanduser("~")
+_SKILL_BASE_CANDIDATES = [
+    os.path.join(_HOME_DIR, ".agents", "skills", "rehealth-aso"),
+    os.path.join(_HOME_DIR, ".codex", "skills", "rehealth-aso"),
+]
+_SKILL_BASE_DIR = next(
+    (p for p in _SKILL_BASE_CANDIDATES if os.path.isdir(p)),
+    _SKILL_BASE_CANDIDATES[0],
+)
+SKILL_SCRIPTS_DIR = os.environ.get("REHEALTH_SKILL_SCRIPTS_DIR") or os.path.join(_SKILL_BASE_DIR, "scripts")
+SKILL_DATA_CSV = os.environ.get("REHEALTH_SKILL_DATA_CSV") or os.path.join(_SKILL_BASE_DIR, "data", "pessoas_alvo.csv")
+LEGACY_OUTPUT_DIR = os.environ.get("REHEALTH_LEGACY_OUTPUT_DIR") or os.path.join(_HOME_DIR, "Downloads", "ASOs")
 
 SHAREPOINT_SITE_URL = "https://vibraenergia.sharepoint.com/teams/SSMAS-InspeeseRequisitosLegaisBAERI"
 SHAREPOINT_FOLDER_PATH = "/SST_Entrada_Documentos/Recebidos"
@@ -48,8 +57,29 @@ FLOW_BRIDGE_URL = (
     "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
     "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
 )
-AZ_PYTHON_EXE = r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe"
-NETSKOPE_CA_BUNDLE = r"C:\Users\CE9X\.azure\ca-bundle.pem"
+def _resolve_az_python() -> str:
+    candidates = []
+    env_override = os.environ.get("AZ_PYTHON_EXE")
+    if env_override:
+        candidates.append(env_override)
+    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env_var)
+        if base:
+            candidates.append(os.path.join(base, "Microsoft SDKs", "Azure", "CLI2", "python.exe"))
+    candidates.extend(
+        [
+            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe",
+            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\python.exe",
+        ]
+    )
+    for path in candidates:
+        if path and os.path.isfile(path):
+            return path
+    return candidates[0]
+
+
+AZ_PYTHON_EXE = _resolve_az_python()
+NETSKOPE_CA_BUNDLE = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(_HOME_DIR, ".azure", "ca-bundle.pem")
 
 sys.path.insert(0, SKILL_SCRIPTS_DIR)
 from rehealth_aso_pipeline import (  # noqa: E402
@@ -147,6 +177,24 @@ def _get_flow_access_token() -> str:
     return json.loads(res.stdout)["accessToken"]
 
 
+def _resolve_flow_bridge_url() -> str:
+    env_url = os.environ.get("VIBRA_STANDARD_BRIDGE_URL") or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+    if env_url and env_url.strip():
+        return env_url.strip()
+    cfg_path = os.path.join(_appdata_openbot_dir(), "vibra-config.json")
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            if isinstance(cfg, dict):
+                direct_url = cfg.get("directWebhookUrl")
+                if isinstance(direct_url, str) and direct_url.strip():
+                    return direct_url.strip()
+        except Exception:
+            pass
+    return FLOW_BRIDGE_URL
+
+
 def upload_pdf_to_sharepoint(local_pdf_path: str, sharepoint_filename: str) -> dict:
     with open(local_pdf_path, "rb") as f:
         raw_bytes = f.read()
@@ -160,7 +208,7 @@ def upload_pdf_to_sharepoint(local_pdf_path: str, sharepoint_filename: str) -> d
         }
     ).encode("utf-8")
     req = urllib.request.Request(
-        FLOW_BRIDGE_URL,
+        _resolve_flow_bridge_url(),
         data=payload,
         method="POST",
         headers={
@@ -217,6 +265,7 @@ def check_portal_for_updates(query: str = "") -> dict:
     already_downloaded = []
     not_found = []
     no_attachment = []
+    errors = []
 
     driver = init_driver(headless=True)
     try:
@@ -224,98 +273,107 @@ def check_portal_for_updates(query: str = "") -> dict:
         for t in targets:
             cpf_alvo = t["cpf"]
             nome_alvo = t["nome"]
-            cpf_limpo = re.sub(r"\D", "", cpf_alvo)
+            try:
+                cpf_limpo = re.sub(r"\D", "", cpf_alvo)
 
-            emp_records = search_employee(driver, cpf_alvo, nome_alvo)
-            if not emp_records:
-                item = {"cpf": cpf_alvo, "nome": nome_alvo, "motivo": "CPF não encontrado em selecao_funcionarios"}
-                not_found.append(item)
-                continue
+                emp_records = search_employee(driver, cpf_alvo, nome_alvo)
+                if not emp_records:
+                    item = {"cpf": cpf_alvo, "nome": nome_alvo, "motivo": "CPF não encontrado em selecao_funcionarios"}
+                    not_found.append(item)
+                    continue
 
-            chosen_rec = next(
-                (r for r in emp_records if r.get("pedidos_url") and "ativo" in (r.get("status_cadastro") or "").lower()),
-                next((r for r in emp_records if r.get("pedidos_url")), emp_records[0]),
-            )
-            nome_cad = chosen_rec.get("funcionario") or nome_alvo
-            cargo = chosen_rec.get("cargo", "")
-            setor = chosen_rec.get("setor", "")
-            unidade = chosen_rec.get("unidade", "")
-            empresa = chosen_rec.get("razao_social", "")
-            status_func = chosen_rec.get("status_cadastro", "")
-            pedidos_url = chosen_rec.get("pedidos_url")
+                chosen_rec = next(
+                    (r for r in emp_records if r.get("pedidos_url") and "ativo" in (r.get("status_cadastro") or "").lower()),
+                    next((r for r in emp_records if r.get("pedidos_url")), emp_records[0]),
+                )
+                nome_cad = chosen_rec.get("funcionario") or nome_alvo
+                cargo = chosen_rec.get("cargo", "")
+                setor = chosen_rec.get("setor", "")
+                unidade = chosen_rec.get("unidade", "")
+                empresa = chosen_rec.get("razao_social", "")
+                status_func = chosen_rec.get("status_cadastro", "")
+                pedidos_url = chosen_rec.get("pedidos_url")
 
-            if not pedidos_url:
-                no_attachment.append(
+                if not pedidos_url:
+                    no_attachment.append(
+                        {
+                            "cpf": cpf_alvo,
+                            "nome": nome_cad,
+                            "unidade": unidade,
+                            "cargo": cargo,
+                            "status": status_func,
+                            "motivo": "Cadastro sem link de lista_pedidos",
+                        }
+                    )
+                    continue
+
+                pedidos = get_employee_pedidos(driver, pedidos_url)
+                pedidos_com_anexo = [p for p in pedidos if p.get("pdf_url")]
+
+                if not pedidos_com_anexo:
+                    ultimo = pedidos[0] if pedidos else {}
+                    no_attachment.append(
+                        {
+                            "cpf": cpf_alvo,
+                            "nome": nome_cad,
+                            "unidade": unidade,
+                            "cargo": cargo,
+                            "status": status_func,
+                            "num_pedido": ultimo.get("num_pedido", ""),
+                            "data_pedido": ultimo.get("data_pedido", ""),
+                            "tipo_pedido": ultimo.get("tipo_pedido", ""),
+                            "motivo": "Pedido registrado mas sem PDF de ASO anexado",
+                        }
+                    )
+                    continue
+
+                p = pedidos_com_anexo[0]
+                num_p = p.get("num_pedido") or ""
+                tipo_p = sanitize_filename(p.get("tipo_pedido") or "Exame")
+                data_ex = p.get("data_exame") or ""
+                data_clean = data_ex.replace("/", "-").strip()
+                if not data_clean or data_clean == "-":
+                    data_clean = (p.get("data_pedido") or "").split()[0].replace("/", "-")
+
+                nome_pasta = sanitize_filename(f"{nome_cad}_{cpf_limpo}")
+                nome_colab_clean = sanitize_filename(nome_cad)
+                nome_arquivo_local = f"ASO_{data_clean}_{tipo_p}_{num_p}.pdf"
+                nome_arquivo_sp = f"ASO_{nome_colab_clean}_{cpf_limpo}_{data_clean}_{tipo_p}_{num_p}.pdf"
+                caminho_legado = os.path.join(LEGACY_OUTPUT_DIR, nome_pasta, nome_arquivo_local)
+                url_pdf = p.get("pdf_url")
+
+                entry = {
+                    "cpf": cpf_alvo,
+                    "nome_alvo": nome_alvo,
+                    "nome_cadastro": nome_cad,
+                    "empresa": empresa,
+                    "unidade": unidade,
+                    "setor": setor,
+                    "cargo": cargo,
+                    "status_funcionario": status_func,
+                    "num_pedido": num_p,
+                    "data_pedido": p.get("data_pedido", ""),
+                    "data_exame": data_ex,
+                    "tipo_exame": p.get("tipo_pedido", ""),
+                    "pdf_url": url_pdf,
+                    "file_name": nome_arquivo_sp,
+                    "sharepoint_folder": SHAREPOINT_FOLDER_PATH,
+                    "sharepoint_view_url": SHAREPOINT_VIEW_URL,
+                    "legacy_local_path": caminho_legado,
+                }
+
+                if _is_already_processed(entry, state):
+                    already_downloaded.append(entry)
+                else:
+                    new_pdfs.append(entry)
+            except Exception as err:
+                errors.append(
                     {
                         "cpf": cpf_alvo,
-                        "nome": nome_cad,
-                        "unidade": unidade,
-                        "cargo": cargo,
-                        "status": status_func,
-                        "motivo": "Cadastro sem link de lista_pedidos",
+                        "nome": nome_alvo,
+                        "error": str(err),
                     }
                 )
-                continue
-
-            pedidos = get_employee_pedidos(driver, pedidos_url)
-            pedidos_com_anexo = [p for p in pedidos if p.get("pdf_url")]
-
-            if not pedidos_com_anexo:
-                ultimo = pedidos[0] if pedidos else {}
-                no_attachment.append(
-                    {
-                        "cpf": cpf_alvo,
-                        "nome": nome_cad,
-                        "unidade": unidade,
-                        "cargo": cargo,
-                        "status": status_func,
-                        "num_pedido": ultimo.get("num_pedido", ""),
-                        "data_pedido": ultimo.get("data_pedido", ""),
-                        "tipo_pedido": ultimo.get("tipo_pedido", ""),
-                        "motivo": "Pedido registrado mas sem PDF de ASO anexado",
-                    }
-                )
-                continue
-
-            p = pedidos_com_anexo[0]
-            num_p = p.get("num_pedido") or ""
-            tipo_p = sanitize_filename(p.get("tipo_pedido") or "Exame")
-            data_ex = p.get("data_exame") or ""
-            data_clean = data_ex.replace("/", "-").strip()
-            if not data_clean or data_clean == "-":
-                data_clean = (p.get("data_pedido") or "").split()[0].replace("/", "-")
-
-            nome_pasta = sanitize_filename(f"{nome_cad}_{cpf_limpo}")
-            nome_colab_clean = sanitize_filename(nome_cad)
-            nome_arquivo_local = f"ASO_{data_clean}_{tipo_p}_{num_p}.pdf"
-            nome_arquivo_sp = f"ASO_{nome_colab_clean}_{cpf_limpo}_{data_clean}_{tipo_p}_{num_p}.pdf"
-            caminho_legado = os.path.join(LEGACY_OUTPUT_DIR, nome_pasta, nome_arquivo_local)
-            url_pdf = p.get("pdf_url")
-
-            entry = {
-                "cpf": cpf_alvo,
-                "nome_alvo": nome_alvo,
-                "nome_cadastro": nome_cad,
-                "empresa": empresa,
-                "unidade": unidade,
-                "setor": setor,
-                "cargo": cargo,
-                "status_funcionario": status_func,
-                "num_pedido": num_p,
-                "data_pedido": p.get("data_pedido", ""),
-                "data_exame": data_ex,
-                "tipo_exame": p.get("tipo_pedido", ""),
-                "pdf_url": url_pdf,
-                "file_name": nome_arquivo_sp,
-                "sharepoint_folder": SHAREPOINT_FOLDER_PATH,
-                "sharepoint_view_url": SHAREPOINT_VIEW_URL,
-                "legacy_local_path": caminho_legado,
-            }
-
-            if _is_already_processed(entry, state):
-                already_downloaded.append(entry)
-            else:
-                new_pdfs.append(entry)
     finally:
         driver.quit()
 
@@ -327,12 +385,14 @@ def check_portal_for_updates(query: str = "") -> dict:
         "already_downloaded_count": len(already_downloaded),
         "no_attachment_count": len(no_attachment),
         "not_found_count": len(not_found),
+        "errors_count": len(errors),
         "sharepoint_folder": SHAREPOINT_FOLDER_PATH,
         "sharepoint_view_url": SHAREPOINT_VIEW_URL,
         "new_pdfs": new_pdfs,
         "already_downloaded": already_downloaded,
         "no_attachment": no_attachment,
         "not_found": not_found,
+        "errors": errors,
     }
 
     with open(PENDING_JSON_PATH, "w", encoding="utf-8") as f:

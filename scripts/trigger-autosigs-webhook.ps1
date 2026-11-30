@@ -2,17 +2,42 @@
 .SYNOPSIS
     Dispara o Webhook do Agente AutoSIGS AST no OpenBot (Windows) com assinatura HMAC-SHA256 (whsec_...)
 .EXAMPLE
-    .\trigger-autosigs-webhook.ps1 -DocxPath "C:\Users\CE9X\Downloads\Anexo O - Formulário AST BIODIGESTOR.docx"
+    .\trigger-autosigs-webhook.ps1 -DocxPath "$env:USERPROFILE\Downloads\Anexo O - Formulário AST BIODIGESTOR.docx"
 #>
 [CmdletBinding()]
 param(
     [string]$DocxPath = "",
     [string]$RouteId = "a7673205-2490-4925-832d-287817360262",
-    [string]$Secret = "whsec_cvlG8RHeEWjCQ/fTY7TV+uQGQarHWMzJWTWrS19wgTI=",
+    [string]$Secret = "",
     [string]$AgentName = "AutoSIGS AST"
 )
 
 $ErrorActionPreference = "Stop"
+
+if ([string]::IsNullOrWhiteSpace($Secret)) {
+    $Secret = $env:OPENBOT_AUTOSIGS_WEBHOOK_SECRET
+}
+if ([string]::IsNullOrWhiteSpace($Secret)) {
+    $Secret = "whsec_cvlG8RHeEWjCQ/fTY7TV+uQGQarHWMzJWTWrS19wgTI="
+}
+
+$UserHome = if ($env:USERPROFILE) { $env:USERPROFILE } else { [Environment]::GetFolderPath("UserProfile") }
+$OpenBotRoot = Split-Path -Parent $PSScriptRoot
+$OpenBotCliMjs = Join-Path $OpenBotRoot "resources\cli\openbot-cli.mjs"
+if (-not (Test-Path $OpenBotCliMjs) -and $env:LOCALAPPDATA) {
+    $LocalCliMjs = Join-Path $env:LOCALAPPDATA "Programs\OpenBot\resources\cli\openbot-cli.mjs"
+    if (Test-Path $LocalCliMjs) {
+        $OpenBotCliMjs = $LocalCliMjs
+    }
+}
+$AutosigsPipeline = Join-Path $UserHome ".agents\skills\autosigs\scripts\autosigs_pipeline.py"
+if (-not (Test-Path $AutosigsPipeline)) {
+    $CodexAutosigsPipeline = Join-Path $UserHome ".codex\skills\autosigs\scripts\autosigs_pipeline.py"
+    if (Test-Path $CodexAutosigsPipeline) {
+        $AutosigsPipeline = $CodexAutosigsPipeline
+    }
+}
+$DownloadsDir = Join-Path $UserHome "Downloads"
 
 # 1. Localiza o servidor local de automação do OpenBot (%APPDATA%\OpenBot\automation)
 $AutomationDir = Join-Path $env:APPDATA "OpenBot\automation"
@@ -21,7 +46,7 @@ $TokenFile = Join-Path $AutomationDir "token"
 
 if (-not (Test-Path $UrlFile) -or -not (Test-Path $TokenFile)) {
     Write-Host "[AutoSIGS Webhook] Iniciando OpenBot.exe e aguardando servidor de automação..." -ForegroundColor Cyan
-    & node "D:\OpenBot-Mac\resources\cli\openbot-cli.mjs" agent list --json | Out-Null
+    & node $OpenBotCliMjs agent list --json | Out-Null
 }
 
 $BaseUrl = (Get-Content $UrlFile -Raw).Trim()
@@ -38,9 +63,9 @@ $PayloadObj = @{
     data = @{
         docxPath = $DocxPath
         instruction = if ($DocxPath) {
-            "Execute a skill autosigs para o arquivo '$DocxPath' rodando python C:\Users\CE9X\.agents\skills\autosigs\scripts\autosigs_pipeline.py `"$DocxPath`""
+            "Execute a skill autosigs para o arquivo '$DocxPath' rodando python $AutosigsPipeline `"$DocxPath`""
         } else {
-            "Execute a skill autosigs para o Anexo O (.docx) mais recente em C:\Users\CE9X\Downloads rodando python C:\Users\CE9X\.agents\skills\autosigs\scripts\autosigs_pipeline.py"
+            "Execute a skill autosigs para o Anexo O (.docx) mais recente em $DownloadsDir rodando python $AutosigsPipeline"
         }
     }
 }

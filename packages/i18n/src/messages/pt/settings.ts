@@ -11,9 +11,9 @@ export const messages = {
   "settings.appearance.theme.system": "Sistema",
   "settings.appearance.theme.light": "Claro",
   "settings.appearance.theme.dark": "Escuro",
-  "settings.appearance.transparentWindow.title": "Janela transparente",
+  "settings.appearance.transparentWindow.title": "Glassmorphism (Janela translúcida)",
   "settings.appearance.transparentWindow.description":
-    "Mostra a área de trabalho desfocada atrás da janela. Sites e menus passam a usar o tema do app.",
+    "Mostra o vidro fosco translúcido atrás da janela (Acrylic / Vibrancy) no OpenBot e popups.",
   "settings.interfaceSize.title": "Tamanho da interface",
   "settings.interfaceSize.description": "O tamanho do texto e dos controles no OpenBot.",
   "settings.interfaceFont.title": "Fonte da interface",

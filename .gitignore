@@ -73,3 +73,7 @@ linkedin-session.json
 linkedin-playwright-profile/
 
 .github/workflows/
+
+release/
+**/__pycache__/
+*.pyc

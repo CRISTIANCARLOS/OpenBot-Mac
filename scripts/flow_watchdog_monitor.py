@@ -28,7 +28,28 @@ import unicodedata
 import urllib.error
 import urllib.request
 
-AZ_PYTHON_EXE = r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe"
+def _resolve_az_python() -> str:
+    candidates = []
+    env_override = os.environ.get("AZ_PYTHON_EXE")
+    if env_override:
+        candidates.append(env_override)
+    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env_var)
+        if base:
+            candidates.append(os.path.join(base, "Microsoft SDKs", "Azure", "CLI2", "python.exe"))
+    candidates.extend(
+        [
+            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe",
+            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\python.exe",
+        ]
+    )
+    for path in candidates:
+        if path and os.path.isfile(path):
+            return path
+    return candidates[0]
+
+
+AZ_PYTHON_EXE = _resolve_az_python()
 ENV_ID = "898c553e-12ff-e6c6-8b11-bc7586165a03"
 FLOW_API_BASE = f"https://unitedstates.api.flow.microsoft.com/providers/Microsoft.ProcessSimple/environments/{ENV_ID}"
 
@@ -50,9 +71,15 @@ def _norm(text: str) -> str:
 
 
 def _create_ssl_context() -> ssl.SSLContext:
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+    ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
+        os.path.expanduser("~"), ".azure", "ca-bundle.pem"
+    )
+    if os.path.isfile(ca_bundle):
+        ctx = ssl.create_default_context(cafile=ca_bundle)
+    else:
+        ctx = ssl.create_default_context()
+    if hasattr(ssl, "VERIFY_X509_STRICT"):
+        ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
     return ctx
 
 

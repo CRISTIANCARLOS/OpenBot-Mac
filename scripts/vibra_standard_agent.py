@@ -2,7 +2,7 @@
 """
 Gerenciador e Bridge OpenAI-Compatible de Agentes Standard (Vibra Energia - org165415fc)
 Segue exatamente a arquitetura 100% Standard do projeto:
-  C:\\Users\\CE9X\\repos-powerautomate-vibra\\vibra-sisso-investigacao-acidentes
+  ~/repos-powerautomate-vibra/vibra-sisso-investigacao-acidentes
   - Dataverse bots (template="default-2.1.0", GptComponentMetadata componenttype=15)
   - 13 AdaptiveDialog System Topics clonados de c777f680-3ee8-f111-84e8-002248350809
   - Compilação via Microsoft.Dynamics.CRM.PvaPublish
@@ -48,11 +48,12 @@ def _hidden_subprocess_kwargs() -> dict:
 _ensure_safe_stdio()
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-_orig_wrap = ssl.SSLContext.wrap_socket
-ssl.SSLContext.wrap_socket = lambda self, *a, **kw: (
-    setattr(self, "verify_flags", self.verify_flags & ~ssl.VERIFY_X509_STRICT),
-    _orig_wrap(self, *a, **kw),
-)[1]
+if hasattr(ssl, "VERIFY_X509_STRICT"):
+    _orig_wrap = ssl.SSLContext.wrap_socket
+    ssl.SSLContext.wrap_socket = lambda self, *a, **kw: (
+        setattr(self, "verify_flags", self.verify_flags & ~ssl.VERIFY_X509_STRICT),
+        _orig_wrap(self, *a, **kw),
+    )[1]
 
 ORG165_URL = "https://org165415fc.crm.dynamics.com"
 ORG165_API = f"{ORG165_URL}/api/data/v9.2"
@@ -62,8 +63,12 @@ REF_BOT_ID = "c777f680-3ee8-f111-84e8-002248350809"
 CONN_REF_AGENTNODE_LOGICAL = "new_sharedagentnode_4a0d55b3"
 CONN_ID_AGENTNODE = "shared-agentnode-5312de73-c383-4774-94f4-aad014890289"
 
-SISSO_MANIFEST_PATH = (
-    r"C:\Users\CE9X\repos-powerautomate-vibra\vibra-sisso-investigacao-acidentes\schema\flows_and_agent_manifest.json"
+SISSO_MANIFEST_PATH = os.environ.get("SISSO_MANIFEST_PATH") or os.path.join(
+    os.path.expanduser("~"),
+    "repos-powerautomate-vibra",
+    "vibra-sisso-investigacao-acidentes",
+    "schema",
+    "flows_and_agent_manifest.json",
 )
 # Universal Standard Agent HTTP Bridge (SSMA_Assistente_IA_Standard_Bridge - workflow a1cfd4d6-43d9-f111-84e8-00224826e826)
 # Aceita {"agentId": "<schema_do_bot_standard>", "prompt": "<prompt>"} para qualquer um dos 24 bots Standard em org165415fc
@@ -89,6 +94,34 @@ SESSION = requests.Session()
 _TOKEN_CACHE = {}
 
 
+def _resolve_requests_verify():
+    ca_bundle = os.path.join(os.path.expanduser("~"), ".azure", "ca-bundle.pem")
+    if os.path.isfile(ca_bundle):
+        return ca_bundle
+    return True
+
+
+def _resolve_az_python() -> str:
+    candidates = []
+    env_override = os.environ.get("AZ_PYTHON_EXE")
+    if env_override:
+        candidates.append(env_override)
+    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env_var)
+        if base:
+            candidates.append(os.path.join(base, "Microsoft SDKs", "Azure", "CLI2", "python.exe"))
+    candidates.extend(
+        [
+            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe",
+            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\python.exe",
+        ]
+    )
+    for path in candidates:
+        if path and os.path.isfile(path):
+            return path
+    return candidates[0]
+
+
 def get_token(resource: str) -> str:
     now = time.time()
     cached = _TOKEN_CACHE.get(resource)
@@ -99,7 +132,7 @@ def get_token(resource: str) -> str:
     if os.path.exists(ca_bundle):
         env["REQUESTS_CA_BUNDLE"] = ca_bundle
         env["SSL_CERT_FILE"] = ca_bundle
-    az_python = r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe"
+    az_python = _resolve_az_python()
     py_code = (
         "import ssl, runpy, sys\n"
         "if hasattr(ssl, 'VERIFY_X509_STRICT'):\n"
@@ -141,7 +174,14 @@ def dv_req(method: str, path: str, body=None, extra_headers=None):
         headers.update(extra_headers)
     for attempt in range(4):
         try:
-            r = SESSION.request(method, url, json=body, headers=headers, verify=False, timeout=120)
+            r = SESSION.request(
+                method,
+                url,
+                json=body,
+                headers=headers,
+                verify=_resolve_requests_verify(),
+                timeout=120,
+            )
             if not r.ok:
                 raise RuntimeError(f"HTTP {r.status_code} on {method} {path}: {r.text[:1000]}")
             return r.json() if r.text else {}
@@ -333,6 +373,21 @@ def provision_standard_bot(schema_name: str, display_name: str, description: str
 def resolve_webhook_url(explicit_url: str | None = None) -> str:
     if explicit_url and explicit_url.strip():
         return explicit_url.strip()
+    env_url = os.environ.get("VIBRA_STANDARD_BRIDGE_URL") or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+    if env_url and env_url.strip():
+        return env_url.strip()
+    appdata = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
+    cfg_path = os.path.join(appdata, "OpenBot", "vibra-config.json")
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            if isinstance(cfg, dict):
+                direct_url = cfg.get("directWebhookUrl")
+                if isinstance(direct_url, str) and direct_url.strip():
+                    return direct_url.strip()
+        except Exception:
+            pass
     return DEFAULT_CALLBACK_URL
 
 
@@ -351,7 +406,7 @@ def invoke_standard_webhook(
         **({"modo": modo} if modo else {}),
         **({"contexto": contexto} if contexto is not None else {}),
     }
-    r = SESSION.post(url, json=payload, verify=False, timeout=130)
+    r = SESSION.post(url, json=payload, verify=_resolve_requests_verify(), timeout=130)
     r.raise_for_status()
     data = r.json() if r.text else {}
     return {
@@ -495,11 +550,22 @@ def _notify_openbot_anexo_o_change(docx_path: str, event_kind: str):
     except Exception:
         pass
 
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     cli_candidates = [
-        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources", "cli", "openbot-cli.mjs")),
-        r"D:\OpenBot-Mac\resources\cli\openbot-cli.mjs",
+        os.environ.get("OPENBOT_CLI_PATH", ""),
+        os.path.abspath(os.path.join(script_dir, "..", "resources", "cli", "openbot-cli.mjs")),
+        os.path.abspath(os.path.join(script_dir, "..", "cli", "openbot-cli.mjs")),
+        os.path.join(
+            os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
+            "Programs",
+            "OpenBot",
+            "resources",
+            "cli",
+            "openbot-cli.mjs",
+        ),
     ]
-    cli_mjs = next((p for p in cli_candidates if os.path.exists(p)), cli_candidates[-1])
+    cli_candidates = [p for p in cli_candidates if p]
+    cli_mjs = next((p for p in cli_candidates if os.path.exists(p)), cli_candidates[0])
     node_exe = shutil.which("node") or "node"
     instruction = f"[AUTOSIGS_WATCH_EVENT] O arquivo '{docx_path}' foi {event_kind} em Downloads."
     data_json = json.dumps({"docxPath": docx_path, "eventKind": event_kind}, ensure_ascii=False)
@@ -576,7 +642,7 @@ def main():
     p_inv.add_argument("--url", default="", help="Callback URL opcional do fluxo HTTP")
 
     p_srv = sub.add_parser("serve", help="Inicia bridge local OpenAI-compatible para o Agente Standard")
-    p_srv.add_argument("--host", default="127.0.0.1")
+    p_srv.add_argument("--host", default="127.0.0.1", help="Host para bind do servidor HTTP local")
     p_srv.add_argument("--port", type=int, default=18789)
 
     args = parser.parse_args()
@@ -613,7 +679,7 @@ def main():
                     json.dumps(
                         {
                             "ok": True,
-                            "bridge": f"http://127.0.0.1:{args.port}/v1",
+                            "bridge": f"http://{args.host}:{args.port}/v1",
                             "webhook": resolve_webhook_url().split("?")[0],
                         }
                     ),
