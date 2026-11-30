@@ -8,10 +8,15 @@
  */
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
 const VERSION = "2.2.5";
 const argv = process.argv.slice(2);
@@ -21,27 +26,111 @@ if (argv.includes("--version") || argv.includes("-v")) {
   process.exit(0);
 }
 
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(SCRIPT_DIR, "..");
+const OPENBOT_APPDATA_DIR = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
+const VIBRA_ACP_LOG_FILE = join(OPENBOT_APPDATA_DIR, "logs", "vibra-acp.log");
+const PENDING_TTL_MS = 30 * 60 * 1000;
+const MAX_SESSION_HISTORY_ITEMS = 6;
+const MAX_HISTORY_PROMPT_CHARS = 3500;
+
+function logVibraAcp(level, event, details = {}) {
+  try {
+    mkdirSync(dirname(VIBRA_ACP_LOG_FILE), { recursive: true });
+    const line = `[${new Date().toISOString()}] [${level}] ${event} ${JSON.stringify(details)}\n`;
+    appendFileSync(VIBRA_ACP_LOG_FILE, line, "utf8");
+  } catch {}
+}
+
+function summarizePromptForLog(text, maxLen = 140) {
+  return String(text || "").replace(/\s+/g, " ").trim().slice(0, maxLen);
+}
+
+function resolveProjectScript(fileName) {
+  const candidates = [
+    join(SCRIPT_DIR, fileName),
+    join(REPO_ROOT, "scripts", fileName),
+    join("D:\\OpenBot-Mac\\scripts", fileName),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
+}
+
+function resolveOpenBotCliMjs() {
+  const candidates = [
+    join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs"),
+    "D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs",
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
+}
+
+function resolveAutoSigsPipelineScript() {
+  const home = homedir();
+  const candidates = [
+    join(home, ".agents", "skills", "autosigs", "scripts", "autosigs_pipeline.py"),
+    join(home, ".codex", "skills", "autosigs", "scripts", "autosigs_pipeline.py"),
+    "C:\\Users\\CE9X\\.agents\\skills\\autosigs\\scripts\\autosigs_pipeline.py",
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
+}
+
 const PENDING_FILE = join(
-  process.env.APPDATA || join(homedir(), "AppData", "Roaming"),
-  "OpenBot",
+  OPENBOT_APPDATA_DIR,
   "autosigs-pending-docx.json"
 );
 const RHHEALTH_PENDING_FILE = join(
-  process.env.APPDATA || join(homedir(), "AppData", "Roaming"),
-  "OpenBot",
+  OPENBOT_APPDATA_DIR,
   "rhhealth-pending-downloads.json"
 );
 const FLOW_WATCHDOG_PENDING_FILE = join(
-  process.env.APPDATA || join(homedir(), "AppData", "Roaming"),
-  "OpenBot",
+  OPENBOT_APPDATA_DIR,
   "flow-watchdog-pending.json"
 );
+const VIBRA_CONFIG_FILE = join(OPENBOT_APPDATA_DIR, "vibra-config.json");
 
 const BRIDGE_CHAT_URL = "http://127.0.0.1:18789/v1/chat/completions";
-const DIRECT_WEBHOOK_URL =
+const DEFAULT_DIRECT_WEBHOOK_URL =
   "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/" +
   "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/" +
   "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo";
+
+function resolveDirectWebhookUrl() {
+  const envUrl = process.env.VIBRA_STANDARD_BRIDGE_URL || process.env.OPENBOT_VIBRA_WEBHOOK_URL;
+  if (envUrl && envUrl.trim()) return envUrl.trim();
+  try {
+    if (existsSync(VIBRA_CONFIG_FILE)) {
+      const cfg = JSON.parse(readFileSync(VIBRA_CONFIG_FILE, "utf8"));
+      if (typeof cfg?.directWebhookUrl === "string" && cfg.directWebhookUrl.trim()) {
+        return cfg.directWebhookUrl.trim();
+      }
+    }
+  } catch {}
+  return DEFAULT_DIRECT_WEBHOOK_URL;
+}
+
+function isPendingTimestampFresh(filePath, isoTimestamp) {
+  try {
+    if (typeof isoTimestamp === "string" && isoTimestamp.trim()) {
+      const parsedMs = Date.parse(isoTimestamp);
+      if (Number.isFinite(parsedMs)) {
+        return Date.now() - parsedMs <= PENDING_TTL_MS;
+      }
+    }
+    if (existsSync(filePath)) {
+      const st = statSync(filePath);
+      return Date.now() - st.mtimeMs <= PENDING_TTL_MS;
+    }
+  } catch {}
+  return false;
+}
 
 const STANDARD_MODELS = [
   { id: "vibra-standard/new_bot_Construtor_Anexo_O", name: "Agente SSMA 4 - Construtor AST e AutoSIGS" },
@@ -81,6 +170,10 @@ function readPendingDocx() {
   try {
     if (!existsSync(PENDING_FILE)) return null;
     const data = JSON.parse(readFileSync(PENDING_FILE, "utf8"));
+    if (!isPendingTimestampFresh(PENDING_FILE, data?.detectedAt)) {
+      clearPendingDocx();
+      return null;
+    }
     return data?.docxPath && existsSync(data.docxPath) ? data : null;
   } catch {
     return null;
@@ -168,13 +261,12 @@ function extractDocxPath(text) {
 }
 
 async function runAutoSigsPipeline(docxPath) {
-  const pipelineScript = "C:\\Users\\CE9X\\.agents\\skills\\autosigs\\scripts\\autosigs_pipeline.py";
-  const pyExe = existsSync("C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe")
-    ? "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe"
-    : "python";
+  const pipelineScript = resolveAutoSigsPipelineScript();
+  const pyExe = resolveVenvPython();
   if (!docxPath || !existsSync(docxPath)) {
     return `⚠️ O arquivo \`${docxPath || "(não encontrado)"}\` não foi localizado em Downloads.`;
   }
+  const outputJsPath = join(homedir(), "Downloads", "autosigs_preencher_ast.js");
   return await new Promise((resolve) => {
     execFile(
       pyExe,
@@ -188,44 +280,336 @@ async function runAutoSigsPipeline(docxPath) {
       resolve(
         `✅ **Novo script AutoSIGS (\`autosigs_preencher_ast.js\`) gerado com sucesso!**\n\n` +
           `- **Arquivo Anexo O processado:** \`${docxPath}\`\n` +
-          `- **Script atualizado em:** \`C:\\Users\\CE9X\\Downloads\\autosigs_preencher_ast.js\`\n\n` +
+          `- **Script atualizado em:** \`${outputJsPath}\`\n\n` +
           `\`\`\`text\n${stdout.trim().slice(0, 2500)}\n\`\`\``
       );
     });
   });
 }
 
-async function invokeVibraStandardAgent(modelId, userText) {
-  const agentSchema = modelId.includes("/") ? modelId.split("/").pop() : modelId;
-  // Chama o webhook HTTP Standard diretamente (evita hop extra e garante suporte a todos os novos agentes)
+function buildPromptWithHistory(userText, history = []) {
+  if (!Array.isArray(history) || history.length === 0) return userText;
+  const recent = history.slice(-MAX_SESSION_HISTORY_ITEMS);
+  const formattedHistory = recent
+    .map((entry) => `[${entry.role === "assistant" ? "ASSISTENTE" : "USUÁRIO"}]: ${entry.text}`)
+    .join("\n\n");
+  const trimmedHistory =
+    formattedHistory.length > MAX_HISTORY_PROMPT_CHARS
+      ? formattedHistory.slice(formattedHistory.length - MAX_HISTORY_PROMPT_CHARS)
+      : formattedHistory;
+  return `Contexto recente da conversa:\n${trimmedHistory}\n\nSolicitação atual do usuário:\n${userText}`;
+}
+
+function appendSessionHistory(state, userText, assistantText) {
+  if (!state || typeof state !== "object") return;
+  if (!Array.isArray(state.history)) state.history = [];
+  if (userText && userText.trim()) {
+    state.history.push({ role: "user", text: userText.trim().slice(0, 1200) });
+  }
+  if (assistantText && assistantText.trim()) {
+    state.history.push({ role: "assistant", text: assistantText.trim().slice(0, 1200) });
+  }
+  if (state.history.length > MAX_SESSION_HISTORY_ITEMS) {
+    state.history = state.history.slice(-MAX_SESSION_HISTORY_ITEMS);
+  }
+}
+
+const httpsKeepAliveAgent = new https.Agent({
+  keepAlive: true,
+  rejectUnauthorized: false,
+});
+
+function extractAgentReplyText(data) {
+  if (!data || typeof data !== "object") return "";
+  const candidate =
+    data.reply ??
+    data.rawResult ??
+    data.raw?.result ??
+    data.raw?.lastResponse ??
+    data.response?.reply ??
+    data.response?.rawResult ??
+    data.response?.raw?.result ??
+    data.choices?.[0]?.message?.content;
+  return typeof candidate === "string" && candidate.trim() ? candidate : "";
+}
+
+function postJsonViaNodeHttp(urlStr, payload, timeoutMs = 95_000) {
+  return new Promise((resolve, reject) => {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(urlStr);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+    const isHttps = parsedUrl.protocol === "https:";
+    const transport = isHttps ? https : http;
+    const bodyStr = JSON.stringify(payload);
+    const req = transport.request(
+      {
+        protocol: parsedUrl.protocol,
+        hostname: parsedUrl.hostname,
+        port: parsedUrl.port || (isHttps ? 443 : 80),
+        path: `${parsedUrl.pathname}${parsedUrl.search}`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Length": Buffer.byteLength(bodyStr, "utf8"),
+        },
+        ...(isHttps ? { agent: httpsKeepAliveAgent, rejectUnauthorized: false } : {}),
+      },
+      (res) => {
+        const chunks = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => {
+          const rawBody = Buffer.concat(chunks).toString("utf8");
+          const status = res.statusCode || 0;
+          if (status < 200 || status >= 300) {
+            reject(new Error(`HTTP ${status}: ${rawBody.slice(0, 300)}`));
+            return;
+          }
+          try {
+            resolve(rawBody ? JSON.parse(rawBody) : {});
+          } catch (err) {
+            reject(new Error(`Invalid JSON (${status}): ${rawBody.slice(0, 200)}`));
+          }
+        });
+      }
+    );
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error(`Request timeout after ${timeoutMs}ms`));
+    });
+    req.on("error", (err) => reject(err));
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
+function resolveVenvPythonW() {
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const candidates = [
+    join(home, ".venv", "Scripts", "pythonw.exe"),
+    join(localAppData, "Programs", "Python", "Python314", "pythonw.exe"),
+    "C:\\Users\\CE9X\\.venv\\Scripts\\pythonw.exe",
+    "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\pythonw.exe",
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return resolveVenvPython();
+}
+
+async function isBridgeListening() {
   try {
-    const res = await fetch(DIRECT_WEBHOOK_URL, {
+    const res = await fetch("http://127.0.0.1:18789/", { signal: AbortSignal.timeout(800) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureBridgeRunningInBackground() {
+  if (await isBridgeListening()) return true;
+  const pywExe = resolveVenvPythonW();
+  const agentScript = resolveProjectScript("vibra_standard_agent.py");
+  if (!existsSync(agentScript)) {
+    logVibraAcp("WARN", "bridge.script_missing", { agentScript });
+    return false;
+  }
+  try {
+    logVibraAcp("INFO", "bridge.spawn_background", { pywExe, agentScript, port: 18789 });
+    const child = spawn(pywExe, [agentScript, "serve", "--port", "18789"], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    child.unref();
+  } catch (err) {
+    logVibraAcp("ERROR", "bridge.spawn_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
+
+  for (let i = 0; i < 8; i++) {
+    await new Promise((r) => setTimeout(r, 300));
+    if (await isBridgeListening()) {
+      logVibraAcp("INFO", "bridge.ready", { attempt: i + 1 });
+      return true;
+    }
+  }
+  logVibraAcp("WARN", "bridge.wait_timeout", {});
+  return false;
+}
+
+async function invokeViaPythonCliFallback(agentSchema, promptPayload) {
+  const pyExe = resolveVenvPython();
+  const agentScript = resolveProjectScript("vibra_standard_agent.py");
+  if (!existsSync(agentScript)) {
+    throw new Error(`vibra_standard_agent.py not found at ${agentScript}`);
+  }
+  return await new Promise((resolve, reject) => {
+    execFile(
+      pyExe,
+      [agentScript, "invoke", "--agent", agentSchema, "--prompt", promptPayload],
+      { timeout: 110_000, maxBuffer: 10 * 1024 * 1024, windowsHide: true },
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
+          return;
+        }
+        try {
+          const parsed = JSON.parse(stdout);
+          const reply = extractAgentReplyText(parsed);
+          if (!reply) {
+            reject(new Error(`Empty reply from python CLI: ${stdout.slice(0, 300)}`));
+            return;
+          }
+          resolve(reply);
+        } catch (parseErr) {
+          reject(
+            new Error(
+              `Invalid JSON from python CLI (${parseErr instanceof Error ? parseErr.message : String(parseErr)}): ${stdout.slice(0, 300)}`
+            )
+          );
+        }
+      }
+    );
+  });
+}
+
+async function invokeVibraStandardAgent(modelId, userText, history = []) {
+  const agentSchema = (modelId.includes("/") ? modelId.split("/").pop() : modelId) || "new_bot_Construtor_Anexo_O";
+  const promptPayload = buildPromptWithHistory(userText, history);
+  const webhookUrl = resolveDirectWebhookUrl();
+  const webhookHost = (() => {
+    try {
+      return new URL(webhookUrl).host;
+    } catch {
+      return "invalid-url";
+    }
+  })();
+  const promptPreview = summarizePromptForLog(userText);
+
+  logVibraAcp("INFO", "invoke.start", {
+    modelId,
+    agentSchema,
+    webhookHost,
+    historyCount: Array.isArray(history) ? history.length : 0,
+    promptPreview,
+  });
+
+  // 1. Direct webhook via fetch
+  try {
+    const res = await fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({
-        agentId: agentSchema || "new_bot_Construtor_Anexo_O",
-        prompt: userText,
+        agentId: agentSchema,
+        prompt: promptPayload,
       }),
       signal: AbortSignal.timeout(95_000),
     });
     if (res.ok) {
       const data = await res.json();
-      const text = data?.reply || data?.rawResult;
-      if (text) return String(text);
+      const text = extractAgentReplyText(data);
+      if (text) {
+        logVibraAcp("INFO", "invoke.webhook_fetch_ok", { agentSchema, replyLen: text.length });
+        return text;
+      }
+      logVibraAcp("WARN", "invoke.webhook_fetch_empty", { agentSchema, status: res.status });
+    } else {
+      const errBody = await res.text().catch(() => "");
+      logVibraAcp("WARN", "invoke.webhook_fetch_http_error", {
+        agentSchema,
+        status: res.status,
+        bodyPreview: errBody.slice(0, 240),
+      });
     }
-  } catch {}
+  } catch (err) {
+    logVibraAcp("WARN", "invoke.webhook_fetch_error", {
+      agentSchema,
+      error: err instanceof Error ? err.message : String(err),
+      cause: err?.cause ? String(err.cause?.code || err.cause?.message || err.cause) : undefined,
+    });
+  }
 
-  const res = await fetch(BRIDGE_CHAT_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({
-      model: agentSchema || "new_bot_Construtor_Anexo_O",
-      messages: [{ role: "user", content: userText }],
-    }),
-    signal: AbortSignal.timeout(95_000),
-  });
-  const data = await res.json();
-  return String(data?.choices?.[0]?.message?.content || JSON.stringify(data, null, 2));
+  // 2. Fallback via node:https (rejectUnauthorized: false, keepAlive: true)
+  try {
+    const data = await postJsonViaNodeHttp(
+      webhookUrl,
+      { agentId: agentSchema, prompt: promptPayload },
+      95_000
+    );
+    const text = extractAgentReplyText(data);
+    if (text) {
+      logVibraAcp("INFO", "invoke.webhook_https_ok", { agentSchema, replyLen: text.length });
+      return text;
+    }
+    logVibraAcp("WARN", "invoke.webhook_https_empty", { agentSchema });
+  } catch (err) {
+    logVibraAcp("WARN", "invoke.webhook_https_error", {
+      agentSchema,
+      error: err instanceof Error ? err.message : String(err),
+      code: err?.code,
+    });
+  }
+
+  // 3. Fallback via local bridge (http://127.0.0.1:18789), spawning pythonw.exe if down
+  const messages = [
+    ...(Array.isArray(history)
+      ? history.slice(-MAX_SESSION_HISTORY_ITEMS).map((h) => ({ role: h.role, content: h.text }))
+      : []),
+    { role: "user", content: userText },
+  ];
+  const tryBridge = async () => {
+    const data = await postJsonViaNodeHttp(
+      BRIDGE_CHAT_URL,
+      { model: agentSchema, messages },
+      95_000
+    );
+    const content = extractAgentReplyText(data);
+    if (!content || /^Erro ao invocar Agente Standard/i.test(content)) {
+      throw new Error(content || "Empty bridge response");
+    }
+    return content;
+  };
+
+  try {
+    const bridgeReply = await tryBridge();
+    logVibraAcp("INFO", "invoke.bridge_ok", { agentSchema, replyLen: bridgeReply.length, spawned: false });
+    return bridgeReply;
+  } catch (bridgeErr) {
+    logVibraAcp("WARN", "invoke.bridge_first_attempt_failed", {
+      agentSchema,
+      error: bridgeErr instanceof Error ? bridgeErr.message : String(bridgeErr),
+    });
+    const started = await ensureBridgeRunningInBackground();
+    if (started) {
+      try {
+        const bridgeReply = await tryBridge();
+        logVibraAcp("INFO", "invoke.bridge_ok", { agentSchema, replyLen: bridgeReply.length, spawned: true });
+        return bridgeReply;
+      } catch (retryErr) {
+        logVibraAcp("WARN", "invoke.bridge_retry_failed", {
+          agentSchema,
+          error: retryErr instanceof Error ? retryErr.message : String(retryErr),
+        });
+      }
+    }
+  }
+
+  // 4. Final fallback: direct Python CLI invoke with windowsHide: true
+  try {
+    const pyReply = await invokeViaPythonCliFallback(agentSchema, promptPayload);
+    logVibraAcp("INFO", "invoke.python_cli_ok", { agentSchema, replyLen: pyReply.length });
+    return pyReply;
+  } catch (pyErr) {
+    const msg = pyErr instanceof Error ? pyErr.message : String(pyErr);
+    logVibraAcp("ERROR", "invoke.all_failed", { agentSchema, error: msg });
+    throw new Error(`Falha ao invocar Agente Standard (${agentSchema}): ${msg}`);
+  }
 }
 
 function isAffirmativeReply(text) {
@@ -245,6 +629,10 @@ function readRhHealthPending() {
     if (!existsSync(RHHEALTH_PENDING_FILE)) return null;
     const raw = readFileSync(RHHEALTH_PENDING_FILE, "utf8").replace(/^\uFEFF/, "");
     const data = JSON.parse(raw);
+    if (!isPendingTimestampFresh(RHHEALTH_PENDING_FILE, data?.checked_at)) {
+      clearRhHealthPending();
+      return null;
+    }
     return Array.isArray(data?.pending) && data.pending.length > 0 ? data : null;
   } catch {
     return null;
@@ -258,7 +646,11 @@ function clearRhHealthPending() {
 }
 
 function resolveVenvPython() {
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
   const candidates = [
+    join(home, ".venv", "Scripts", "python.exe"),
+    join(localAppData, "Programs", "Python", "Python314", "python.exe"),
     "C:\\Users\\CE9X\\.venv\\Scripts\\python.exe",
     "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
     "python",
@@ -271,7 +663,7 @@ function resolveVenvPython() {
 
 async function runRhHealthMonitor(subcmd, query = "") {
   const pyExe = resolveVenvPython();
-  const scriptPath = "D:\\OpenBot-Mac\\scripts\\rhhealth_aso_monitor.py";
+  const scriptPath = resolveProjectScript("rhhealth_aso_monitor.py");
   const args = [scriptPath, subcmd];
   if (query && query.trim()) args.push("--query", query.trim());
   return await new Promise((resolve, reject) => {
@@ -388,6 +780,10 @@ function readFlowWatchdogPending() {
     if (!existsSync(FLOW_WATCHDOG_PENDING_FILE)) return null;
     const raw = readFileSync(FLOW_WATCHDOG_PENDING_FILE, "utf8").replace(/^\uFEFF/, "");
     const data = JSON.parse(raw);
+    if (!isPendingTimestampFresh(FLOW_WATCHDOG_PENDING_FILE, data?.checked_at)) {
+      clearFlowWatchdogPending();
+      return null;
+    }
     return Array.isArray(data?.pending) && data.pending.length > 0 ? data : null;
   } catch {
     return null;
@@ -402,7 +798,7 @@ function clearFlowWatchdogPending() {
 
 async function runFlowWatchdog(subcmd, query = "") {
   const pyExe = resolveVenvPython();
-  const scriptPath = "D:\\OpenBot-Mac\\scripts\\flow_watchdog_monitor.py";
+  const scriptPath = resolveProjectScript("flow_watchdog_monitor.py");
   const args = [scriptPath, subcmd];
   if (query && query.trim()) args.push("--query", query.trim());
   return await new Promise((resolve, reject) => {
@@ -455,7 +851,7 @@ async function runOpenBotFocusCli(args) {
   return await new Promise((resolve, reject) => {
     execFile(
       process.execPath,
-      ["D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs", "focus", ...args, "--json"],
+      [resolveOpenBotCliMjs(), "focus", ...args, "--json"],
       { timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
       (err, stdout, stderr) => {
         if (err) {
@@ -470,6 +866,138 @@ async function runOpenBotFocusCli(args) {
       }
     );
   });
+}
+
+function parseCopilotWhatsAppReply(userInput, aiReply) {
+  let contact = "Contato WhatsApp";
+  let incoming = userInput.trim();
+  const stripOuterQuotes = (s) =>
+    String(s || "")
+      .trim()
+      .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+      .trim();
+
+  const waTwoLine = userInput.match(/📱\s*\*\*([^*]+)\*\*[^\r\n]*:\s*\r?\n([\s\S]+)$/);
+  const waSingleLine =
+    !waTwoLine && userInput.match(/📱\s*\*\*([^*]+)\*\*(?:\s*\*\([^)]*\)\*)?\s*:\s*([\s\S]+)$/);
+  if (waTwoLine) {
+    contact = waTwoLine[1].trim();
+    incoming = stripOuterQuotes(waTwoLine[2]);
+  } else if (waSingleLine) {
+    contact = waSingleLine[1].trim();
+    incoming = stripOuterQuotes(waSingleLine[2]);
+  } else {
+    const simpleHeader = userInput.match(/^([^:\n]{2,50}?)\s*(?:mandou|disse|enviou)?:\s*"?([\s\S]+?)"?$/i);
+    if (simpleHeader) {
+      contact = simpleHeader[1].trim();
+      incoming = stripOuterQuotes(simpleHeader[2]);
+    }
+  }
+
+  const cleanOpt = (raw) =>
+    (raw || "")
+      .trim()
+      .replace(/^\*{1,2}|\*{1,2}$/g, "")
+      .trim()
+      .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+      .trim();
+
+  const summaryMatch = aiReply.match(/(?:^|\n)\s*\*{0,2}(?:Resumo|Assunto)\*{0,2}\s*:\s*\*{0,2}\s*(.+)/i);
+  const formalMatch = aiReply.match(
+    /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}1[.)]\s*\*{0,2}Formal\*{0,2}\s*:\s*\*{0,2}\s*([\s\S]*?)(?=\n\s*(?:[-*]\s*)?\*{0,2}2[.)]|$)/i
+  );
+  const objetivaMatch = aiReply.match(
+    /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}2[.)]\s*\*{0,2}Objetiva\*{0,2}\s*:\s*\*{0,2}\s*([\s\S]*?)(?=\n\s*(?:[-*]\s*)?\*{0,2}3[.)]|$)/i
+  );
+  const cordialMatch = aiReply.match(
+    /(?:^|\n)\s*(?:[-*]\s*)?\*{0,2}3[.)]\s*\*{0,2}Cordial\*{0,2}\s*:\s*\*{0,2}\s*([\s\S]*?)(?=\n\s*(?:Qual|Escolha|Deseja|Responda)|$)/i
+  );
+
+  let formal = cleanOpt(formalMatch?.[1]);
+  let objetiva = cleanOpt(objetivaMatch?.[1]);
+  let cordial = cleanOpt(cordialMatch?.[1]);
+
+  if (!formal && !objetiva && !cordial) {
+    const n1 = aiReply.match(/(?:^|\n)\s*1[.)]\s+([^\n]+)/);
+    const n2 = aiReply.match(/(?:^|\n)\s*2[.)]\s+([^\n]+)/);
+    const n3 = aiReply.match(/(?:^|\n)\s*3[.)]\s+([^\n]+)/);
+    if (n1 && n2) {
+      formal = cleanOpt(n1[1]);
+      objetiva = cleanOpt(n2[1]);
+      cordial = cleanOpt(n3?.[1]);
+    }
+  }
+
+  if (!formal && !objetiva && !cordial) return null;
+
+  return {
+    contact,
+    incoming: incoming.slice(0, 260),
+    summary: cleanOpt(summaryMatch?.[1] || ""),
+    formal,
+    objetiva,
+    cordial,
+  };
+}
+
+async function launchWhatsAppCopilotPopup(parsed, timeoutSec = 30) {
+  const payload = {
+    contact: String(parsed?.contact || "Contato WhatsApp"),
+    incoming: String(parsed?.incoming || ""),
+    summary: String(parsed?.summary || ""),
+    formal: String(parsed?.formal || ""),
+    objetiva: String(parsed?.objetiva || ""),
+    cordial: String(parsed?.cordial || ""),
+    timeoutSec,
+  };
+
+  try {
+    const res = await fetch("http://127.0.0.1:18791/popup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(3_000),
+    });
+    const respText = await res.text().catch(() => "");
+    if (res.ok) {
+      logVibraAcp("INFO", "popup.http_ok", {
+        status: res.status,
+        contact: payload.contact,
+        response: respText.slice(0, 200),
+      });
+      return true;
+    }
+    logVibraAcp("WARN", "popup.http_error", {
+      status: res.status,
+      contact: payload.contact,
+      response: respText.slice(0, 200),
+    });
+  } catch (err) {
+    logVibraAcp("WARN", "popup.http_exception", {
+      contact: payload.contact,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+
+  try {
+    mkdirSync(OPENBOT_APPDATA_DIR, { recursive: true });
+    const payloadPath = join(OPENBOT_APPDATA_DIR, `wa-popup-${randomUUID()}.json`);
+    writeFileSync(payloadPath, JSON.stringify(payload, null, 2), "utf8");
+    const runnerPath = resolveProjectScript("whatsapp-popup-runner.mjs");
+    const child = spawn(process.execPath, [runnerPath, payloadPath, String(timeoutSec)], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    child.unref();
+    logVibraAcp("INFO", "popup.runner_fallback_spawned", { contact: payload.contact, runnerPath });
+    return true;
+  } catch (err) {
+    logVibraAcp("ERROR", "popup.runner_fallback_error", {
+      contact: payload.contact,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
 }
 
 async function processUserTurn(state, lastUserText, fullPromptText = "") {
@@ -523,21 +1051,40 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
     }
   }
 
+  const isIncomingWhatsAppPrompt =
+    /📱\s*\*\*[^*]+\*\*/i.test(lastUserText) ||
+    /📱\s*\*\*[^*]+\*\*/i.test(fullPromptText);
   const isCopilotoWhatsAppModel =
     String(state?.model || "").includes("new_CopilotoWhatsApp") ||
-    /Copiloto WhatsApp/i.test(fullPromptText);
+    /Copiloto WhatsApp/i.test(fullPromptText) ||
+    isIncomingWhatsAppPrompt;
 
   // Se for o Copiloto WhatsApp, vai direto para o Sonnet 4.6 + Popup 30s (nunca dispara Selenium RHHealth nem Watchdog por acidente!)
   if (isCopilotoWhatsAppModel) {
-    const aiReply = await invokeVibraStandardAgent("vibra-standard/new_CopilotoWhatsApp", lastUserText);
+    logVibraAcp("INFO", "turn.whatsapp_copilot", {
+      sessionModel: state?.model,
+      isIncomingWhatsAppPrompt,
+      promptPreview: summarizePromptForLog(lastUserText),
+    });
+    const aiReply = await invokeVibraStandardAgent("vibra-standard/new_CopilotoWhatsApp", lastUserText, state?.history);
+    appendSessionHistory(state, lastUserText, aiReply);
     const parsed = parseCopilotWhatsAppReply(lastUserText, aiReply);
-    if (parsed && (await launchWhatsAppCopilotPopup(parsed, 30))) {
+    if (!parsed) {
+      logVibraAcp("WARN", "popup.parse_empty", {
+        promptPreview: summarizePromptForLog(lastUserText),
+        aiReplyPreview: summarizePromptForLog(aiReply, 240),
+      });
+      return aiReply;
+    }
+    const launched = await launchWhatsAppCopilotPopup(parsed, 30);
+    if (launched) {
       return `${aiReply}\n\n🪟 *Popup OpenBot nativo aberto na tela (30s · pausa se você digitar · ignora sozinho ao zerar).*`;
     }
     return aiReply;
   }
 
   const isFlowWatchdogContext =
+    state?.lastPendingDomain === "flow-watchdog" ||
     /\[FLOW_WATCHDOG_CHECK\]|watchdog|m[eé]dico de flows|resubmit|reenviar execu[cç][aã]o/i.test(lastUserText) ||
     /Médico de Flows|Watchdog de Fluxos Power Automate/i.test(fullPromptText);
 
@@ -545,18 +1092,20 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
   const rhPending = readRhHealthPending();
   const autoSigsPending = readPendingDocx();
 
-  // 0A. Fluxo do Bot Watchdog de Fluxos Power Automate ("Médico de Flows")
-  if (flowPending && (isFlowWatchdogContext || (!rhPending && !autoSigsPending))) {
+  if (flowPending && isFlowWatchdogContext) {
     if (isAffirmativeReply(lastUserText)) {
+      if (state) state.lastPendingDomain = null;
       const res = await runFlowWatchdog("resubmit");
       return formatFlowWatchdogResubmitReport(res);
     }
     if (isNegativeReply(lastUserText)) {
+      if (state) state.lastPendingDomain = null;
       clearFlowWatchdogPending();
       return `👍 **Ignorado.** Mantive sem resubmit.`;
     }
     const matchSpecificResubmit = lastUserText.match(/^(?:resubmit|reenviar|sim)\s+(.+)$/i);
     if (matchSpecificResubmit && matchSpecificResubmit[1]) {
+      if (state) state.lastPendingDomain = null;
       const res = await runFlowWatchdog("resubmit", matchSpecificResubmit[1]);
       return formatFlowWatchdogResubmitReport(res);
     }
@@ -576,6 +1125,9 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
     }
     try {
       const summary = await runFlowWatchdog("check", query);
+      if (state) {
+        state.lastPendingDomain = Array.isArray(summary?.failures) && summary.failures.length > 0 ? "flow-watchdog" : null;
+      }
       return formatFlowWatchdogCheckReport(summary);
     } catch (err) {
       return `❌ **Erro no Watchdog:** \`${err instanceof Error ? err.message : String(err)}\``;
@@ -583,22 +1135,25 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
   }
 
   const isRhHealthContext =
+    state?.lastPendingDomain === "rhhealth" ||
     (String(state?.model || "").includes("new_AssistenteSST") && !isFlowWatchdogContext) ||
     /rhhealth|\[RHHEALTH_DAILY_CHECK\]|\baso\b|\basos\b|atestado de sa[uú]de|exame peri[oó]dico/i.test(lastUserText) ||
     /rhhealth|rehealth-aso|Caçador de ASO/i.test(fullPromptText);
 
-  // 0B. Fluxo do Bot RHHealth ASO (confirmação Sim/Não ou varredura sob demanda/diária)
-  if (rhPending && (isRhHealthContext || (!autoSigsPending && !flowPending))) {
+  if (rhPending && isRhHealthContext) {
     if (isAffirmativeReply(lastUserText)) {
+      if (state) state.lastPendingDomain = null;
       const dlRes = await runRhHealthMonitor("download");
       return formatRhHealthDownloadReport(dlRes);
     }
     if (isNegativeReply(lastUserText)) {
+      if (state) state.lastPendingDomain = null;
       clearRhHealthPending();
       return `👍 **Combinado!** Ignorei o download dos \`${rhPending.pending.length}\` PDFs de ASO pendentes. Na próxima varredura diária (ou quando você pedir), verifico novamente.`;
     }
     const matchSpecificDownload = lastUserText.match(/^(?:baixar|baixe|sim)\s+(.+)$/i);
     if (matchSpecificDownload && matchSpecificDownload[1]) {
+      if (state) state.lastPendingDomain = null;
       const dlRes = await runRhHealthMonitor("download", matchSpecificDownload[1]);
       return formatRhHealthDownloadReport(dlRes);
     }
@@ -611,7 +1166,6 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
         lastUserText
       ))
   ) {
-    // Extrai filtro de nome/CPF se o usuário pediu alguém específico (ex: "verificar aso do Ailton" ou "consultar 031.693.101-27")
     let query = "";
     const personMatch = lastUserText.match(
       /(?:do|da|de|colaborador|empregado|cpf)\s+([A-Za-zÀ-ÿ0-9.\-\s]{3,40})$/i
@@ -625,18 +1179,21 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
     }
     try {
       const summary = await runRhHealthMonitor("check", query);
+      if (state) {
+        state.lastPendingDomain = Array.isArray(summary?.new_pdfs) && summary.new_pdfs.length > 0 ? "rhhealth" : null;
+      }
       return formatRhHealthCheckReport(summary);
     } catch (err) {
       return `❌ Erro ao consultar o portal RHHealth: \`${err instanceof Error ? err.message : String(err)}\``;
     }
   }
-  // 1. Check if this turn was triggered by the Downloads file watcher (`autosigs.watch` or `[AUTOSIGS_WATCH_EVENT]`)
   if (/autosigs\.watch|\[AUTOSIGS_WATCH_EVENT\]/i.test(lastUserText)) {
     const docxPath = extractDocxPath(lastUserText) || readPendingDocx()?.docxPath || findLatestAnexoODocx();
     if (docxPath) {
       let eventKind = "atualizado/modificado";
       if (/criado|created/i.test(lastUserText)) eventKind = "criado";
       savePendingDocx(docxPath, eventKind);
+      if (state) state.lastPendingDomain = "autosigs";
       const timeStr = new Date().toLocaleTimeString("pt-BR");
       return (
         `📄 **Anexo O / AST ${eventKind} na pasta Downloads!**\n\n` +
@@ -649,113 +1206,34 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
     }
   }
 
-  // 2. Check if user is answering "Sim" or "Não" to a pending Anexo O confirmation
+  const isAutoSigsContext =
+    state?.lastPendingDomain === "autosigs" ||
+    /anexo\s*o|autosigs|\bast\b/i.test(fullPromptText) ||
+    /new_bot_Construtor_Anexo_O|new_AgenteSSMA_AnexoO_BAERI|new_bot_Orquestrador_AST/i.test(String(state?.model || ""));
   const pending = readPendingDocx();
-  if (pending && isAffirmativeReply(lastUserText)) {
+  if (pending && isAutoSigsContext && isAffirmativeReply(lastUserText)) {
     const targetDocx = pending.docxPath;
     if (targetDocx) {
+      if (state) state.lastPendingDomain = null;
       clearPendingDocx();
       return await runAutoSigsPipeline(targetDocx);
     }
   }
-  if (pending && isNegativeReply(lastUserText)) {
+  if (pending && isAutoSigsContext && isNegativeReply(lastUserText)) {
+    if (state) state.lastPendingDomain = null;
     clearPendingDocx();
     return `👍 **Combinado!** Ignorei a geração do \`.js\` para \`${pending.fileName}\`. Assim que um Anexo O for criado ou modificado em \`Downloads\`, eu te pergunto novamente.`;
   }
 
-  // 3. Check if user explicitly passed a .docx path in a direct command
   const explicitDocx = extractDocxPath(lastUserText);
   if (explicitDocx && !/autosigs\.watch/i.test(lastUserText)) {
+    if (state) state.lastPendingDomain = null;
     clearPendingDocx();
     return await runAutoSigsPipeline(explicitDocx);
   }
 
-function parseCopilotWhatsAppReply(userInput, aiReply) {
-  let contact = "Contato WhatsApp";
-  let incoming = userInput.trim();
-  const waHeader = userInput.match(/📱\s*\*\*([^*]+)\*\*[^:]*:\s*"?([\s\S]+?)"?$/);
-  if (waHeader) {
-    contact = waHeader[1].trim();
-    incoming = waHeader[2].trim();
-  } else {
-    const simpleHeader = userInput.match(/^([^:\n]{2,50}?)\s*(?:mandou|disse|enviou)?:\s*"?([\s\S]+?)"?$/i);
-    if (simpleHeader) {
-      contact = simpleHeader[1].trim();
-      incoming = simpleHeader[2].trim();
-    }
-  }
-
-  const cleanOpt = (raw) =>
-    (raw || "")
-      .trim()
-      .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
-      .trim();
-
-  const summaryMatch = aiReply.match(/(?:Resumo|Assunto)\s*:\s*(.+)/i);
-  const formalMatch = aiReply.match(/1\.\s*\*?\*?Formal\*?\*?\s*:\s*([\s\S]*?)(?=\n\s*2\.|$)/i);
-  const objetivaMatch = aiReply.match(/2\.\s*\*?\*?Objetiva\*?\*?\s*:\s*([\s\S]*?)(?=\n\s*3\.|$)/i);
-  const cordialMatch = aiReply.match(/3\.\s*\*?\*?Cordial\*?\*?\s*:\s*([\s\S]*?)(?=\n\s*(?:Qual|Escolha|Deseja)|$)/i);
-
-  const formal = cleanOpt(formalMatch?.[1]);
-  const objetiva = cleanOpt(objetivaMatch?.[1]);
-  const cordial = cleanOpt(cordialMatch?.[1]);
-  if (!formal && !objetiva && !cordial) return null;
-
-  return {
-    contact,
-    incoming: incoming.slice(0, 260),
-    summary: (summaryMatch?.[1] || "").trim(),
-    formal,
-    objetiva,
-    cordial,
-  };
-}
-
-async function launchWhatsAppCopilotPopup(parsed, timeoutSec = 30) {
-  try {
-    // 1. Tenta o popup Electron nativo pré-aquecido (< 15ms, zero PowerShell)
-    const res = await fetch("http://127.0.0.1:18791/popup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ ...parsed, timeoutSec }),
-      signal: AbortSignal.timeout(1_200),
-    });
-    if (res.ok) return true;
-  } catch {}
-
-  try {
-    // 2. Fallback para o runner local
-    const dir = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
-    mkdirSync(dir, { recursive: true });
-    const payloadPath = join(dir, `wa-popup-${randomUUID()}.json`);
-    writeFileSync(payloadPath, JSON.stringify(parsed, null, 2), "utf8");
-    const child = spawn(
-      process.execPath,
-      ["D:\\OpenBot-Mac\\scripts\\whatsapp-popup-runner.mjs", payloadPath, String(timeoutSec)],
-      {
-        stdio: "ignore",
-        windowsHide: true,
-      }
-    );
-    child.unref();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-  // 4. Otherwise, forward to the selected Vibra Standard Agent on Power Automate
-  const aiReply = await invokeVibraStandardAgent(state.model, lastUserText);
-
-  const isCopilotoWhatsApp =
-    String(state?.model || "").includes("new_CopilotoWhatsApp") ||
-    /Copiloto WhatsApp/i.test(fullPromptText);
-  if (isCopilotoWhatsApp) {
-    const parsed = parseCopilotWhatsAppReply(lastUserText, aiReply);
-    if (parsed && launchWhatsAppCopilotPopup(parsed, 30)) {
-      return `${aiReply}\n\n🪟 *Popup aberto na tela (30s — pausa automaticamente se você estiver digitando; ignora sozinho ao zerar).*`;
-    }
-  }
+  const aiReply = await invokeVibraStandardAgent(state.model, lastUserText, state?.history);
+  appendSessionHistory(state, lastUserText, aiReply);
 
   return aiReply;
 }
@@ -790,7 +1268,14 @@ async function handleRpc(msg) {
       }
       case "session/new": {
         const sessionId = `ses_${randomUUID().replace(/-/g, "")}`;
-        const state = { id: sessionId, model: STANDARD_MODELS[0].id, effort: "high", cwd: params?.cwd || process.cwd() };
+        const state = {
+          id: sessionId,
+          model: STANDARD_MODELS[0].id,
+          effort: "high",
+          cwd: params?.cwd || process.cwd(),
+          history: [],
+          lastPendingDomain: null,
+        };
         sessions.set(sessionId, state);
         sendRpc({ jsonrpc: "2.0", id, result: buildSessionSetup(sessionId, state.model, state.effort) });
         return;
@@ -803,6 +1288,8 @@ async function handleRpc(msg) {
           model: STANDARD_MODELS[0].id,
           effort: "high",
           cwd: params?.cwd || process.cwd(),
+          history: [],
+          lastPendingDomain: null,
         };
         sessions.set(sessionId, existing);
         sendRpc({ jsonrpc: "2.0", id, result: buildSessionSetup(sessionId, existing.model, existing.effort) });

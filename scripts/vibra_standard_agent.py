@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import ssl
 import subprocess
 import sys
@@ -21,6 +22,30 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import requests
 import urllib3
+
+
+def _ensure_safe_stdio():
+    """Garante sys.stdout/sys.stderr válidos mesmo quando executado via pythonw.exe."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
+def _hidden_subprocess_kwargs() -> dict:
+    kwargs: dict = {
+        "stdin": subprocess.DEVNULL,
+        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    }
+    if os.name == "nt":
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
+        kwargs["startupinfo"] = si
+    return kwargs
+
+
+_ensure_safe_stdio()
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 _orig_wrap = ssl.SSLContext.wrap_socket
@@ -89,13 +114,12 @@ def get_token(resource: str) -> str:
     cmd = [az_python, "-IBc", py_code, "account", "get-access-token", "--resource", resource]
     res = subprocess.run(
         cmd,
-        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=True,
         env=env,
         timeout=30,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        **_hidden_subprocess_kwargs(),
     )
     data = json.loads(res.stdout)
     token = data["accessToken"]
@@ -471,13 +495,18 @@ def _notify_openbot_anexo_o_change(docx_path: str, event_kind: str):
     except Exception:
         pass
 
-    cli_mjs = r"D:\OpenBot-Mac\resources\cli\openbot-cli.mjs"
+    cli_candidates = [
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources", "cli", "openbot-cli.mjs")),
+        r"D:\OpenBot-Mac\resources\cli\openbot-cli.mjs",
+    ]
+    cli_mjs = next((p for p in cli_candidates if os.path.exists(p)), cli_candidates[-1])
+    node_exe = shutil.which("node") or "node"
     instruction = f"[AUTOSIGS_WATCH_EVENT] O arquivo '{docx_path}' foi {event_kind} em Downloads."
     data_json = json.dumps({"docxPath": docx_path, "eventKind": event_kind}, ensure_ascii=False)
     try:
         subprocess.run(
             [
-                "node",
+                node_exe,
                 cli_mjs,
                 "webhook",
                 "trigger",
@@ -489,11 +518,10 @@ def _notify_openbot_anexo_o_change(docx_path: str, event_kind: str):
                 data_json,
                 "--json",
             ],
-            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=20,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            **_hidden_subprocess_kwargs(),
         )
     except Exception:
         pass
@@ -501,23 +529,29 @@ def _notify_openbot_anexo_o_change(docx_path: str, event_kind: str):
 
 def start_downloads_anexo_o_watcher():
     def _loop():
-        known = _scan_anexo_o_files()
+        try:
+            known = _scan_anexo_o_files()
+        except Exception:
+            known = {}
         while True:
             time.sleep(2.0)
-            current = _scan_anexo_o_files()
-            for path, sig in current.items():
-                prev_sig = known.get(path)
-                if prev_sig is None or prev_sig != sig:
-                    event_kind = "criado" if prev_sig is None else "atualizado/modificado"
-                    # Aguarda 1.5s para estabilizar gravação do Word/navegador
-                    time.sleep(1.5)
-                    settled = _scan_anexo_o_files().get(path, sig)
-                    known[path] = settled
-                    _notify_openbot_anexo_o_change(path, event_kind)
-            # Remove arquivos deletados do mapa para que recriação seja detectada como 'criado'
-            for old_path in list(known.keys()):
-                if old_path not in current:
-                    del known[old_path]
+            try:
+                current = _scan_anexo_o_files()
+                for path, sig in current.items():
+                    prev_sig = known.get(path)
+                    if prev_sig is None or prev_sig != sig:
+                        event_kind = "criado" if prev_sig is None else "atualizado/modificado"
+                        # Aguarda 1.5s para estabilizar gravação do Word/navegador
+                        time.sleep(1.5)
+                        settled = _scan_anexo_o_files().get(path, sig)
+                        known[path] = settled
+                        _notify_openbot_anexo_o_change(path, event_kind)
+                # Remove arquivos deletados do mapa para que recriação seja detectada como 'criado'
+                for old_path in list(known.keys()):
+                    if old_path not in current:
+                        del known[old_path]
+            except Exception:
+                pass
 
     t = threading.Thread(target=_loop, name="anexo-o-downloads-watcher", daemon=True)
     t.start()
@@ -542,6 +576,7 @@ def main():
     p_inv.add_argument("--url", default="", help="Callback URL opcional do fluxo HTTP")
 
     p_srv = sub.add_parser("serve", help="Inicia bridge local OpenAI-compatible para o Agente Standard")
+    p_srv.add_argument("--host", default="127.0.0.1")
     p_srv.add_argument("--port", type=int, default=18789)
 
     args = parser.parse_args()
@@ -568,20 +603,24 @@ def main():
     elif args.cmd == "serve":
         ThreadingHTTPServer.allow_reuse_address = False
         try:
-            srv = ThreadingHTTPServer(("127.0.0.1", args.port), StandardAgentOpenAIHandler)
+            srv = ThreadingHTTPServer((args.host, args.port), StandardAgentOpenAIHandler)
         except OSError:
             sys.exit(0)
         start_downloads_anexo_o_watcher()
-        print(
-            json.dumps(
-                {
-                    "ok": True,
-                    "bridge": f"http://127.0.0.1:{args.port}/v1",
-                    "webhook": resolve_webhook_url().split("?")[0],
-                }
-            ),
-            flush=True,
-        )
+        try:
+            if sys.stdout is not None:
+                print(
+                    json.dumps(
+                        {
+                            "ok": True,
+                            "bridge": f"http://127.0.0.1:{args.port}/v1",
+                            "webhook": resolve_webhook_url().split("?")[0],
+                        }
+                    ),
+                    flush=True,
+                )
+        except Exception:
+            pass
         srv.serve_forever()
 
 

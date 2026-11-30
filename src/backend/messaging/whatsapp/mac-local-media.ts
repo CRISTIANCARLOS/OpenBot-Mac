@@ -36,6 +36,8 @@ export interface LocalAppleSpeechResult {
 export interface DescribeWhatsAppMediaOptions {
   apiKey?: string;
   fetchImpl?: typeof fetch;
+  precomputedOcr?: LocalVisionOcrResult;
+  precomputedPdf?: LocalPdfExtractResult;
 }
 
 let cachedGeminiApiKey: string | null = null;
@@ -145,7 +147,7 @@ Write-Output $res.Text
       const { stdout } = await execFileAsync(
         "powershell.exe",
         ["-NoProfile", "-NonInteractive", "-Command", psScript, filePath],
-        { timeout: 10_000, maxBuffer: 4 * 1024 * 1024 },
+        { timeout: 10_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
       );
       const text = String(stdout ?? "").trim();
       const lines = text ? text.split(/\r?\n/).filter(Boolean) : [];
@@ -447,7 +449,7 @@ export async function describeWhatsAppMediaFileSmart(
 
     // 1. Images: Local Apple Vision OCR first (~190ms)
     if (isImage) {
-      const ocr = await runLocalVisionOcr(filePath);
+      const ocr = options?.precomputedOcr ?? (await runLocalVisionOcr(filePath));
       const cleanedOcrText = (ocr.text || "").replace(/\s+/g, " ").trim();
       if (cleanedOcrText.length >= 12) {
         const truncated =
@@ -525,7 +527,7 @@ export async function describeWhatsAppMediaFileSmart(
 
     // 3. PDFs: Local PDFKit text extraction (<50ms) first
     if (isPdf) {
-      const pdf = await runLocalPdfExtract(filePath);
+      const pdf = options?.precomputedPdf ?? (await runLocalPdfExtract(filePath));
       const cleanedPdfText = (pdf.text || "").replace(/\s+/g, " ").trim();
 
       if (cleanedPdfText.length > 0) {
@@ -598,7 +600,10 @@ export async function extractSelfChatMediaContext(
   if (isImage) {
     const ocr = await runLocalVisionOcr(filePath);
     const rawText = (ocr.text || "").trim();
-    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, options);
+    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, {
+      ...options,
+      precomputedOcr: ocr,
+    });
     return {
       kind: "image",
       rawText,
@@ -610,7 +615,10 @@ export async function extractSelfChatMediaContext(
   if (isPdf) {
     const pdf = await runLocalPdfExtract(filePath);
     const rawText = (pdf.text || "").trim();
-    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, options);
+    const summary = await describeWhatsAppMediaFileSmart(filePath, mimeType, {
+      ...options,
+      precomputedPdf: pdf,
+    });
     return {
       kind: "pdf",
       rawText,

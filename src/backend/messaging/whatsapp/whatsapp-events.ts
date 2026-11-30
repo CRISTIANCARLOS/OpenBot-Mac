@@ -1,4 +1,6 @@
 import {
+  isHostedLidUser,
+  isHostedPnUser,
   isJidBroadcast,
   isJidGroup,
   isJidNewsletter,
@@ -107,7 +109,7 @@ export async function whatsAppInbound(
   const protocol = content.protocolMessage;
   if (protocol && !savedChange(protocol)) return null;
 
-  const rawChatJid = jidNormalizedUser(rawChat);
+  const rawChatJid = jidNormalizedUser(rawChat) || rawChat;
   const isGroup = Boolean(isJidGroup(rawChatJid));
   const authorJid = isGroup ? (key.participant ?? null) : key.fromMe ? null : rawChatJid;
   const authorNumber = key.fromMe
@@ -133,14 +135,20 @@ export async function whatsAppInbound(
   });
   if (decision.type === "ignore") return null;
   const historyOnly = decision.type === "save" || context.historyOnly === true;
-  const authorId = authorNumber ?? userOf(authorJid) ?? context.me.number;
+  const authorId = authorNumber ?? userOf(authorJid) ?? (!isGroup ? userOf(rawChatJid) : null) ?? context.me.number;
   if (protocol) {
     applyChange(protocol, chatJid, authorId, context.chats);
     return null;
   }
   const firstCopy = firstCopyId(message.message);
   if (firstCopy && context.chats.keyOf(firstCopy)) return null;
-  const name = message.pushName?.trim() || authorNumber || "WhatsApp";
+  const name =
+    message.pushName?.trim() ||
+    authorNumber ||
+    context.chats.name(authorId) ||
+    userOf(authorJid) ||
+    (!isGroup ? userOf(rawChatJid) : null) ||
+    "WhatsApp";
   if (decision.type === "pair")
     return authorNumber && !historyOnly ? { type: "pairing", chatJid, senderId: authorNumber, name } : null;
 
@@ -472,8 +480,8 @@ function isMe(jid: string, me: WhatsAppIdentity): boolean {
 
 async function isOwnChat(chatJid: string, alt: string | null | undefined, context: WhatsAppInboundContext) {
   if (isMe(chatJid, context.me)) return true;
-  if (alt && isMe(jidNormalizedUser(alt), context.me)) return true;
-  if (isLidUser(chatJid)) {
+  if (alt && isMe(jidNormalizedUser(alt) || alt, context.me)) return true;
+  if (isLidUser(chatJid) || isHostedLidUser(chatJid)) {
     const lidNumber = await context.numberForLid(chatJid);
     return lidNumber !== null && whatsAppNumberForms(context.me.number).includes(lidNumber);
   }
@@ -484,12 +492,19 @@ async function numberOf(
   jids: ReadonlyArray<string | null | undefined>,
   context: WhatsAppInboundContext,
 ): Promise<string | null> {
-  for (const jid of jids) if (jid && isPnUser(jid)) return userOf(jidNormalizedUser(jid));
-  for (const jid of jids)
-    if (jid && isLidUser(jid)) {
-      const number = await context.numberForLid(jidNormalizedUser(jid));
+  for (const jid of jids) {
+    if (!jid) continue;
+    const normalized = jidNormalizedUser(jid) || jid;
+    if (isPnUser(normalized) || isHostedPnUser(normalized)) return userOf(normalized);
+  }
+  for (const jid of jids) {
+    if (!jid) continue;
+    const normalized = jidNormalizedUser(jid) || jid;
+    if (isLidUser(normalized) || isHostedLidUser(normalized)) {
+      const number = await context.numberForLid(normalized);
       if (number) return number;
     }
+  }
   return null;
 }
 

@@ -96,6 +96,11 @@ import { type TelegramAppPort, telegramLinkUrl } from "./telegram/telegram-conne
 import { telegramOrchestratorMemories, telegramOrchestratorProfile } from "./telegram/telegram-orchestrator";
 import { parseTelegramUpdate, telegramLink, telegramRemoval } from "./telegram/telegram-updates";
 import { WHATSAPP_HISTORY_KEEP_MS } from "./whatsapp/whatsapp-archive";
+import {
+  describeWhatsAppMediaFileSmart,
+  extractSelfChatMediaContext,
+  normalizeSpokenSelfChatCommand as normalizeMacSpokenSelfChatCommand,
+} from "./whatsapp/mac-local-media";
 import { WhatsAppConnect } from "./whatsapp/whatsapp-connect";
 import { isOtherOpenBotPost } from "./whatsapp/whatsapp-loop-guard";
 import { whatsAppOrchestratorMemories, whatsAppOrchestratorProfile } from "./whatsapp/whatsapp-orchestrator";
@@ -233,115 +238,47 @@ function resolveGeminiApiKeyForMedia(): string {
   return "";
 }
 
+function normalizeContactLookup(value: string): string {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function isRawMediaFilename(value: string): boolean {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return false;
+  return /^(?:voice|audio|image|video|file)-[A-Za-z0-9_-]+(?:\.[a-z0-9]{1,8})?$/i.test(trimmed) || /^sticker\.webp$/i.test(trimmed);
+}
+
+function formatWhatsAppFallbackAttachment(file: InboundFile): string {
+  const name = String(file.name ?? "").trim();
+  const mime = String(file.mimeType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  if (mime.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(name)) {
+    return `🎤 (áudio de voz recebido${name ? `: ${name}` : ""} — transcrição automática indisponível no momento; responda confirmando o recebimento ou pedindo um resumo em texto)`;
+  }
+  if (mime.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif)$/i.test(name)) {
+    return `🖼️ (imagem recebida${name ? `: ${name}` : ""} — sem descrição automática disponível)`;
+  }
+  if (mime === "application/pdf" || /\.pdf$/i.test(name)) {
+    return `📄 (documento PDF recebido${name ? `: ${name}` : ""} — sem leitura automática disponível)`;
+  }
+  if (mime.startsWith("video/") || /\.(mp4|mov|mkv|webm)$/i.test(name)) {
+    return `🎬 (vídeo recebido${name ? `: ${name}` : ""})`;
+  }
+  return `📎 (anexo recebido: ${name || file.mimeType || "anexo"})`;
+}
+
 async function describeWhatsAppMediaFile(filePath: string, mimeType: string): Promise<string | null> {
   try {
     if (!existsSync(filePath)) return null;
-    try {
-      const macLocalMediaModulePath = "./whatsapp/mac-local-media";
-      const mod = (await import(macLocalMediaModulePath)) as {
-        describeWhatsAppMediaFileSmart?: (
-          filePath: string,
-          mimeType: string,
-          options?: { apiKey?: string; fetchImpl?: typeof fetch },
-        ) => Promise<string | null>;
-      };
-      if (typeof mod.describeWhatsAppMediaFileSmart === "function") {
-        const smartResult = await mod.describeWhatsAppMediaFileSmart(filePath, mimeType, {
-          apiKey: resolveGeminiApiKeyForMedia(),
-          fetchImpl: globalThis.fetch,
-        });
-        if (smartResult) return smartResult;
-      }
-    } catch {}
-    const bytes = readFileSync(filePath);
-    if (bytes.byteLength === 0 || bytes.byteLength > 12 * 1024 * 1024) return null;
-    const isAudio = mimeType.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(filePath);
-    const isImage = mimeType.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(filePath);
-    const isPdf = mimeType.split(";")[0]?.trim() === "application/pdf" || /\.pdf$/i.test(filePath);
-    if (isPdf && bytes.byteLength > 10 * 1024 * 1024) return null;
-    if (!isAudio && !isImage && !isPdf) return null;
-    const normalizedMime = isPdf
-      ? "application/pdf"
-      : isAudio
-        ? mimeType.split(";")[0]?.trim() || "audio/ogg"
-        : mimeType.split(";")[0]?.trim() || "image/jpeg";
-    const promptText = isPdf
-      ? "Resuma este documento PDF em português em 1 frase curta (máximo 18 palavras)."
-      : isAudio
-        ? "Transcreva exatamente o que é dito neste áudio em português, em uma única linha, sem comentários extras."
-        : "Descreva esta imagem em português de forma muito curta (máximo 12 palavras).";
-    const base64Data = bytes.toString("base64");
-
-    // 1. Primary Fast Cloud Path (gemini-2.5-flash -> fallback gemini-2.0-flash with thinkingBudget: 0)
-    const apiKey = resolveGeminiApiKeyForMedia();
-    if (apiKey) {
-      for (const modelId of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
-        try {
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: promptText },
-                      { inline_data: { mime_type: normalizedMime, data: base64Data } },
-                    ],
-                  },
-                ],
-                generationConfig: {
-                  temperature: 0.1,
-                  maxOutputTokens: 160,
-                  ...(modelId.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-                },
-              }),
-              signal: AbortSignal.timeout(6_500),
-            },
-          );
-          if (response.ok) {
-            const data = (await response.json()) as any;
-            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (text) {
-              if (isPdf) return `📄 (PDF: ${text})`;
-              return isAudio ? `🎤 (áudio): "${text}"` : `🖼️ (foto: ${text})`;
-            }
-          }
-        } catch {}
-      }
-    }
-
-    // 2. Local Metal 4 Fallback for Images via TurboFieldfareServer (gemma4.vision.gturbo @ 127.0.0.1:8080)
-    if (isImage) {
-      try {
-        const localRes = await fetch("http://127.0.0.1:8080/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "gemma-4-26b-a4b-it",
-            messages: [
-              {
-                role: "user",
-                content: [
-                  { type: "text", text: promptText },
-                  { type: "image_url", image_url: { url: `data:${normalizedMime};base64,${base64Data}` } },
-                ],
-              },
-            ],
-            max_tokens: 60,
-            temperature: 0.1,
-          }),
-          signal: AbortSignal.timeout(15_000),
-        });
-        if (localRes.ok) {
-          const localData = (await localRes.json()) as any;
-          const localText = localData?.choices?.[0]?.message?.content?.trim();
-          if (localText) return `🖼️ (foto: ${localText})`;
-        }
-      } catch {}
-    }
-
+    const smartResult = await describeWhatsAppMediaFileSmart(filePath, mimeType, {
+      apiKey: resolveGeminiApiKeyForMedia(),
+      fetchImpl: globalThis.fetch,
+    });
+    if (smartResult) return smartResult;
     return null;
   } catch {
     return null;
@@ -354,67 +291,14 @@ async function extractWhatsAppSelfChatAttachmentContext(
 ): Promise<WhatsAppSelfChatAttachmentContext | null> {
   try {
     if (!existsSync(filePath)) return null;
-    const isAudio = mimeType.startsWith("audio/") || /\.(ogg|opus|mp3|m4a|wav)$/i.test(filePath);
-    const isImage = mimeType.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/i.test(filePath);
-    const isPdf = mimeType.split(";")[0]?.trim() === "application/pdf" || /\.pdf$/i.test(filePath);
-    const kind: WhatsAppSelfChatAttachmentContext["kind"] = isPdf
-      ? "pdf"
-      : isAudio
-        ? "audio"
-        : isImage
-          ? "image"
-          : "other";
-
-    let rawText = "";
-    try {
-      const macLocalMediaModulePath = "./whatsapp/mac-local-media";
-      const mod = (await import(macLocalMediaModulePath)) as {
-        extractSelfChatMediaContext?: (
-          filePath: string,
-          mimeType: string,
-          options?: { apiKey?: string; fetchImpl?: typeof fetch },
-        ) => Promise<WhatsAppSelfChatAttachmentContext | null>;
-        runLocalVisionOcr?: (filePath: string) => Promise<{ ok: boolean; text: string }>;
-        runLocalPdfExtract?: (filePath: string) => Promise<{ ok: boolean; text: string }>;
-        runLocalAppleSpeech?: (filePath: string, locale?: string) => Promise<{ ok: boolean; text: string }>;
-      };
-      if (typeof mod.extractSelfChatMediaContext === "function") {
-        const extracted = await mod.extractSelfChatMediaContext(filePath, mimeType, {
-          apiKey: resolveGeminiApiKeyForMedia(),
-          fetchImpl: globalThis.fetch,
-        });
-        if (extracted && (extracted.rawText || extracted.summary)) {
-          return extracted;
-        }
-      }
-      if (kind === "image" && typeof mod.runLocalVisionOcr === "function") {
-        const ocr = await mod.runLocalVisionOcr(filePath);
-        if (ocr.ok && ocr.text.trim()) rawText = ocr.text.trim();
-      } else if (kind === "pdf" && typeof mod.runLocalPdfExtract === "function") {
-        const pdf = await mod.runLocalPdfExtract(filePath);
-        if (pdf.ok && pdf.text.trim()) rawText = pdf.text.trim();
-      } else if (kind === "audio" && typeof mod.runLocalAppleSpeech === "function") {
-        const speech = await mod.runLocalAppleSpeech(filePath, "pt-BR");
-        if (speech.ok && speech.text.trim()) rawText = speech.text.trim();
-      }
-    } catch {}
-
-    const summary = await describeWhatsAppMediaFile(filePath, mimeType);
-    if (!rawText && summary) {
-      rawText = summary
-        .replace(/^🖼️\s*\(foto(?:\/OCR)?:\s*/i, "")
-        .replace(/^🎤\s*\(áudio\):\s*"?/i, "")
-        .replace(/^📄\s*\(PDF[^:]*:\s*/i, "")
-        .replace(/["')]+$/g, "")
-        .trim();
+    const extracted = await extractSelfChatMediaContext(filePath, mimeType, {
+      apiKey: resolveGeminiApiKeyForMedia(),
+      fetchImpl: globalThis.fetch,
+    });
+    if (extracted && (extracted.rawText || extracted.summary)) {
+      return extracted;
     }
-
-    if (!rawText && !summary) return null;
-    return {
-      kind,
-      rawText: rawText || summary || "",
-      summary,
-    };
+    return null;
   } catch {
     return null;
   }
@@ -423,17 +307,7 @@ async function extractWhatsAppSelfChatAttachmentContext(
 async function resolveSpokenSelfChatCommand(transcript: string): Promise<string | null> {
   const cleaned = String(transcript ?? "").trim();
   if (!cleaned) return null;
-  try {
-    const macLocalMediaModulePath = "./whatsapp/mac-local-media";
-    const mod = (await import(macLocalMediaModulePath)) as {
-      normalizeSpokenSelfChatCommand?: (text: string) => string | null;
-    };
-    if (typeof mod.normalizeSpokenSelfChatCommand === "function") {
-      const res = mod.normalizeSpokenSelfChatCommand(cleaned);
-      if (res) return res;
-    }
-  } catch {}
-  return normalizeSpokenSelfChatCommand(cleaned);
+  return normalizeMacSpokenSelfChatCommand(cleaned) ?? normalizeSpokenSelfChatCommand(cleaned);
 }
 const LIVE_STATES = new Set<MessagingConnectionState>(["connecting", "connected", "reconnecting", "rate_limited"]);
 const STARTING_STATES = new Set<MessagingConnectionState>(["connecting", "reconnecting", "rate_limited"]);
@@ -468,6 +342,7 @@ export class MessagingService {
   readonly #whatsappCopilotBusyUntil = new Map<string, number>();
   readonly #lastWhatsAppPlaceByConnection = new Map<string, string>();
   readonly #whatsAppPlaceByContactName = new Map<string, string>();
+  readonly #knownWhatsAppContacts = new Map<string, string>();
   readonly #lastWhatsAppTargetByAgent = new Map<
     string,
     {
@@ -597,6 +472,14 @@ export class MessagingService {
     if (this.#downloadsRoot.includes("test")) {
       return join(this.#downloadsRoot, "whatsapp-copilot-state.json");
     }
+    if (process.platform === "win32") {
+      return join(
+        process.env.APPDATA || join(homedir(), "AppData", "Roaming"),
+        "OpenBot",
+        "automation",
+        "whatsapp-copilot-state.json",
+      );
+    }
     return join(homedir(), "Library", "Application Support", "OpenBot", "automation", "whatsapp-copilot-state.json");
   }
 
@@ -619,6 +502,7 @@ export class MessagingService {
             sendAt: string;
             status?: string;
           }>;
+          knownContacts?: Record<string, string>;
         };
         if (raw?.focusMode && typeof raw.focusMode === "object") {
           if (typeof raw.focusMode.enabled === "boolean") {
@@ -661,6 +545,13 @@ export class MessagingService {
             }
           }
         }
+        if (raw?.knownContacts && typeof raw.knownContacts === "object") {
+          for (const [key, jid] of Object.entries(raw.knownContacts)) {
+            if (typeof key === "string" && typeof jid === "string" && key.trim() && jid.includes("@")) {
+              this.#knownWhatsAppContacts.set(key, jid);
+            }
+          }
+        }
       }
     } catch {}
     if (armTimers) {
@@ -689,6 +580,9 @@ export class MessagingService {
             ...entry,
             status: "scheduled",
           })),
+        ...(this.#knownWhatsAppContacts.size > 0
+          ? { knownContacts: Object.fromEntries([...this.#knownWhatsAppContacts.entries()].slice(-200)) }
+          : {}),
       };
       writeFileSync(statePath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
     } catch {}
@@ -930,6 +824,48 @@ export class MessagingService {
     return this.getWhatsAppFocusMode();
   }
 
+  #rememberWhatsAppContactTarget(
+    connectionId: string,
+    authorName: string,
+    authorId: string,
+    platformChannelId: string,
+  ): void {
+    if (!connectionId || !platformChannelId) return;
+    this.#lastWhatsAppPlaceByConnection.set(connectionId, platformChannelId);
+    const cleanName = authorName.trim();
+    const cleanId = authorId.trim();
+    let persistedChanged = false;
+    if (cleanName) {
+      const lower = cleanName.toLowerCase();
+      const norm = normalizeContactLookup(cleanName);
+      this.#whatsAppPlaceByContactName.set(`${connectionId}:${lower}`, platformChannelId);
+      if (norm && norm !== lower) {
+        this.#whatsAppPlaceByContactName.set(`${connectionId}:${norm}`, platformChannelId);
+      }
+      if (norm && norm !== "whatsapp") {
+        const persistedKey = `${connectionId}:${norm}`;
+        if (this.#knownWhatsAppContacts.get(persistedKey) !== platformChannelId) {
+          this.#knownWhatsAppContacts.set(persistedKey, platformChannelId);
+          persistedChanged = true;
+        }
+      }
+    }
+    if (cleanId) {
+      const normId = normalizeContactLookup(cleanId);
+      if (normId) {
+        this.#whatsAppPlaceByContactName.set(`${connectionId}:${normId}`, platformChannelId);
+        const persistedKey = `${connectionId}:${normId}`;
+        if (this.#knownWhatsAppContacts.get(persistedKey) !== platformChannelId) {
+          this.#knownWhatsAppContacts.set(persistedKey, platformChannelId);
+          persistedChanged = true;
+        }
+      }
+    }
+    if (persistedChanged) {
+      this.#saveWhatsAppCopilotState();
+    }
+  }
+
   resolveWhatsAppContactTarget(
     contact: string,
     preferredConnectionId?: string,
@@ -937,6 +873,7 @@ export class MessagingService {
     const raw = String(contact ?? "").trim();
     if (!raw) return null;
     const lower = raw.toLowerCase();
+    const norm = normalizeContactLookup(raw);
 
     const connectionIds: string[] = [];
     const pushConn = (id: string | undefined) => {
@@ -953,38 +890,54 @@ export class MessagingService {
     }
     if (connectionIds.length === 0) return null;
 
+    const matchesLookup = (candidate: string): boolean => {
+      const cNorm = normalizeContactLookup(candidate);
+      return Boolean(cNorm && norm && (cNorm === norm || cNorm.includes(norm) || norm.includes(cNorm)));
+    };
+
     for (const connectionId of connectionIds) {
-      if (lower === "last" || lower === "ultimo" || lower === "último") {
+      if (norm === "last" || norm === "ultimo") {
         const lastPlace = this.#lastWhatsAppPlaceByConnection.get(connectionId);
         if (lastPlace) return { connectionId, platformChannelId: lastPlace };
       }
 
       if (raw.includes("@")) {
-        return { connectionId, platformChannelId: raw };
+        return {
+          connectionId,
+          platformChannelId: raw.endsWith("@c.us") ? `${raw.slice(0, -5)}@s.whatsapp.net` : raw,
+        };
       }
 
-      const directByName = this.#whatsAppPlaceByContactName.get(`${connectionId}:${lower}`);
+      const directByName =
+        this.#whatsAppPlaceByContactName.get(`${connectionId}:${lower}`) ??
+        this.#whatsAppPlaceByContactName.get(`${connectionId}:${norm}`) ??
+        this.#knownWhatsAppContacts.get(`${connectionId}:${norm}`);
       if (directByName) {
         return { connectionId, platformChannelId: directByName };
       }
 
-      for (const [key, placeId] of this.#whatsAppPlaceByContactName.entries()) {
-        if (!key.startsWith(`${connectionId}:`)) continue;
-        const savedName = key.slice(connectionId.length + 1);
-        if (savedName && (savedName === lower || savedName.includes(lower) || lower.includes(savedName))) {
-          return { connectionId, platformChannelId: placeId };
+      for (const map of [this.#whatsAppPlaceByContactName, this.#knownWhatsAppContacts]) {
+        for (const [key, placeId] of map.entries()) {
+          if (!key.startsWith(`${connectionId}:`)) continue;
+          const savedName = key.slice(connectionId.length + 1);
+          if (matchesLookup(savedName)) {
+            return { connectionId, platformChannelId: placeId };
+          }
+        }
+      }
+
+      for (const target of [...this.#lastWhatsAppTargetByAgent.values(), ...this.#whatsappUiBlockTargets.values()]) {
+        if (target.connectionId !== connectionId) continue;
+        const channelUser = target.platformChannelId.split("@")[0]?.split(":")[0] ?? "";
+        if (matchesLookup(target.authorName) || target.platformChannelId === raw || (channelUser && channelUser === raw)) {
+          return { connectionId, platformChannelId: target.platformChannelId };
         }
       }
 
       const allowedSenders = this.#threads.store.allowedSenders?.(connectionId) ?? [];
       const matchedSender = allowedSenders.find((sender) => {
-        const sName = String(sender.name ?? "").trim().toLowerCase();
         const sId = String(sender.id ?? "").trim().toLowerCase();
-        return (
-          sName === lower ||
-          (sName && (sName.includes(lower) || lower.includes(sName))) ||
-          sId === lower
-        );
+        return matchesLookup(String(sender.name ?? "")) || sId === lower || sId === norm;
       });
       if (matchedSender) {
         const senderId = String(matchedSender.id).trim();
@@ -1006,8 +959,12 @@ export class MessagingService {
           contacts?: Record<string, { contactName?: string }>;
         };
         for (const [channelId, info] of Object.entries(parsed.contacts ?? {})) {
-          const cName = String(info?.contactName ?? "").trim().toLowerCase();
-          if (cName && (cName === lower || cName.includes(lower) || lower.includes(cName))) {
+          const channelUser = channelId.split("@")[0]?.split(":")[0] ?? "";
+          if (
+            matchesLookup(String(info?.contactName ?? "")) ||
+            channelId.toLowerCase() === lower ||
+            (channelUser && channelUser === raw)
+          ) {
             return { connectionId: connectionIds[0]!, platformChannelId: channelId };
           }
         }
@@ -1015,7 +972,7 @@ export class MessagingService {
     }
 
     const digits = raw.replace(/\D/g, "");
-    if (digits.length >= 8 && /^\+?[\d\s()-]+$/.test(raw)) {
+    if (digits.length >= 8 && /^\+?[\d\s().-]+$/.test(raw)) {
       return {
         connectionId: connectionIds[0]!,
         platformChannelId: `${digits}@s.whatsapp.net`,
@@ -1040,7 +997,36 @@ export class MessagingService {
     if (!cleanText) {
       return { ok: false, error: "Message text is required." };
     }
-    const resolved = this.resolveWhatsAppContactTarget(input.contact, input.connectionId);
+    let resolved = this.resolveWhatsAppContactTarget(input.contact, input.connectionId);
+    if (!resolved) {
+      const normQuery = normalizeContactLookup(input.contact);
+      const candidates = [
+        ...(input.connectionId ? [input.connectionId] : []),
+        ...[...this.#live.entries()]
+          .filter(([id, live]) => live.record.platform === "whatsapp" && id !== input.connectionId)
+          .map(([id]) => id),
+      ];
+      for (const connectionId of candidates) {
+        const live = this.#live.get(connectionId);
+        if (!live?.identity) continue;
+        const listed = await Effect.runPromise(
+          live.adapter.places().pipe(Effect.catch(() => Effect.succeed({ places: [] }))),
+        );
+        const matched = listed.places.find((place) => {
+          const pNorm = normalizeContactLookup(place.name);
+          const pIdUser = place.id.split("@")[0]?.split(":")[0] ?? "";
+          return (
+            place.id === input.contact.trim() ||
+            (pIdUser && pIdUser === input.contact.trim()) ||
+            (pNorm && normQuery && (pNorm === normQuery || pNorm.includes(normQuery) || normQuery.includes(pNorm)))
+          );
+        });
+        if (matched) {
+          resolved = { connectionId, platformChannelId: matched.id };
+          break;
+        }
+      }
+    }
     if (!resolved) {
       return { ok: false, error: `Could not resolve WhatsApp contact target: ${input.contact}` };
     }
@@ -2194,7 +2180,12 @@ export class MessagingService {
           .pipe(Effect.catch(() => Effect.void));
       if (workflows !== "none") return;
     }
-    const agentId = existing?.agentId ?? this.#orchestrator(live.record) ?? poster;
+    const agentId =
+      existing?.agentId ??
+      (live.record.platform === "whatsapp"
+        ? this.#whatsAppCopilotAgentId(live.record)
+        : this.#orchestrator(live.record)) ??
+      poster;
     if (live.record.platform === "whatsapp") {
       const isSelfChat = isWhatsAppOwnerSelfChatMessage(
         message,
@@ -2289,7 +2280,7 @@ export class MessagingService {
           yield* messagingIo(() => rm(mediaStaging, { recursive: true, force: true })).pipe(
             Effect.catch(() => Effect.void),
           );
-          const fallbackAttachment = `📎 (${firstFile.name || firstFile.mimeType || "anexo"})`;
+          const fallbackAttachment = formatWhatsAppFallbackAttachment(firstFile);
           const summaryOrFallback = mediaSummary ?? fallbackAttachment;
           const isFilenameOnly = !messageText || messageText === firstFile.name;
           messageText = isFilenameOnly ? summaryOrFallback : `${summaryOrFallback} — ${messageText}`;
@@ -2437,6 +2428,22 @@ export class MessagingService {
     return id && this.#agents.listAgents().some((agent) => agent.id === id) ? id : null;
   }
 
+  #whatsAppCopilotAgentId(record: MessagingConnectionRecord): string | null {
+    const agents = this.#agents.listAgents();
+    const configuredId = this.#orchestrator(record);
+    const configured = configuredId ? agents.find((agent) => agent.id === configuredId) : undefined;
+    const copilotNamed = agents.find((agent) => normalizeContactLookup(agent.name) === "copiloto whatsapp");
+    if (configured) {
+      const configuredIsCopilot =
+        configured.name.toLowerCase().includes("copiloto") ||
+        configured.title.toLowerCase().includes("copiloto") ||
+        configured.model.toLowerCase().includes("copiloto");
+      if (!configuredIsCopilot && copilotNamed) return copilotNamed.id;
+      return configured.id;
+    }
+    return copilotNamed?.id ?? agents.find((agent) => agent.name.toLowerCase().includes("whatsapp"))?.id ?? null;
+  }
+
   readonly #download = Effect.fn("MessagingService.download")(function* (
     this: MessagingService,
     adapter: MessagingAdapter,
@@ -2568,7 +2575,7 @@ export class MessagingService {
     if (!live?.identity) return { error: MESSAGING_NOT_RUNNING, failure: "not-running" as const };
     const resolvedChannelId =
       live.record.platform === "whatsapp" && !named.platformChannelId.includes("@")
-        ? (this.#whatsAppPlaceByContactName.get(`${connectionId}:${named.platformChannelId.trim().toLowerCase()}`) ??
+        ? (this.resolveWhatsAppContactTarget(named.platformChannelId, connectionId)?.platformChannelId ??
           this.#lastWhatsAppPlaceByConnection.get(connectionId) ??
           named.platformChannelId)
         : named.platformChannelId;
@@ -3078,7 +3085,11 @@ export class MessagingService {
     const agents = this.#agents.listAgents();
     if (preferredConnectionId) {
       const record = this.#threads.store.connection(preferredConnectionId);
-      const orchId = record ? this.#orchestrator(record) : null;
+      const orchId = record
+        ? record.platform === "whatsapp"
+          ? this.#whatsAppCopilotAgentId(record)
+          : this.#orchestrator(record)
+        : null;
       const orchAgent = orchId ? agents.find((a) => a.id === orchId) : null;
       if (orchAgent?.workspacePath) return orchAgent.workspacePath;
     }
@@ -3802,13 +3813,12 @@ export class MessagingService {
     text: string;
     messageId: string;
   }): void {
-    this.#lastWhatsAppPlaceByConnection.set(input.connectionId, input.platformChannelId);
-    if (input.authorName.trim()) {
-      this.#whatsAppPlaceByContactName.set(
-        `${input.connectionId}:${input.authorName.trim().toLowerCase()}`,
-        input.platformChannelId,
-      );
-    }
+    this.#rememberWhatsAppContactTarget(
+      input.connectionId,
+      input.authorName,
+      input.authorId,
+      input.platformChannelId,
+    );
     if (this.#whatsappFocusMode.enabled) {
       const authorNameLower = input.authorName.trim().toLowerCase();
       const authorIdLower = input.authorId.trim().toLowerCase();
@@ -3893,9 +3903,10 @@ export class MessagingService {
     this.#whatsappCopilotBatches.delete(key);
     clearTimeout(batch.timer);
     this.#whatsappCopilotBusyUntil.set(batch.agentId, Date.now() + WHATSAPP_COPILOT_BUSY_SAFETY_MS);
-    this.#lastWhatsAppPlaceByConnection.set(batch.connectionId, batch.platformChannelId);
-    this.#whatsAppPlaceByContactName.set(
-      `${batch.connectionId}:${batch.authorName.trim().toLowerCase()}`,
+    this.#rememberWhatsAppContactTarget(
+      batch.connectionId,
+      batch.authorName,
+      batch.authorId,
       batch.platformChannelId,
     );
     const combinedText = batch.messages.join(" / ");
@@ -4029,11 +4040,16 @@ export class MessagingService {
       for (let i = 0; i < latestEntries.length; i += 1) {
         const current = latestEntries[i];
         if (!current || isFromContact(current) || !current.text?.trim()) continue;
+        const replyText = current.text.trim();
+        if (isRawMediaFilename(replyText) || (current.files?.length && replyText === current.files[0]?.name)) continue;
         let prevIncoming = "";
         for (let j = i - 1; j >= 0; j -= 1) {
           const candidate = latestEntries[j];
           if (candidate && isFromContact(candidate) && candidate.text?.trim()) {
-            prevIncoming = candidate.text.trim();
+            const candidateText = candidate.text.trim();
+            if (!isRawMediaFilename(candidateText) && !(candidate.files?.length && candidateText === candidate.files[0]?.name)) {
+              prevIncoming = candidateText;
+            }
             break;
           }
         }
@@ -4042,7 +4058,7 @@ export class MessagingService {
           batch.platformChannelId,
           batch.authorName,
           prevIncoming,
-          current.text.trim(),
+          replyText,
         );
       }
       let learnedLines: string[] = [];

@@ -2589,6 +2589,18 @@ export class AutomationServer {
         }),
       );
       const record = isDynamicRecord(remote) ? remote : {};
+      if (record.ok === false) {
+        const errorMessage = isString(record.error)
+          ? record.error
+          : `Failed to send WhatsApp message to ${contact}.`;
+        send(response, 400, {
+          ok: false,
+          sent: false,
+          contact,
+          error: errorMessage,
+        });
+        return;
+      }
       const messageId = isString(record.messageId)
         ? record.messageId
         : isString(record.id)
@@ -2598,7 +2610,11 @@ export class AutomationServer {
         id: messageId,
         messageId,
         contact,
-        jid: isString(record.jid) ? record.jid : normalizedJid,
+        jid: isString(record.platformChannelId)
+          ? record.platformChannelId
+          : isString(record.jid)
+            ? record.jid
+            : normalizedJid,
         text,
         connectionId: isString(record.connectionId) ? record.connectionId : (connectionId ?? "default"),
         sent: typeof record.sent === "boolean" ? record.sent : true,

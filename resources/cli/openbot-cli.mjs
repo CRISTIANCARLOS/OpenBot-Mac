@@ -3995,12 +3995,22 @@ const OPENBOT_MCP_TOOLS = [
 ];
 
 async function runPythonStandardAgentCli(pyArgs) {
-  const scriptPath = join(dirname(dirname(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")))), "scripts", "vibra_standard_agent.py");
-  const pyExe = existsSync("C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe")
-    ? "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe"
-    : "python";
+  const cliRoot = dirname(dirname(dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"))));
+  const scriptCandidates = [
+    join(cliRoot, "scripts", "vibra_standard_agent.py"),
+    "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py",
+  ];
+  const scriptPath = scriptCandidates.find((p) => existsSync(p)) || scriptCandidates[0];
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const pyCandidates = [
+    join(home, ".venv", "Scripts", "python.exe"),
+    join(localAppData, "Programs", "Python", "Python314", "python.exe"),
+    "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+  ];
+  const pyExe = pyCandidates.find((p) => existsSync(p)) || "python";
   return await new Promise((resolve, reject) => {
-    execFile(pyExe, [scriptPath, ...pyArgs], { timeout: 180_000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(pyExe, [scriptPath, ...pyArgs], { timeout: 180_000, maxBuffer: 10 * 1024 * 1024, windowsHide: true }, (err, stdout, stderr) => {
       if (err) {
         reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
         return;

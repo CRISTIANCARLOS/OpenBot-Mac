@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { type ClientSideConnection, type InitializeResponse, RequestError } from "@agentclientprotocol/sdk";
 import {
@@ -232,6 +232,23 @@ function opencodeEnv(cli: AgentCliInfo): Record<string, string> {
     OPENCODE_DISABLE_CLAUDE_CODE_PROMPT: "1",
     OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
   };
+}
+
+function openCodeCorporateTlsEnv(inherited: NodeJS.ProcessEnv): Record<string, string> {
+  if (process.platform !== "win32") return {};
+  const result: Record<string, string> = {};
+  const azureDir = join(homedir(), ".azure");
+  const caBundle = join(azureDir, "ca-bundle.pem");
+  if (existsSync(caBundle)) {
+    for (const key of ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"] as const) {
+      if (!inherited[key]?.trim()) result[key] = caBundle;
+    }
+  }
+  const opensslConf = join(azureDir, "openssl.cnf");
+  if (existsSync(opensslConf) && !inherited.OPENSSL_CONF?.trim()) {
+    result.OPENSSL_CONF = opensslConf;
+  }
+  return result;
 }
 
 type ProviderSignIn =
@@ -906,6 +923,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
             Effect.runSync(hasOpenCodeMediaSignIn(processEnv));
           return {
             ...agentEnvironment,
+            ...openCodeCorporateTlsEnv({ ...process.env, ...agentEnvironment }),
             ...opencodeEnv(cli),
             ...openCodeWindowsShellEnv({ ...process.env, ...cliPathEnvironment(cli), ...agentEnvironment }),
             ...openCodeAgentDefaultsEnv(
@@ -974,6 +992,7 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         env: {},
         redactValues: openCodeEndpointSecrets(context),
         extraEnv: () => ({
+          ...openCodeCorporateTlsEnv(process.env),
           ...opencodeEnv(cli),
           ...openCodeConfigEnv(OPENCODE_PROFILE_CONFIG, openCodeEndpoints(context), context.apiKey("opencode")),
           ...clearedInheritedOpenCodeKeyEnv(context.apiKey("opencode")),

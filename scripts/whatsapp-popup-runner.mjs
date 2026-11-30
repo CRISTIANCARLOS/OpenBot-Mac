@@ -11,7 +11,8 @@
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const payloadPath = process.argv[2];
 const timeoutSec = Number(process.argv[3] || 30) || 30;
@@ -21,13 +22,14 @@ if (!payloadPath || !existsSync(payloadPath)) {
   process.exit(1);
 }
 
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(SCRIPT_DIR, "..");
 const openbotAppData = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
 mkdirSync(openbotAppData, { recursive: true });
 const pidFile = join(openbotAppData, "whatsapp-popup.pid");
 const lastResultFile = join(openbotAppData, "whatsapp-popup-last-result.json");
 const resultPath = `${payloadPath}.result.json`;
 
-// Fecha eventual popup anterior em aberto
 try {
   if (existsSync(pidFile)) {
     const oldPid = Number(readFileSync(pidFile, "utf8").trim());
@@ -39,7 +41,12 @@ try {
   }
 } catch {}
 
-const psScript = "D:\\OpenBot-Mac\\scripts\\whatsapp-copilot-popup.ps1";
+const psScript = existsSync(join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1"))
+  ? join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1")
+  : "D:\\OpenBot-Mac\\scripts\\whatsapp-copilot-popup.ps1";
+const openbotCliMjs = existsSync(join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs"))
+  ? join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs")
+  : "D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs";
 const psArgs = [
   "-NoProfile",
   "-STA",
@@ -84,7 +91,7 @@ const child = execFile("powershell.exe", psArgs, { windowsHide: true }, async ()
           execFile(
             process.execPath,
             [
-              "D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs",
+              openbotCliMjs,
               "whatsapp",
               "send",
               String(result.contact),

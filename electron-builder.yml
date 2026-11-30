@@ -143,6 +143,16 @@ win:
       to: remote-desktop-runtime
     - from: build/cua-driver/win32/x64
       to: cua-driver/win32/x64
+    - from: scripts
+      to: scripts
+      filter:
+        - "vibra_standard_agent.py"
+        - "vibra-opencode-acp.mjs"
+        - "flow_watchdog_monitor.py"
+        - "rhhealth_aso_monitor.py"
+        - "whatsapp-copilot-popup.ps1"
+        - "whatsapp-popup-runner.mjs"
+        - "trigger-autosigs-webhook.ps1"
   target:
     - target: nsis
       arch:

@@ -194,6 +194,11 @@ import type { TraceFile } from "./trace-file";
 import { setIpcCallObserver } from "./trusted-ipc";
 import { macShipItDirectory, shipItInstallInProgress } from "./update-install-guard";
 import { UPDATE_INSTALL_TIMEOUT_MS } from "./update-service";
+import {
+  registerWhatsAppCopilotPopupSender,
+  startNativeWhatsAppCopilotPopupServer,
+  stopNativeWhatsAppCopilotPopupServer,
+} from "./whatsapp-copilot-popup-window";
 import { setInitialWindowGlass, setWindowAppearance } from "./window-appearance";
 import { placeWindowButtons } from "./window-buttons";
 import { clearEarlierWindowsNotifications } from "./windows-notification-history";
@@ -1741,6 +1746,20 @@ if (!hasSingleInstanceLock) {
         app.quit();
       });
       registerIpcHandlers(built);
+      if (process.platform === "win32" && !localServerChild && !serverMode && !hostedServer) {
+        startNativeWhatsAppCopilotPopupServer();
+        registerWhatsAppCopilotPopupSender(({ contact, text, connectionId }) =>
+          built.messaging.sendProactiveWhatsAppMessage({
+            contact,
+            text,
+            ...(connectionId ? { connectionId } : {}),
+          }),
+        );
+        teardown.push(0, "native WhatsApp copilot popup", () => {
+          registerWhatsAppCopilotPopupSender(null);
+          stopNativeWhatsAppCopilotPopupServer();
+        });
+      }
       const renewHostSignal = () =>
         void runCauseEffect(built.teamWebRtcBridge.renewHostSignal()).catch((error) =>
           logger.warn("Unable to renew the host Signal connection after sleep:", toLogValue(error)),

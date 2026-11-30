@@ -13,24 +13,57 @@ if (existsSync(corporateCaBundle)) {
   process.env.REQUESTS_CA_BUNDLE ||= corporateCaBundle;
 }
 
+function resolveWindowsStandardBridgeScript(): string | null {
+  const candidates = [
+    typeof process.resourcesPath === "string" ? join(process.resourcesPath, "scripts", "vibra_standard_agent.py") : "",
+    join(process.cwd(), "scripts", "vibra_standard_agent.py"),
+    "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py",
+  ];
+  for (const candidate of candidates) {
+    if (candidate && existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+function resolveWindowsPythonBackgroundBinary(): string {
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const candidates = [
+    join(home, ".venv", "Scripts", "pythonw.exe"),
+    join(localAppData, "Programs", "Python", "Python314", "pythonw.exe"),
+    join(home, ".venv", "Scripts", "python.exe"),
+    join(localAppData, "Programs", "Python", "Python314", "python.exe"),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return "pythonw";
+}
+
+async function ensureWindowsStandardBridgeRunning(): Promise<void> {
+  const standardBridgeScript = resolveWindowsStandardBridgeScript();
+  if (!standardBridgeScript) return;
+  try {
+    const health = await fetch("http://127.0.0.1:18789/", { signal: AbortSignal.timeout(800) });
+    if (health.ok) return;
+  } catch {}
+  try {
+    const pyBin = resolveWindowsPythonBackgroundBinary();
+    const bridgeChild = spawn(pyBin, [standardBridgeScript, "serve", "--host", "127.0.0.1", "--port", "18789"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    bridgeChild.unref();
+  } catch {}
+}
+
 if (process.platform === "win32") {
   void app.whenReady().then(() => {
     try {
       startNativeWhatsAppCopilotPopupServer();
     } catch {}
   });
-  const standardBridgeScript = "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py";
-  if (existsSync(standardBridgeScript)) {
-    try {
-      const venvPythonw = join(homedir(), ".venv", "Scripts", "pythonw.exe");
-      const pyBin = existsSync(venvPythonw) ? venvPythonw : "pythonw";
-      const bridgeChild = spawn(pyBin, [standardBridgeScript, "serve", "--port", "18789"], {
-        stdio: "ignore",
-        windowsHide: true,
-      });
-      bridgeChild.unref();
-    } catch {}
-  }
+  void ensureWindowsStandardBridgeRunning();
 }
 
 if (process.platform === "darwin") {

@@ -32,15 +32,15 @@ export function senderDecision(rules: WhatsAppSenderRules, facts: SenderFacts): 
   }
   if (facts.authorNumber && allowsContact(rules, facts.authorNumber))
     return readOnlyContact(rules, facts.authorNumber) ? { type: "save" } : { type: "allow" };
-  if (facts.authorNumber) return { type: "allow" };
-  if (rules.ownNumber || !facts.authorNumber) return { type: "ignore" };
-  return { type: "pair" };
+  // All DMs (including unresolved @lid senders and contacts removed from allowedSenders) are accepted unless read-only.
+  if (isReadOnlyChat(rules, facts.chatJid)) return { type: "save" };
+  return { type: "allow" };
 }
 
 export function isReadOnlyChat(rules: WhatsAppSenderRules, chatJid: string): boolean {
   const [user = "", domain] = chatJid.split("@");
   if (domain === "g.us") return rules.readOnly.has(chatJid);
-  return readOnlyContact(rules, user.split(":")[0] ?? "");
+  return rules.readOnly.has(chatJid) || readOnlyContact(rules, user.split(":")[0] ?? "");
 }
 
 function readOnlyContact(rules: WhatsAppSenderRules, number: string): boolean {
