@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { homedir } from "node:os";
@@ -1270,8 +1270,60 @@ export function stopNativeWhatsAppCopilotPopupServer(): void {
   }
 }
 
+function ensureLocalGemmaBootedOnAppStart(): void {
+  if (process.platform !== "win32" || process.env.OPENBOT_ENABLE_LOCAL_GEMMA === "0") return;
+  void (async () => {
+    try {
+      const res = await fetch("http://127.0.0.1:8080/health", {
+        method: "GET",
+        signal: AbortSignal.timeout(1_200),
+      });
+      if (res.ok) return;
+    } catch {}
+
+    const gemmaRoot = join(homedir(), ".openbot", "gemma-vulkan");
+    const serverExe = join(gemmaRoot, "bin", "llama-server.exe");
+    const modelPath = join(gemmaRoot, "models", "gemma-4-E2B-it-Q4_0.gguf");
+    const logFile = join(gemmaRoot, "llama-server.log");
+    if (!existsSync(serverExe) || !existsSync(modelPath)) return;
+
+    try {
+      const child = spawn(
+        serverExe,
+        [
+          "-m",
+          modelPath,
+          "--alias",
+          "gemma-4-E2B-it",
+          "-fa",
+          "on",
+          "--no-warmup",
+          "-c",
+          "4096",
+          "-t",
+          "6",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "8080",
+          "--log-file",
+          logFile,
+        ],
+        {
+          cwd: dirname(serverExe),
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        },
+      );
+      child.unref();
+    } catch {}
+  })();
+}
+
 export function startNativeWhatsAppCopilotPopupServer(): void {
   if (process.platform !== "win32") return;
+  ensureLocalGemmaBootedOnAppStart();
 
   const handlePopupResize = (height: number) => {
     if (popupWindow && !popupWindow.isDestroyed()) {
