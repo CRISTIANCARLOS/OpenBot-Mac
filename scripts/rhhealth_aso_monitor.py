@@ -18,11 +18,15 @@ Monitor Diário de ASOs no Portal RHHealth (Vibra Energia) para o OpenBot:
 """
 import argparse
 import base64
+import concurrent.futures
+from html.parser import HTMLParser
 import json
 import os
+import random
 import re
 import sys
 import tempfile
+import threading
 import time
 import pandas as pd
 import requests
@@ -37,6 +41,7 @@ from vibra_common import (  # noqa: E402
     create_ssl_context as _get_ssl_context,
     get_az_access_token,
     get_netskope_ca_bundle,
+    get_vibra_config,
     norm_text as _norm,
     resolve_az_python as _resolve_az_python,
 )
@@ -54,28 +59,64 @@ SKILL_SCRIPTS_DIR = os.environ.get("REHEALTH_SKILL_SCRIPTS_DIR") or os.path.join
 SKILL_DATA_CSV = os.environ.get("REHEALTH_SKILL_DATA_CSV") or os.path.join(_SKILL_BASE_DIR, "data", "pessoas_alvo.csv")
 LEGACY_OUTPUT_DIR = os.environ.get("REHEALTH_LEGACY_OUTPUT_DIR") or os.path.join(_HOME_DIR, "Downloads", "ASOs")
 
-SHAREPOINT_SITE_URL = "https://vibraenergia.sharepoint.com/teams/SSMAS-InspeeseRequisitosLegaisBAERI"
-SHAREPOINT_FOLDER_PATH = "/SST_Entrada_Documentos/Recebidos"
-SHAREPOINT_VIEW_URL = (
-    "https://vibraenergia.sharepoint.com/teams/SSMAS-InspeeseRequisitosLegaisBAERI/"
-    "SST_Entrada_Documentos/Forms/AllItems.aspx?"
-    "id=%2Fteams%2FSSMAS%2DInspeeseRequisitosLegaisBAERI%2FSST%5FEntrada%5FDocumentos%2FRecebidos"
-    "&viewid=8bced3ad%2D15e8%2D46b4%2Da4de%2D723e1f21dfee"
+DEFAULT_VIBRA_CONFIG = {
+    "rhhealth_user": "CRISTIAN.CARLOS",
+    "rhhealth_pass": "188228",
+    "rhhealth_url": "https://portal.rhhealth.com.br/portal/",
+    "sharepoint_bridge_url": (
+        "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/"
+        "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/"
+        "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
+        "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
+    ),
+    "directWebhookUrl": (
+        "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/"
+        "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/"
+        "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
+        "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
+    ),
+    "sharepoint_site_url": "https://vibraenergia.sharepoint.com/teams/SSMAS-InspeeseRequisitosLegaisBAERI",
+    "sharepoint_folder_path": "/SST_Entrada_Documentos/Recebidos",
+    "sharepoint_view_url": (
+        "https://vibraenergia.sharepoint.com/teams/SSMAS-InspeeseRequisitosLegaisBAERI/"
+        "SST_Entrada_Documentos/Forms/AllItems.aspx?"
+        "id=%2Fteams%2FSSMAS%2DInspeeseRequisitosLegaisBAERI%2FSST%5FEntrada%5FDocumentos%2FRecebidos"
+        "&viewid=8bced3ad%2D15e8%2D46b4%2Da4de%2D723e1f21dfee"
+    ),
+}
+
+
+def _ensure_vibra_config_file() -> dict:
+    r"""Garante que %APPDATA%\OpenBot\vibra-config.json exista com valores padrão se ausente."""
+    cfg_path = os.path.join(_appdata_openbot_dir(), "vibra-config.json")
+    if not os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, "w", encoding="utf-8") as f:
+                json.dump(DEFAULT_VIBRA_CONFIG, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
+    return get_vibra_config()
+
+
+_initial_cfg = _ensure_vibra_config_file()
+
+SHAREPOINT_SITE_URL = str(_initial_cfg.get("sharepoint_site_url") or DEFAULT_VIBRA_CONFIG["sharepoint_site_url"])
+SHAREPOINT_FOLDER_PATH = str(_initial_cfg.get("sharepoint_folder_path") or DEFAULT_VIBRA_CONFIG["sharepoint_folder_path"])
+SHAREPOINT_VIEW_URL = str(_initial_cfg.get("sharepoint_view_url") or DEFAULT_VIBRA_CONFIG["sharepoint_view_url"])
+FLOW_BRIDGE_URL = str(
+    _initial_cfg.get("sharepoint_bridge_url")
+    or _initial_cfg.get("directWebhookUrl")
+    or DEFAULT_VIBRA_CONFIG["sharepoint_bridge_url"]
 )
-FLOW_BRIDGE_URL = (
-    "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/"
-    "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/"
-    "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
-    "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
-)
+RHHEALTH_USER = str(_initial_cfg.get("rhhealth_user") or _initial_cfg.get("RHHEALTH_USER") or DEFAULT_VIBRA_CONFIG["rhhealth_user"])
+RHHEALTH_PASS = str(_initial_cfg.get("rhhealth_pass") or _initial_cfg.get("RHHEALTH_PASS") or DEFAULT_VIBRA_CONFIG["rhhealth_pass"])
+RHHEALTH_BASE_URL = str(_initial_cfg.get("rhhealth_url") or DEFAULT_VIBRA_CONFIG["rhhealth_url"])
 
 AZ_PYTHON_EXE = _resolve_az_python()
 NETSKOPE_CA_BUNDLE = get_netskope_ca_bundle()
 
 sys.path.insert(0, SKILL_SCRIPTS_DIR)
 from rehealth_aso_pipeline import (  # noqa: E402
-    DEFAULT_PASS,
-    DEFAULT_USER,
     download_pdf,
     get_employee_pedidos,
     init_driver,
@@ -136,20 +177,17 @@ def _get_flow_access_token() -> str:
 
 
 def _resolve_flow_bridge_url() -> str:
-    env_url = os.environ.get("VIBRA_STANDARD_BRIDGE_URL") or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
-    if env_url and env_url.strip():
-        return env_url.strip()
-    cfg_path = os.path.join(_appdata_openbot_dir(), "vibra-config.json")
-    if os.path.isfile(cfg_path):
-        try:
-            with open(cfg_path, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            if isinstance(cfg, dict):
-                direct_url = cfg.get("directWebhookUrl")
-                if isinstance(direct_url, str) and direct_url.strip():
-                    return direct_url.strip()
-        except Exception:
-            pass
+    cfg = get_vibra_config()
+    url = (
+        os.environ.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+        or os.environ.get("VIBRA_STANDARD_BRIDGE_URL")
+        or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+        or cfg.get("sharepoint_bridge_url")
+        or cfg.get("directWebhookUrl")
+        or cfg.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+    )
+    if url and str(url).strip():
+        return str(url).strip()
     return FLOW_BRIDGE_URL
 
 
@@ -192,6 +230,219 @@ def upload_pdf_to_sharepoint(local_pdf_path: str, sharepoint_filename: str) -> d
     raise RuntimeError(f"Erro ao enviar PDF para SharePoint: {last_err}")
 
 
+class SimpleTableParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self._current_row = []
+        self._current_cell = []
+        self._cell_links = []
+        self._in_cell = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("td", "th"):
+            self._in_cell = True
+            self._current_cell = []
+            self._cell_links = []
+        elif tag == "a" and self._in_cell:
+            href = None
+            title = None
+            for k, v in attrs:
+                if k.lower() == "href":
+                    href = v
+                elif k.lower() == "title":
+                    title = v
+            if href:
+                self._cell_links.append({"href": href, "title": title or ""})
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            self._in_cell = False
+            cell_text = "".join(self._current_cell).strip()
+            self._current_row.append({"text": cell_text, "links": list(self._cell_links)})
+        elif tag == "tr":
+            if self._current_row:
+                self.rows.append(self._current_row)
+            self._current_row = []
+
+    def handle_data(self, data):
+        if self._in_cell:
+            self._current_cell.append(data)
+
+
+def _format_portal_url(path: str) -> str:
+    if not path or path.startswith("http"):
+        return path or ""
+    base = RHHEALTH_BASE_URL.rstrip("/")
+    p = path if path.startswith("/") else "/" + path
+    if p.startswith("/portal/") and base.endswith("/portal"):
+        base = base[:-7]
+    return base + p
+
+
+def _parse_employee_table_html(html: str) -> list[dict]:
+    if not html or "<table" not in html:
+        return []
+    parser = SimpleTableParser()
+    try:
+        parser.feed(html)
+    except Exception:
+        return []
+
+    records = []
+    for r in parser.rows:
+        cols = [c["text"] for c in r]
+        if not cols or any("código unidade" in c.lower() or "razão social" in c.lower() or "cÃ³digo unidade" in c.lower() for c in cols[:3]):
+            continue
+        if len(cols) < 7:
+            continue
+
+        pedidos_url = None
+        for c in r:
+            for link in c.get("links", []):
+                h = link.get("href") or ""
+                if "pedidos_exames/lista_pedidos" in h:
+                    pedidos_url = _format_portal_url(h)
+                    break
+            if pedidos_url:
+                break
+
+        record = {
+            "codigo_unidade": cols[1] if len(cols) > 1 else "",
+            "razao_social": cols[2] if len(cols) > 2 else "",
+            "unidade": cols[3] if len(cols) > 3 else "",
+            "setor": cols[4] if len(cols) > 4 else "",
+            "cargo": cols[5] if len(cols) > 5 else "",
+            "funcionario": cols[6] if len(cols) > 6 else "",
+            "status_cadastro": cols[7] if len(cols) > 7 else "",
+            "pedidos_url": pedidos_url,
+        }
+        records.append(record)
+    return records
+
+
+def _parse_pedidos_table_html(html: str) -> list[dict]:
+    if not html or "<table" not in html:
+        return []
+    parser = SimpleTableParser()
+    try:
+        parser.feed(html)
+    except Exception:
+        return []
+
+    pedidos = []
+    for r in parser.rows:
+        cols = [c["text"] for c in r]
+        if not cols or any("número pedido" in c.lower() or "nÃºmero pedido" in c.lower() or "numero pedido" in c.lower() for c in cols[:2]):
+            continue
+        if len(cols) < 5:
+            continue
+
+        num_pedido = cols[0] if len(cols) > 0 else ""
+        data_pedido = cols[1] if len(cols) > 1 else ""
+        data_exame = cols[2] if len(cols) > 2 else ""
+        tipo_pedido = cols[3] if len(cols) > 3 else ""
+        status_pedido = cols[4] if len(cols) > 4 else ""
+
+        pdf_url = None
+        for c in r:
+            for link in c.get("links", []):
+                h = link.get("href") or ""
+                t = link.get("title") or ""
+                if "anexo" in t.lower() or h.endswith(".pdf") or "api.rhhealth.com.br/ithealth" in h:
+                    if h.startswith("http"):
+                        pdf_url = h
+                        break
+            if pdf_url:
+                break
+
+        pedidos.append({
+            "num_pedido": num_pedido,
+            "data_pedido": data_pedido,
+            "data_exame": data_exame,
+            "tipo_pedido": tipo_pedido,
+            "status_pedido": status_pedido,
+            "pdf_url": pdf_url,
+        })
+    return pedidos
+
+
+def _build_requests_session(cookies: list[dict], user_agent: str | None = None) -> requests.Session:
+    session = _get_requests_session()
+    headers = {
+        "User-Agent": user_agent or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": _format_portal_url("/clientes_funcionarios/selecao_funcionarios"),
+    }
+    session.headers.update(headers)
+    for c in cookies:
+        name = c.get("name")
+        value = c.get("value")
+        if name and value:
+            session.cookies.set(name, value, domain=c.get("domain", ".rhhealth.com.br"), path=c.get("path", "/"))
+            session.cookies.set(name, value)
+    return session
+
+
+def _search_employee_http(
+    session: requests.Session,
+    filter_lock: threading.Lock,
+    cpf: str,
+    nome_alvo: str = "",
+    timeout: int = 25,
+) -> list[dict]:
+    cpf_attempts = [cpf.strip()]
+    cpf_digits = re.sub(r"\D", "", cpf)
+    if cpf_digits and cpf_digits != cpf.strip():
+        cpf_attempts.append(cpf_digits)
+
+    post_url = _format_portal_url("/filtros/filtrar/model:ClienteFuncionario/element_name:funcionarios_cliente/")
+    list_base_url = _format_portal_url("/clientes_funcionarios/listagem/")
+
+    for test_cpf in cpf_attempts:
+        with filter_lock:
+            post_data = {
+                "_method": "POST",
+                "data[ClienteFuncionario][codigo_cliente]": "99549,100002",
+                "data[ClienteFuncionario][codigo_cliente_alocacao]": "",
+                "data[ClienteFuncionario][codigo_setor]": "",
+                "data[ClienteFuncionario][codigo_cargo]": "",
+                "data[ClienteFuncionario][codigo_funcionario]": "",
+                "data[ClienteFuncionario][nome_funcionario]": "",
+                "data[ClienteFuncionario][cpf_funcionario]": test_cpf,
+                "data[ClienteFuncionario][matricula]": "",
+                "data[ClienteFuncionario][ativo]": "todos",
+            }
+            session.post(
+                post_url,
+                data=post_data,
+                headers={"X-Requested-With": "XMLHttpRequest"},
+                timeout=timeout,
+            )
+            resp = session.get(
+                f"{list_base_url}{random.random()}",
+                headers={"X-Requested-With": "XMLHttpRequest"},
+                timeout=timeout,
+            )
+            html = resp.text
+
+        records = _parse_employee_table_html(html)
+        if records:
+            return records
+    return []
+
+
+def _get_employee_pedidos_http(
+    session: requests.Session,
+    pedidos_url: str,
+    timeout: int = 25,
+) -> list[dict]:
+    url = _format_portal_url(pedidos_url)
+    resp = session.get(url, timeout=timeout)
+    return _parse_pedidos_table_html(resp.text)
+
+
 def load_targets(query: str = "") -> list[dict]:
     df = pd.read_csv(SKILL_DATA_CSV)
     seen = set()
@@ -222,6 +473,11 @@ def load_targets(query: str = "") -> list[dict]:
 
 def check_portal_for_updates(query: str = "") -> dict:
     _cleanup_legacy_spreadsheets()
+    cfg = get_vibra_config()
+    user = str(cfg.get("rhhealth_user") or cfg.get("RHHEALTH_USER") or RHHEALTH_USER)
+    password = str(cfg.get("rhhealth_pass") or cfg.get("RHHEALTH_PASS") or RHHEALTH_PASS)
+    portal_url = str(cfg.get("rhhealth_url") or RHHEALTH_BASE_URL)
+
     targets = load_targets(query)
     state = _load_uploaded_state()
 
@@ -232,112 +488,157 @@ def check_portal_for_updates(query: str = "") -> dict:
     errors = []
 
     driver = init_driver(headless=True)
+    driver_lock = threading.Lock()
+    filter_lock = threading.Lock()
+
     try:
-        login(driver, DEFAULT_USER, DEFAULT_PASS)
-        for t in targets:
+        login(driver, user, password, base_url=portal_url)
+        cookies = driver.get_cookies()
+        user_agent = None
+        try:
+            user_agent = driver.execute_script("return navigator.userAgent;")
+        except Exception:
+            pass
+
+        http_session = _build_requests_session(cookies, user_agent=user_agent)
+
+        def process_target(t: dict) -> dict:
             cpf_alvo = t["cpf"]
             nome_alvo = t["nome"]
+            cpf_limpo = re.sub(r"\D", "", cpf_alvo)
+
+            emp_records = []
+            used_selenium = False
             try:
-                cpf_limpo = re.sub(r"\D", "", cpf_alvo)
+                emp_records = _search_employee_http(http_session, filter_lock, cpf_alvo, nome_alvo)
+            except Exception:
+                emp_records = []
 
-                emp_records = search_employee(driver, cpf_alvo, nome_alvo)
-                if not emp_records:
-                    item = {"cpf": cpf_alvo, "nome": nome_alvo, "motivo": "CPF não encontrado em selecao_funcionarios"}
-                    not_found.append(item)
-                    continue
+            # Fallback defensivo para Selenium se a consulta HTTP não obteve registros
+            if not emp_records:
+                with driver_lock:
+                    try:
+                        emp_records = search_employee(driver, cpf_alvo, nome_alvo)
+                        used_selenium = True
+                    except Exception as err:
+                        return {"type": "error", "cpf": cpf_alvo, "nome": nome_alvo, "error": str(err)}
 
-                chosen_rec = next(
-                    (r for r in emp_records if r.get("pedidos_url") and "ativo" in (r.get("status_cadastro") or "").lower()),
-                    next((r for r in emp_records if r.get("pedidos_url")), emp_records[0]),
-                )
-                nome_cad = chosen_rec.get("funcionario") or nome_alvo
-                cargo = chosen_rec.get("cargo", "")
-                setor = chosen_rec.get("setor", "")
-                unidade = chosen_rec.get("unidade", "")
-                empresa = chosen_rec.get("razao_social", "")
-                status_func = chosen_rec.get("status_cadastro", "")
-                pedidos_url = chosen_rec.get("pedidos_url")
-
-                if not pedidos_url:
-                    no_attachment.append(
-                        {
-                            "cpf": cpf_alvo,
-                            "nome": nome_cad,
-                            "unidade": unidade,
-                            "cargo": cargo,
-                            "status": status_func,
-                            "motivo": "Cadastro sem link de lista_pedidos",
-                        }
-                    )
-                    continue
-
-                pedidos = get_employee_pedidos(driver, pedidos_url)
-                pedidos_com_anexo = [p for p in pedidos if p.get("pdf_url")]
-
-                if not pedidos_com_anexo:
-                    ultimo = pedidos[0] if pedidos else {}
-                    no_attachment.append(
-                        {
-                            "cpf": cpf_alvo,
-                            "nome": nome_cad,
-                            "unidade": unidade,
-                            "cargo": cargo,
-                            "status": status_func,
-                            "num_pedido": ultimo.get("num_pedido", ""),
-                            "data_pedido": ultimo.get("data_pedido", ""),
-                            "tipo_pedido": ultimo.get("tipo_pedido", ""),
-                            "motivo": "Pedido registrado mas sem PDF de ASO anexado",
-                        }
-                    )
-                    continue
-
-                p = pedidos_com_anexo[0]
-                num_p = p.get("num_pedido") or ""
-                tipo_p = sanitize_filename(p.get("tipo_pedido") or "Exame")
-                data_ex = p.get("data_exame") or ""
-                data_clean = data_ex.replace("/", "-").strip()
-                if not data_clean or data_clean == "-":
-                    data_clean = (p.get("data_pedido") or "").split()[0].replace("/", "-")
-
-                nome_pasta = sanitize_filename(f"{nome_cad}_{cpf_limpo}")
-                nome_colab_clean = sanitize_filename(nome_cad)
-                nome_arquivo_local = f"ASO_{data_clean}_{tipo_p}_{num_p}.pdf"
-                nome_arquivo_sp = f"ASO_{nome_colab_clean}_{cpf_limpo}_{data_clean}_{tipo_p}_{num_p}.pdf"
-                caminho_legado = os.path.join(LEGACY_OUTPUT_DIR, nome_pasta, nome_arquivo_local)
-                url_pdf = p.get("pdf_url")
-
-                entry = {
+            if not emp_records:
+                return {
+                    "type": "not_found",
                     "cpf": cpf_alvo,
-                    "nome_alvo": nome_alvo,
-                    "nome_cadastro": nome_cad,
-                    "empresa": empresa,
-                    "unidade": unidade,
-                    "setor": setor,
-                    "cargo": cargo,
-                    "status_funcionario": status_func,
-                    "num_pedido": num_p,
-                    "data_pedido": p.get("data_pedido", ""),
-                    "data_exame": data_ex,
-                    "tipo_exame": p.get("tipo_pedido", ""),
-                    "pdf_url": url_pdf,
-                    "file_name": nome_arquivo_sp,
-                    "sharepoint_folder": SHAREPOINT_FOLDER_PATH,
-                    "sharepoint_view_url": SHAREPOINT_VIEW_URL,
-                    "legacy_local_path": caminho_legado,
+                    "nome": nome_alvo,
+                    "motivo": "CPF não encontrado em selecao_funcionarios",
                 }
 
-                if _is_already_processed(entry, state):
-                    already_downloaded.append(entry)
-                else:
-                    new_pdfs.append(entry)
-            except Exception as err:
-                errors.append(
-                    {
-                        "cpf": cpf_alvo,
-                        "nome": nome_alvo,
-                        "error": str(err),
-                    }
-                )
+            chosen_rec = next(
+                (r for r in emp_records if r.get("pedidos_url") and "ativo" in (r.get("status_cadastro") or "").lower()),
+                next((r for r in emp_records if r.get("pedidos_url")), emp_records[0]),
+            )
+            nome_cad = chosen_rec.get("funcionario") or nome_alvo
+            cargo = chosen_rec.get("cargo", "")
+            setor = chosen_rec.get("setor", "")
+            unidade = chosen_rec.get("unidade", "")
+            empresa = chosen_rec.get("razao_social", "")
+            status_func = chosen_rec.get("status_cadastro", "")
+            pedidos_url = chosen_rec.get("pedidos_url")
+
+            if not pedidos_url:
+                return {
+                    "type": "no_attachment",
+                    "cpf": cpf_alvo,
+                    "nome": nome_cad,
+                    "unidade": unidade,
+                    "cargo": cargo,
+                    "status": status_func,
+                    "motivo": "Cadastro sem link de lista_pedidos",
+                }
+
+            pedidos = []
+            if not used_selenium:
+                try:
+                    pedidos = _get_employee_pedidos_http(http_session, pedidos_url)
+                except Exception:
+                    pedidos = []
+
+            if not pedidos:
+                with driver_lock:
+                    try:
+                        pedidos = get_employee_pedidos(driver, pedidos_url)
+                    except Exception as err:
+                        return {"type": "error", "cpf": cpf_alvo, "nome": nome_alvo, "error": str(err)}
+
+            pedidos_com_anexo = [p for p in pedidos if p.get("pdf_url")]
+
+            if not pedidos_com_anexo:
+                ultimo = pedidos[0] if pedidos else {}
+                return {
+                    "type": "no_attachment",
+                    "cpf": cpf_alvo,
+                    "nome": nome_cad,
+                    "unidade": unidade,
+                    "cargo": cargo,
+                    "status": status_func,
+                    "num_pedido": ultimo.get("num_pedido", ""),
+                    "data_pedido": ultimo.get("data_pedido", ""),
+                    "tipo_pedido": ultimo.get("tipo_pedido", ""),
+                    "motivo": "Pedido registrado mas sem PDF de ASO anexado",
+                }
+
+            p = pedidos_com_anexo[0]
+            num_p = p.get("num_pedido") or ""
+            tipo_p = sanitize_filename(p.get("tipo_pedido") or "Exame")
+            data_ex = p.get("data_exame") or ""
+            data_clean = data_ex.replace("/", "-").strip()
+            if not data_clean or data_clean == "-":
+                data_clean = (p.get("data_pedido") or "").split()[0].replace("/", "-")
+
+            nome_pasta = sanitize_filename(f"{nome_cad}_{cpf_limpo}")
+            nome_colab_clean = sanitize_filename(nome_cad)
+            nome_arquivo_local = f"ASO_{data_clean}_{tipo_p}_{num_p}.pdf"
+            nome_arquivo_sp = f"ASO_{nome_colab_clean}_{cpf_limpo}_{data_clean}_{tipo_p}_{num_p}.pdf"
+            caminho_legado = os.path.join(LEGACY_OUTPUT_DIR, nome_pasta, nome_arquivo_local)
+            url_pdf = p.get("pdf_url")
+
+            entry = {
+                "cpf": cpf_alvo,
+                "nome_alvo": nome_alvo,
+                "nome_cadastro": nome_cad,
+                "empresa": empresa,
+                "unidade": unidade,
+                "setor": setor,
+                "cargo": cargo,
+                "status_funcionario": status_func,
+                "num_pedido": num_p,
+                "data_pedido": p.get("data_pedido", ""),
+                "data_exame": data_ex,
+                "tipo_exame": p.get("tipo_pedido", ""),
+                "pdf_url": url_pdf,
+                "file_name": nome_arquivo_sp,
+                "sharepoint_folder": SHAREPOINT_FOLDER_PATH,
+                "sharepoint_view_url": SHAREPOINT_VIEW_URL,
+                "legacy_local_path": caminho_legado,
+            }
+
+            if _is_already_processed(entry, state):
+                return {"type": "already_downloaded", "entry": entry}
+            return {"type": "new_pdf", "entry": entry}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+            target_results = list(executor.map(process_target, targets))
+
+        for res in target_results:
+            rtype = res.get("type")
+            if rtype == "new_pdf":
+                new_pdfs.append(res["entry"])
+            elif rtype == "already_downloaded":
+                already_downloaded.append(res["entry"])
+            elif rtype == "not_found":
+                not_found.append({"cpf": res["cpf"], "nome": res["nome"], "motivo": res["motivo"]})
+            elif rtype == "no_attachment":
+                no_attachment.append({k: v for k, v in res.items() if k != "type"})
+            elif rtype == "error":
+                errors.append({"cpf": res["cpf"], "nome": res["nome"], "error": res["error"]})
     finally:
         driver.quit()
 

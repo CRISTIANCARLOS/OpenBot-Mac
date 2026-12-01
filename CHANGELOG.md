@@ -6,6 +6,16 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+### Added
+
+- **Windows Native Speech Recognition for WhatsApp Voice Notes**: Added offline voice note transcription on Windows (`mac-local-media.ts` & `vibra_standard_agent.py`) supporting `.ogg`, `.opus`, and `.m4a` audio converted to 16 kHz WAV mono via `ffmpeg`. Queries the local bridge endpoint `/v1/local-media/speech` (`System.Speech.Recognition.SpeechRecognitionEngine` with OneCore tokens) with in-memory cache and automatic PowerShell fallback.
+- **Fast WinRT OCR with Conditional Upscale**: Optimized Windows OCR pipeline (`WINRT_OCR_SCRIPT_CONTENT` & `mac-local-media.ts`) to return immediately if the 1x pass extracts >= 15 characters, avoiding redundant 2x bicubic upscaling and temp file I/O. Added `/v1/local-media/ocr` to the local Python bridge.
+- **Flow Watchdog Deduplication & Smart Silence**: Added state tracking in `%APPDATA%\OpenBotlow-watchdog-state.json` to remember previously notified failed runs. In hourly automated routines (`[FLOW_WATCHDOG_CHECK]`), the agent reports a clean status without redundant alerts or confirmation prompts if all detected failures were already notified.
+- **RHHealth ASO Routine Catch-up & Background Startup Check**: Updated the daily ASO monitoring routine policy in `openbot.db` from `skip` to `catch_up`. Added an automated non-blocking check on ACP router startup in `domain-bots.mjs` that triggers a background check if `rhhealth-last-check.json` is missing or older than 24 hours.
+- **Secure Credentials Vault & Parallel Scraping in RHHealth ASO**: Replaced hardcoded credentials and SAS URLs with `vibra_common.get_vibra_config()` reading from `%APPDATA%\OpenBotibra-config.json` with env var overrides. Parallelized the employee status and exam order requests using `concurrent.futures.ThreadPoolExecutor(max_workers=4)` with authenticated session cookies.
+- **Chromium GPU & Memory Suspension for WhatsApp Popup**: Eliminated background resource drain in `whatsapp-copilot-popup-window.ts`. The popup `BrowserWindow` is now created lazily on the first incoming message, automatically destroyed after 5 minutes of idle time to release Chromium GPU and renderer memory, and runs with `backgroundThrottling: true`.
+
+
 ## [0.81.1] - 2026-11-28
 
 ### Added

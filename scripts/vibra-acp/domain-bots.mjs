@@ -21,6 +21,7 @@ import { basename, dirname, join } from "node:path";
 import {
   FLOW_WATCHDOG_PENDING_FILE,
   isPendingTimestampFresh,
+  OPENBOT_APPDATA_DIR,
   PENDING_FILE,
   resolveAutoSigsPipelineScript,
   resolveProjectScript,
@@ -160,6 +161,48 @@ export function clearRhHealthPending() {
     if (existsSync(RHHEALTH_PENDING_FILE)) unlinkSync(RHHEALTH_PENDING_FILE);
   } catch {}
 }
+
+export const RHHEALTH_LAST_CHECK_FILE = join(OPENBOT_APPDATA_DIR, "rhhealth-last-check.json");
+
+export function isRhHealthCheckStale(filePath = RHHEALTH_LAST_CHECK_FILE) {
+  try {
+    if (!existsSync(filePath)) return true;
+    const raw = readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
+    const data = JSON.parse(raw);
+    if (!data?.checked_at) return true;
+    const checkedAtMs = new Date(data.checked_at).getTime();
+    if (isNaN(checkedAtMs) || checkedAtMs <= 0) return true;
+    const elapsedMs = Date.now() - checkedAtMs;
+    const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+    return elapsedMs > twentyFourHoursMs;
+  } catch {
+    return true;
+  }
+}
+
+let _rhHealthStartupCheckPromise = null;
+
+export function triggerRhHealthStartupCheck() {
+  if (_rhHealthStartupCheckPromise) return _rhHealthStartupCheckPromise;
+  if (!isRhHealthCheckStale()) return null;
+
+  _rhHealthStartupCheckPromise = (async () => {
+    try {
+      return await runRhHealthMonitor("check");
+    } catch {
+      return null;
+    } finally {
+      _rhHealthStartupCheckPromise = null;
+    }
+  })();
+  return _rhHealthStartupCheckPromise;
+}
+
+// Rotina de verificação no startup: se rhhealth-last-check.json não existir ou tiver checked_at com mais de 24 horas,
+// dispara verificação assíncrona em background para manter ASOs atualizados.
+setImmediate(() => {
+  triggerRhHealthStartupCheck();
+});
 
 export async function runRhHealthMonitor(subcmd, query = "") {
   const pyExe = resolveVenvPython();
@@ -327,10 +370,38 @@ export async function runFlowWatchdog(subcmd, query = "") {
   });
 }
 
-export function formatFlowWatchdogCheckReport(summary) {
+export function formatFlowWatchdogCheckReport(summary, context = false) {
+  if (!summary || summary.ok === false) {
+    return `⚠️ ${summary?.error || "Não foi possível verificar os fluxos críticos."}`;
+  }
+
+  const isAutoRoutine =
+    context === true ||
+    (typeof context === "string" && /\[FLOW_WATCHDOG_CHECK\]/i.test(context)) ||
+    (typeof context === "object" &&
+      context !== null &&
+      Boolean(
+        context.isAuto ||
+          context.isAutoRoutine ||
+          /\[FLOW_WATCHDOG_CHECK\]/i.test(context.lastUserText || "")
+      )) ||
+    Boolean(summary?.isAutoRoutine) ||
+    (typeof summary?.trigger === "string" && /\[FLOW_WATCHDOG_CHECK\]/i.test(summary.trigger));
+
+  const newFailedCount = summary?.new_failed_count;
+  const totalChecked = summary?.total_flows_checked ?? 25;
+
+  if (
+    isAutoRoutine &&
+    (newFailedCount === 0 ||
+      (newFailedCount === undefined && (!summary?.failures || summary.failures.length === 0)))
+  ) {
+    return `✅ **Todos os ${totalChecked} fluxos críticos operando normalmente sem novas falhas.**`;
+  }
+
   const failures = Array.isArray(summary?.failures) ? summary.failures : [];
   if (failures.length === 0) {
-    return `✅ **Todos os ${summary.total_flows_checked} fluxos críticos operando sem falhas.**`;
+    return `✅ **Todos os ${totalChecked} fluxos críticos operando sem falhas.**`;
   }
   const blocks = failures.map(
     (f) =>
@@ -404,12 +475,20 @@ export async function handleDomainBotsTurn(state, lastUserText, fullPromptText =
       query = flowMatch[1].trim();
     }
     try {
+      const isAutoRoutine = /\[FLOW_WATCHDOG_CHECK\]/i.test(lastUserText);
       const summary = await runFlowWatchdog("check", query);
+      if (isAutoRoutine && summary && typeof summary === "object") {
+        summary.isAutoRoutine = true;
+      }
       if (state) {
         state.lastPendingDomain =
-          Array.isArray(summary?.failures) && summary.failures.length > 0 ? "flow-watchdog" : null;
+          (!isAutoRoutine || (summary?.new_failed_count ?? 0) > 0) &&
+          Array.isArray(summary?.failures) &&
+          summary.failures.length > 0
+            ? "flow-watchdog"
+            : null;
       }
-      return formatFlowWatchdogCheckReport(summary);
+      return formatFlowWatchdogCheckReport(summary, isAutoRoutine);
     } catch (err) {
       return `❌ **Erro no Watchdog:** \`${err instanceof Error ? err.message : String(err)}\``;
     }

@@ -241,3 +241,43 @@ def get_az_access_token(resource: str = "https://service.flow.microsoft.com/") -
     _MEMORY_TOKEN_CACHE[resource] = {"token": token, "expires_at": expires_at}
     _write_disk_token_cache(resource, token, expires_at)
     return token
+
+
+def get_vibra_config() -> dict:
+    r"""Lê %APPDATA%\OpenBot\vibra-config.json e mescla com variáveis de ambiente:
+      - RHHEALTH_USER
+      - RHHEALTH_PASS
+      - VIBRA_SHAREPOINT_BRIDGE_URL (também compatível com VIBRA_STANDARD_BRIDGE_URL / OPENBOT_VIBRA_WEBHOOK_URL)
+    """
+    cfg_path = os.path.join(appdata_openbot_dir(), "vibra-config.json")
+    config: dict = {}
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    config = dict(loaded)
+        except Exception:
+            config = {}
+
+    env_user = os.environ.get("RHHEALTH_USER")
+    if env_user and env_user.strip():
+        config["rhhealth_user"] = env_user.strip()
+        config["RHHEALTH_USER"] = env_user.strip()
+
+    env_pass = os.environ.get("RHHEALTH_PASS")
+    if env_pass and env_pass.strip():
+        config["rhhealth_pass"] = env_pass.strip()
+        config["RHHEALTH_PASS"] = env_pass.strip()
+
+    env_bridge = (
+        os.environ.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+        or os.environ.get("VIBRA_STANDARD_BRIDGE_URL")
+        or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+    )
+    if env_bridge and env_bridge.strip():
+        config["sharepoint_bridge_url"] = env_bridge.strip()
+        config["VIBRA_SHAREPOINT_BRIDGE_URL"] = env_bridge.strip()
+        config["directWebhookUrl"] = env_bridge.strip()
+
+    return config

@@ -63,6 +63,7 @@ let popupServer: Server | null = null;
 let ipcRegistered = false;
 let directPopupSender: WhatsAppCopilotPopupSender | null = null;
 let activityTimer: ReturnType<typeof setInterval> | null = null;
+let idleDestroyTimer: ReturnType<typeof setTimeout> | null = null;
 let lastCursorPos = { x: -1, y: -1 };
 let lastTypingDetectedAt = 0;
 let currentPayload: WhatsAppCopilotPopupPayload | null = null;
@@ -1222,12 +1223,16 @@ function ensurePopupWindow(): BrowserWindow {
       nodeIntegration: true,
       contextIsolation: false,
       sandbox: false,
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
   popupWindow.setAlwaysOnTop(true, "screen-saver");
   void popupWindow.loadURL(`http://127.0.0.1:${POPUP_PORT}/ui`);
   popupWindow.on("closed", () => {
+    if (idleDestroyTimer) {
+      clearTimeout(idleDestroyTimer);
+      idleDestroyTimer = null;
+    }
     popupWindow = null;
   });
   return popupWindow;
@@ -1254,6 +1259,10 @@ function positionBottomRight(win: BrowserWindow, height: number, refreshDisplay 
 }
 
 export function stopNativeWhatsAppCopilotPopupServer(): void {
+  if (idleDestroyTimer) {
+    clearTimeout(idleDestroyTimer);
+    idleDestroyTimer = null;
+  }
   if (activityTimer) {
     clearInterval(activityTimer);
     activityTimer = null;
@@ -1336,8 +1345,19 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
       clearInterval(activityTimer);
       activityTimer = null;
     }
+    if (idleDestroyTimer) {
+      clearTimeout(idleDestroyTimer);
+      idleDestroyTimer = null;
+    }
     if (popupWindow && !popupWindow.isDestroyed()) {
       popupWindow.hide();
+      idleDestroyTimer = setTimeout(() => {
+        idleDestroyTimer = null;
+        if (popupWindow && !popupWindow.isDestroyed()) {
+          popupWindow.destroy();
+        }
+        popupWindow = null;
+      }, 5 * 60_000);
     }
 
     const openbotAppData = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
@@ -1406,6 +1426,10 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
   }
 
   const showPopup = (payload: WhatsAppCopilotPopupPayload) => {
+    if (idleDestroyTimer) {
+      clearTimeout(idleDestroyTimer);
+      idleDestroyTimer = null;
+    }
     currentPayload = payload;
     const targetWin = ensurePopupWindow();
     const glass = isGlassEnabled();
@@ -1455,7 +1479,6 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
   };
 
   if (popupServer) {
-    ensurePopupWindow();
     return;
   }
 
@@ -1557,7 +1580,5 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
     }
   });
   popupServer = server;
-  server.listen(POPUP_PORT, "127.0.0.1", () => {
-    ensurePopupWindow();
-  });
+  server.listen(POPUP_PORT, "127.0.0.1");
 }

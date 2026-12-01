@@ -139,6 +139,10 @@ function Run-OcrOnFile($PathToRead) {
   }
 }
 $text1x = Run-OcrOnFile $args[0]
+if ($text1x -and $text1x.Trim().Length -ge 15) {
+  Write-Output $text1x
+  exit 0
+}
 $text2x = ""
 try {
   $src = [System.Drawing.Image]::FromFile($args[0])
@@ -172,16 +176,103 @@ if ($text2x -and $text2x.Length -gt $text1x.Length) {
 
 const ocrMemoryCache = new Map<string, LocalVisionOcrResult>();
 const pdfMemoryCache = new Map<string, LocalPdfExtractResult>();
+export const speechMemoryCache = new Map<string, LocalAppleSpeechResult>();
 let cachedWinRtOcrScriptPath: string | null = null;
+let cachedWinSpeechScriptPath: string | null = null;
+
+const WIN_SPEECH_SCRIPT_CONTENT = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$WavPath = $args[0]
+$Locale = if ($args.Count -gt 1 -and $args[1]) { $args[1] } else { "pt-BR" }
+if (-not $WavPath -or -not (Test-Path -LiteralPath $WavPath)) { exit 0 }
+
+Add-Type -AssemblyName System.Speech
+
+$culture = $null
+try {
+  $culture = [System.Globalization.CultureInfo]::GetCultureInfo($Locale)
+} catch {
+  $culture = [System.Globalization.CultureInfo]::GetCultureInfo("pt-BR")
+}
+
+$engine = $null
+try {
+  $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine($culture)
+} catch {
+  try {
+    $token = (New-Object -ComObject SAPI.SpObjectToken).PSObject.BaseObject
+    $tokenKey = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech_OneCore\\Recognizers\\Tokens\\MS-1046-110-WINMO-DNN"
+    $token.SetId($tokenKey, $null, $false)
+    $asm = [System.Speech.Recognition.SpeechRecognitionEngine].Assembly
+    $otType = $asm.GetType("System.Speech.Internal.ObjectTokens.ObjectToken")
+    $mOpen = $otType.GetMethods([System.Reflection.BindingFlags]"NonPublic,Public,Static") | Where-Object { $_.Name -eq "Open" -and $_.GetParameters().Count -eq 1 }
+    $objTok = $mOpen.Invoke($null, @($token))
+    $rinfoCtor = [System.Speech.Recognition.RecognizerInfo].GetConstructors([System.Reflection.BindingFlags]"NonPublic,Public,Instance")[0]
+    $rinfo = $rinfoCtor.Invoke(@($objTok, $culture))
+    $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine($rinfo)
+  } catch {
+    try {
+      $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine
+    } catch {}
+  }
+}
+
+if ($engine) {
+  try {
+    try {
+      $dictation = New-Object System.Speech.Recognition.DictationGrammar
+      $engine.LoadGrammar($dictation)
+    } catch {
+      try {
+        $srgsXml = @"
+<grammar version="1.0" xml:lang="$($culture.Name)" mode="voice" root="main" xmlns="http://www.w3.org/2001/06/grammar">
+  <rule id="main" scope="public">
+    <ruleref special="GARBAGE" />
+  </rule>
+</grammar>
+"@
+        $tmpSrgs = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "openbot-srgs-" + [Guid]::NewGuid().ToString("N") + ".xml")
+        [System.IO.File]::WriteAllText($tmpSrgs, $srgsXml, [System.Text.Encoding]::UTF8)
+        try {
+          $grammar = New-Object System.Speech.Recognition.Grammar($tmpSrgs)
+          $engine.LoadGrammar($grammar)
+        } finally {
+          Remove-Item -Force $tmpSrgs -ErrorAction SilentlyContinue
+        }
+      } catch {}
+    }
+    try {
+      $engine.SetInputToWaveFile($WavPath)
+      $res = $engine.Recognize([TimeSpan]::FromSeconds(15))
+      if ($res -and $res.Text) {
+        Write-Output $res.Text
+      }
+    } catch {}
+  } finally {
+    try { $engine.Dispose() } catch {}
+  }
+}
+`;
 
 function ensureWinRtOcrScriptFile(): string {
   if (cachedWinRtOcrScriptPath && existsSync(cachedWinRtOcrScriptPath)) {
     return cachedWinRtOcrScriptPath;
   }
-  const scriptPath = join(tmpdir(), "openbot-winrt-ocr-v2.ps1");
+  const scriptPath = join(tmpdir(), "openbot-winrt-ocr-v3.ps1");
   try {
     writeFileSync(scriptPath, WINRT_OCR_SCRIPT_CONTENT, "utf8");
     cachedWinRtOcrScriptPath = scriptPath;
+  } catch {}
+  return scriptPath;
+}
+
+function ensureWinSpeechScriptFile(): string {
+  if (cachedWinSpeechScriptPath && existsSync(cachedWinSpeechScriptPath)) {
+    return cachedWinSpeechScriptPath;
+  }
+  const scriptPath = join(tmpdir(), "openbot-win-speech-v1.ps1");
+  try {
+    writeFileSync(scriptPath, WIN_SPEECH_SCRIPT_CONTENT, "utf8");
+    cachedWinSpeechScriptPath = scriptPath;
   } catch {}
   return scriptPath;
 }
@@ -241,6 +332,39 @@ export async function runLocalVisionOcr(filePath: string): Promise<LocalVisionOc
     return { ...cachedOcr, elapsedMs: Date.now() - startedAt };
   }
   if (!bin && process.platform === "win32") {
+    // 1. Tenta consulta via bridge local em memória (http://127.0.0.1:18789/v1/local-media/ocr) com timeout de 3s
+    try {
+      const bridgeRes = await fetch("http://127.0.0.1:18789/v1/local-media/ocr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ filePath }),
+        signal: AbortSignal.timeout(3_000),
+      });
+      if (bridgeRes.ok) {
+        const data = (await bridgeRes.json()) as Partial<LocalVisionOcrResult>;
+        if (data.ok) {
+          const text = typeof data.text === "string" ? data.text : "";
+          const lines = text ? text.split(/\r?\n/).filter(Boolean) : [];
+          const result: LocalVisionOcrResult = {
+            ok: true,
+            text,
+            lineCount: typeof data.lineCount === "number" ? data.lineCount : lines.length,
+            labels: Array.isArray(data.labels)
+              ? data.labels.filter((item): item is string => typeof item === "string")
+              : [],
+            elapsedMs: Date.now() - startedAt,
+          };
+          if (ocrMemoryCache.size > 120) {
+            const firstKey = ocrMemoryCache.keys().next().value;
+            if (firstKey) ocrMemoryCache.delete(firstKey);
+          }
+          ocrMemoryCache.set(cacheKey, result);
+          return result;
+        }
+      }
+    } catch {}
+
+    // 2. Fallback via PowerShell WinRT OCR
     try {
       const scriptFile = ensureWinRtOcrScriptFile();
       const { stdout } = await execFileAsync(
@@ -417,13 +541,28 @@ export async function runLocalAppleSpeech(
   locale = "pt-BR",
 ): Promise<LocalAppleSpeechResult> {
   const startedAt = Date.now();
-  const bin = resolveOpenBotMacMediaBinary();
-  if (!bin || !existsSync(filePath)) {
+  if (!existsSync(filePath)) {
     return {
       ok: false,
       text: "",
       elapsedMs: Date.now() - startedAt,
-      error: !bin ? "binary_not_found" : "file_not_found",
+      error: "file_not_found",
+    };
+  }
+
+  const cacheKey = getFileCacheKey(filePath);
+  const cachedSpeech = speechMemoryCache.get(cacheKey);
+  if (cachedSpeech) {
+    return { ...cachedSpeech, elapsedMs: Date.now() - startedAt };
+  }
+
+  const bin = resolveOpenBotMacMediaBinary();
+  if (!bin && process.platform !== "win32") {
+    return {
+      ok: false,
+      text: "",
+      elapsedMs: Date.now() - startedAt,
+      error: "binary_not_found",
     };
   }
 
@@ -449,18 +588,100 @@ export async function runLocalAppleSpeech(
       }
     }
 
+    if (!bin && process.platform === "win32") {
+      let result: LocalAppleSpeechResult | null = null;
+
+      // 1. Tenta consultar a bridge local em http://127.0.0.1:18789/v1/local-media/speech com timeout de 4s
+      try {
+        const bridgeRes = await fetch("http://127.0.0.1:18789/v1/local-media/speech", {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify({
+            filePath: targetAudioPath,
+            audioPath: targetAudioPath,
+            originalPath: filePath,
+            locale,
+          }),
+          signal: AbortSignal.timeout(4_000),
+        });
+        if (bridgeRes.ok) {
+          const data = (await bridgeRes.json()) as Partial<LocalAppleSpeechResult>;
+          if (data.ok && typeof data.text === "string" && data.text.trim().length > 0) {
+            result = {
+              ok: true,
+              text: data.text.trim(),
+              ...(typeof data.onDevice === "boolean" ? { onDevice: data.onDevice } : { onDevice: true }),
+              elapsedMs: Date.now() - startedAt,
+            };
+          }
+        }
+      } catch {}
+
+      // 2. Se a bridge não responder, executa fallback PowerShell oculto chamando System.Speech.Recognition.SpeechRecognitionEngine sobre o WAV
+      if (!result) {
+        try {
+          const scriptFile = ensureWinSpeechScriptFile();
+          const { stdout } = await execFileAsync(
+            "powershell.exe",
+            ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptFile, targetAudioPath, locale],
+            { timeout: 15_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+          );
+          const text = String(stdout ?? "").trim();
+          if (text.length > 0) {
+            result = {
+              ok: true,
+              text,
+              onDevice: true,
+              elapsedMs: Date.now() - startedAt,
+            };
+          }
+        } catch {}
+      }
+
+      if (!result) {
+        result = {
+          ok: false,
+          text: "",
+          elapsedMs: Date.now() - startedAt,
+          error: "speech_recognition_failed",
+        };
+      }
+
+      if (speechMemoryCache.size > 120) {
+        const firstKey = speechMemoryCache.keys().next().value;
+        if (firstKey) speechMemoryCache.delete(firstKey);
+      }
+      speechMemoryCache.set(cacheKey, result);
+      return result;
+    }
+
+    if (!bin) {
+      return {
+        ok: false,
+        text: "",
+        elapsedMs: Date.now() - startedAt,
+        error: "binary_not_found",
+      };
+    }
+
     const { stdout } = await execFileAsync(bin, ["speech", targetAudioPath, "--locale", locale], {
       timeout: 20_000,
       maxBuffer: 4 * 1024 * 1024,
     });
     const parsed = JSON.parse(stdout.trim()) as Partial<LocalAppleSpeechResult>;
-    return {
+    const result: LocalAppleSpeechResult = {
       ok: Boolean(parsed.ok) && typeof parsed.text === "string" && parsed.text.trim().length > 0,
       text: typeof parsed.text === "string" ? parsed.text.trim() : "",
       ...(typeof parsed.onDevice === "boolean" ? { onDevice: parsed.onDevice } : {}),
       elapsedMs: typeof parsed.elapsedMs === "number" ? parsed.elapsedMs : Date.now() - startedAt,
       ...(parsed.error ? { error: String(parsed.error) } : {}),
     };
+    if (speechMemoryCache.size > 120) {
+      const firstKey = speechMemoryCache.keys().next().value;
+      if (firstKey) speechMemoryCache.delete(firstKey);
+    }
+    speechMemoryCache.set(cacheKey, result);
+    return result;
   } catch (err) {
     return {
       ok: false,

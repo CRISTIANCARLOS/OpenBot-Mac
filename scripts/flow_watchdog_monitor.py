@@ -46,6 +46,32 @@ PENDING_JSON_PATH = os.path.join(_appdata_openbot_dir(), "flow-watchdog-pending.
 STATE_JSON_PATH = os.path.join(_appdata_openbot_dir(), "flow-watchdog-state.json")
 
 
+def _load_watchdog_state() -> dict:
+    if os.path.isfile(STATE_JSON_PATH):
+        try:
+            with open(STATE_JSON_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    if isinstance(data.get("notified_runs"), dict):
+                        return data
+                    if not any(k in data for k in ("notified_runs", "updated_at")):
+                        return {"notified_runs": data}
+                    data["notified_runs"] = {}
+                    return data
+        except Exception:
+            pass
+    return {"notified_runs": {}}
+
+
+def _save_watchdog_state(state: dict) -> None:
+    try:
+        os.makedirs(os.path.dirname(STATE_JSON_PATH), exist_ok=True)
+        with open(STATE_JSON_PATH, "w", encoding="utf-8") as f:
+            json.dump(state, f, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
+
+
 def _get_flow_token() -> str:
     return get_az_access_token("https://service.flow.microsoft.com/")
 
@@ -194,6 +220,9 @@ CRITICAL_FLOWS_CATALOG = [
 
 
 def check_flows(query: str = "", latest_only: bool = False) -> dict:
+    state = _load_watchdog_state()
+    notified_runs = state.setdefault("notified_runs", {})
+
     token = _get_flow_token()
     session = _get_requests_session()
     active_flows = [{"name": c["name"], "properties": {"displayName": c["displayName"], "state": "Started"}} for c in CRITICAL_FLOWS_CATALOG]
@@ -259,12 +288,29 @@ def check_flows(query: str = "", latest_only: bool = False) -> dict:
 
     failures.sort(key=lambda x: x.get("start_time") or "", reverse=True)
 
+    checked_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+    new_failures = []
+    for item in failures:
+        fid = item.get("flow_id") or ""
+        rid = item.get("run_id") or ""
+        run_key = f"{fid}:{rid}"
+        if run_key not in notified_runs:
+            new_failures.append(item)
+            notified_runs[run_key] = checked_at
+
+    state["updated_at"] = checked_at
+    state["notified_runs"] = notified_runs
+    _save_watchdog_state(state)
+
     summary = {
         "ok": True,
-        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "checked_at": checked_at,
         "total_flows_checked": len(active_flows),
         "failed_count": len(failures),
+        "new_failed_count": len(new_failures),
         "failures": failures,
+        "new_failures": new_failures,
     }
 
     with open(PENDING_JSON_PATH, "w", encoding="utf-8") as f:

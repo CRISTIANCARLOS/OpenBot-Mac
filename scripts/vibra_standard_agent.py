@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import sys
 import threading
 import time
@@ -338,6 +339,257 @@ def invoke_standard_webhook(
     }
 
 
+_CACHED_WINRT_OCR_PS_PATH = None
+_CACHED_SPEECH_PS_PATH = None
+
+_WINRT_OCR_PS_SCRIPT = r"""[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -AssemblyName System.Drawing
+$null = [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.SoftwareBitmap,Windows.Graphics,ContentType=WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrResult,Windows.Foundation,ContentType=WindowsRuntime]
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+function Await($WinRtTask, $ResultType) {
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  $netTask.Wait(-1) | Out-Null
+  $netTask.Result
+}
+function Run-OcrOnFile($PathToRead) {
+  $fs = [System.IO.File]::OpenRead($PathToRead)
+  try {
+    $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($fs)
+    $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+    if (-not $engine) {
+      $langs = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
+      if ($langs.Count -gt 0) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($langs[0]) }
+    }
+    $res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+    return $res.Text
+  } finally {
+    $fs.Dispose()
+  }
+}
+$text1x = Run-OcrOnFile $args[0]
+$text2x = ""
+try {
+  $src = [System.Drawing.Image]::FromFile($args[0])
+  if ($src.Width -le 2200 -and $src.Height -le 2200) {
+    $w = $src.Width * 2
+    $h = $src.Height * 2
+    $bmp = New-Object System.Drawing.Bitmap($w, $h)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.DrawImage($src, 0, 0, $w, $h)
+    $g.Dispose()
+    $src.Dispose()
+    $tmpUp = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "openbot-ocr-2x-" + [Guid]::NewGuid().ToString("N") + ".png")
+    $bmp.Save($tmpUp, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+    try {
+      $text2x = Run-OcrOnFile $tmpUp
+    } finally {
+      Remove-Item -Force $tmpUp -ErrorAction SilentlyContinue
+    }
+  } else {
+    $src.Dispose()
+  }
+} catch {}
+if ($text2x -and $text2x.Length -gt $text1x.Length) {
+  Write-Output $text2x
+} else {
+  Write-Output $text1x
+}
+"""
+
+_SPEECH_RECOGNITION_PS_SCRIPT = r"""[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$WavPath = $args[0]
+$Locale = if ($args.Count -gt 1 -and $args[1]) { $args[1] } else { "pt-BR" }
+
+Add-Type -AssemblyName System.Speech
+
+$culture = $null
+try {
+  $culture = [System.Globalization.CultureInfo]::GetCultureInfo($Locale)
+} catch {
+  $culture = [System.Globalization.CultureInfo]::GetCultureInfo("pt-BR")
+}
+
+$engine = $null
+try {
+  $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine($culture)
+} catch {
+  try {
+    $token = (New-Object -ComObject SAPI.SpObjectToken).PSObject.BaseObject
+    $tokenKey = "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Recognizers\Tokens\MS-1046-110-WINMO-DNN"
+    $token.SetId($tokenKey, $null, $false)
+    $asm = [System.Speech.Recognition.SpeechRecognitionEngine].Assembly
+    $otType = $asm.GetType("System.Speech.Internal.ObjectTokens.ObjectToken")
+    $mOpen = $otType.GetMethods([System.Reflection.BindingFlags]"NonPublic,Public,Static") | Where-Object { $_.Name -eq "Open" -and $_.GetParameters().Count -eq 1 }
+    $objTok = $mOpen.Invoke($null, @($token))
+    $rinfoCtor = [System.Speech.Recognition.RecognizerInfo].GetConstructors([System.Reflection.BindingFlags]"NonPublic,Public,Instance")[0]
+    $rinfo = $rinfoCtor.Invoke(@($objTok, $culture))
+    $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine($rinfo)
+  } catch {
+    try {
+      $engine = New-Object System.Speech.Recognition.SpeechRecognitionEngine
+    } catch {}
+  }
+}
+
+if ($engine) {
+  try {
+    try {
+      $dictation = New-Object System.Speech.Recognition.DictationGrammar
+      $engine.LoadGrammar($dictation)
+    } catch {
+      try {
+        $srgsXml = @"
+<grammar version="1.0" xml:lang="$($culture.Name)" mode="voice" root="main" xmlns="http://www.w3.org/2001/06/grammar">
+  <rule id="main" scope="public">
+    <ruleref special="GARBAGE" />
+  </rule>
+</grammar>
+"@
+        $tmpSrgs = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "openbot-srgs-" + [Guid]::NewGuid().ToString("N") + ".xml")
+        [System.IO.File]::WriteAllText($tmpSrgs, $srgsXml, [System.Text.Encoding]::UTF8)
+        try {
+          $grammar = New-Object System.Speech.Recognition.Grammar($tmpSrgs)
+          $engine.LoadGrammar($grammar)
+        } finally {
+          Remove-Item -Force $tmpSrgs -ErrorAction SilentlyContinue
+        }
+      } catch {}
+    }
+    try {
+      $engine.SetInputToWaveFile($WavPath)
+      $res = $engine.Recognize([TimeSpan]::FromSeconds(15))
+      if ($res -and $res.Text) {
+        Write-Output $res.Text
+      }
+    } catch {}
+  } finally {
+    try { $engine.Dispose() } catch {}
+  }
+}
+"""
+
+
+def _ensure_winrt_ocr_script() -> str:
+    global _CACHED_WINRT_OCR_PS_PATH
+    if _CACHED_WINRT_OCR_PS_PATH and os.path.isfile(_CACHED_WINRT_OCR_PS_PATH):
+        return _CACHED_WINRT_OCR_PS_PATH
+    path = os.path.join(tempfile.gettempdir(), "openbot-winrt-ocr-v2.ps1")
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(_WINRT_OCR_PS_SCRIPT)
+        _CACHED_WINRT_OCR_PS_PATH = path
+    except Exception:
+        pass
+    return path
+
+
+def _ensure_speech_script() -> str:
+    global _CACHED_SPEECH_PS_PATH
+    if _CACHED_SPEECH_PS_PATH and os.path.isfile(_CACHED_SPEECH_PS_PATH):
+        return _CACHED_SPEECH_PS_PATH
+    path = os.path.join(tempfile.gettempdir(), "openbot-speech-bridge.ps1")
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(_SPEECH_RECOGNITION_PS_SCRIPT)
+        _CACHED_SPEECH_PS_PATH = path
+    except Exception:
+        pass
+    return path
+
+
+def run_local_winrt_ocr(file_path: str) -> dict:
+    script_path = _ensure_winrt_ocr_script()
+    cmd = [
+        "powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script_path,
+        file_path,
+    ]
+    res = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=25,
+        **_hidden_subprocess_kwargs(),
+    )
+    text = (res.stdout or "").strip()
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return {
+        "ok": True,
+        "text": text,
+        "lineCount": len(lines),
+    }
+
+
+def run_local_speech(file_path: str, locale: str = "pt-BR") -> dict:
+    target_wav = file_path
+    cleanup_temp = False
+    if not file_path.lower().endswith(".wav"):
+        try:
+            temp_wav = os.path.join(tempfile.gettempdir(), f"openbot-wa-audio-{os.urandom(8).hex()}.wav")
+            conv = subprocess.run(
+                ["ffmpeg", "-y", "-i", file_path, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", temp_wav],
+                capture_output=True,
+                timeout=15,
+                **_hidden_subprocess_kwargs(),
+            )
+            if conv.returncode == 0 and os.path.isfile(temp_wav):
+                target_wav = temp_wav
+                cleanup_temp = True
+        except Exception:
+            target_wav = file_path
+
+    try:
+        script_path = _ensure_speech_script()
+        cmd = [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            script_path,
+            target_wav,
+            locale,
+        ]
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+            **_hidden_subprocess_kwargs(),
+        )
+        text = (res.stdout or "").strip()
+        return {
+            "ok": True,
+            "text": text,
+            "onDevice": True,
+        }
+    finally:
+        if cleanup_temp and os.path.isfile(target_wav):
+            try:
+                os.remove(target_wav)
+            except Exception:
+                pass
+
+
 class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         return
@@ -431,6 +683,31 @@ class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
                 )
             except Exception as pdf_err:
                 self._send_json(500, {"ok": False, "text": "", "pageCount": 0, "error": str(pdf_err)})
+            return
+
+        if self.path.startswith("/v1/local-media/ocr"):
+            img_path = str(body.get("filePath") or "")
+            if not img_path or not os.path.isfile(img_path):
+                self._send_json(404, {"ok": False, "text": "", "lineCount": 0, "error": "file_not_found"})
+                return
+            try:
+                ocr_res = run_local_winrt_ocr(img_path)
+                self._send_json(200, ocr_res)
+            except Exception as ocr_err:
+                self._send_json(500, {"ok": False, "text": "", "lineCount": 0, "error": str(ocr_err)})
+            return
+
+        if self.path.startswith("/v1/local-media/speech"):
+            wav_path = str(body.get("filePath") or "")
+            locale = str(body.get("locale") or "pt-BR")
+            if not wav_path or not os.path.isfile(wav_path):
+                self._send_json(404, {"ok": False, "text": "", "onDevice": True, "error": "file_not_found"})
+                return
+            try:
+                speech_res = run_local_speech(wav_path, locale=locale)
+                self._send_json(200, speech_res)
+            except Exception as speech_err:
+                self._send_json(500, {"ok": False, "text": "", "onDevice": True, "error": str(speech_err)})
             return
 
         messages = body.get("messages") or []

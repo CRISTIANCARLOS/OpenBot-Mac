@@ -180,6 +180,37 @@ bunx vitest run src/backend/flow-bot/flow-bot-graph-and-guardrails.test.ts
 
 ---
 
+---
+
+## 🛠️ Melhorias Recentes de Engenharia (Windows & Multiagentes Vibra)
+
+A versão mais recente do OpenBot para Windows incorpora as seguintes melhorias de resiliência, latência e segurança:
+
+1. **Reconhecimento de Voz Nativo no Windows (Áudios WhatsApp)**:
+   - Suporte a mensagens de voz nos formatos .ogg, .opus e .m4a, convertidas dinamicamente para WAV PCM 16 kHz mono via ffmpeg.
+   - Consulta ultrarrápida à ponte local (POST /v1/local-media/speech em 127.0.0.1:18789), com fallback para System.Speech.Recognition.SpeechRecognitionEngine (pt-BR / OneCore tokens) e cache em memória speechMemoryCache.
+
+2. **OCR Rápido com Upscale Condicional (Fotos WhatsApp & Documentos)**:
+   - Passe inicial 1x no WinRT OCR. Se a quantidade de caracteres for >= 15, o retorno é imediato. O upscale 2x fica restrito a carimbos ou textos ilegíveis.
+   - Endpoint /v1/local-media/ocr exposto na bridge Python para reuso de memória.
+
+3. **Deduplicação Inteligente no Flow Watchdog ("Médico de Flows")**:
+   - Rastreamento de falhas notificadas em %APPDATA%\OpenBot\flow-watchdog-state.json.
+   - Na rotina agendada de 1 em 1 hora ([FLOW_WATCHDOG_CHECK]), se todas as falhas detectadas já tiverem sido notificadas anteriormente (new_failed_count == 0), o bot reporta operação normal sem reabrir alertas repetitivos nem solicitar confirmação de resubmit.
+
+4. **Resiliência de Rotinas (RHHealth ASO & Catch-Up)**:
+   - Política missed_policy: catch_up configurada no SQLite local (openbot.db).
+   - Verificação automática não bloqueante no boot do ACP: se rhhealth-last-check.json tiver mais de 24 horas, dispara uma checagem em background imediatamente.
+
+5. **Cofre Local de Credenciais & Varredura Paralela (RHHealth ASO)**:
+   - Credenciais e URLs SAS isoladas em %APPDATA%\OpenBot\vibra-config.json e acessadas via vibra_common.get_vibra_config(), sem segredos no Git.
+   - Login único no Selenium Headless com reaproveitamento de cookies (requests.Session) e varredura concorrente dos 30 colaboradores via ThreadPoolExecutor(max_workers=4).
+
+6. **Suspensão de Memória e GPU no Popup Flutuante do WhatsApp**:
+   - A janela Electron (BrowserWindow) não é instanciada no boot da aplicação, nascendo sob demanda apenas na primeira mensagem recebida.
+   - Destruição automática da janela após 5 minutos de ociosidade, liberando buffers de GPU e processos de renderização do Chromium.
+   - Modo backgroundThrottling: true ativado enquanto oculta.
+
 ## 📜 Licença Open Source
 
 Este projeto é distribuído sob a licença **Apache License, Version 2.0**. Consulte o arquivo [`LICENSE`](./LICENSE) para o texto legal completo.
