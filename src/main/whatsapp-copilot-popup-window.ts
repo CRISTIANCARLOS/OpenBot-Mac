@@ -450,36 +450,37 @@ async function sendWhatsAppFromPopup(input: {
 }
 
 function buildPopupHtml(): string {
+  const claudePath =
+    "M52.4285 162.873L98.7844 136.879L99.5485 134.602L98.7844 133.334H96.4921L88.7237 132.862L62.2346 132.153L39.3113 131.207L17.0249 130.026L11.4214 128.844L6.2 121.873L6.7094 118.447L11.4214 115.257L18.171 115.847L33.0711 116.911L55.485 118.447L71.6586 119.392L95.728 121.873H99.5485L100.058 120.337L98.7844 119.392L97.7656 118.447L74.5877 102.732L49.4995 86.1905L36.3823 76.62L29.3779 71.7757L25.8121 67.2858L24.2839 57.3608L30.6515 50.2716L39.3113 50.8623L41.4763 51.4531L50.2636 58.1879L68.9842 72.7209L93.4357 90.6804L97.0015 93.6343L98.4374 92.6652L98.6571 91.9801L97.0015 89.2625L83.757 65.2772L69.621 40.8192L63.2534 30.6579L61.5978 24.632C60.9565 22.1032 60.579 20.0111 60.579 17.4246L67.8381 7.49965L71.9133 6.19995L81.7193 7.49965L85.7946 11.0443L91.9074 24.9865L101.714 46.8451L116.996 76.62L121.453 85.4816L123.873 93.6343L124.764 96.1155H126.292V94.6976L127.566 77.9197L129.858 57.3608L132.15 30.8942L132.915 23.4505L136.608 14.4708L143.994 9.62643L149.725 12.344L154.437 19.0788L153.8 23.4505L150.998 41.6463L145.522 70.1215L141.957 89.2625H143.994L146.414 86.7813L156.093 74.0206L172.266 53.698L179.398 45.6635L187.803 36.802L193.152 32.5484H203.34L210.726 43.6549L207.415 55.1159L196.972 68.3492L188.312 79.5739L175.896 96.2095L168.191 109.585L168.882 110.689L170.738 110.53L198.755 104.504L213.91 101.787L231.994 98.7149L240.144 102.496L241.036 106.395L237.852 114.311L218.495 119.037L195.826 123.645L162.07 131.592L161.696 131.893L162.137 132.547L177.36 133.925L183.855 134.279H199.774L229.447 136.524L237.215 141.605L241.8 147.867L241.036 152.711L229.065 158.737L213.019 154.956L175.45 145.977L162.587 142.787H160.805V143.85L171.502 154.366L191.242 172.089L215.82 195.011L217.094 200.682L213.91 205.172L210.599 204.699L188.949 188.394L180.544 181.069L161.696 165.118H160.422V166.772L164.752 173.152L187.803 207.771L188.949 218.405L187.294 221.832L181.308 223.959L174.813 222.777L161.187 203.754L147.305 182.486L136.098 163.345L134.745 164.2L128.075 235.42L125.019 239.082L117.887 241.8L111.902 237.31L108.718 229.984L111.902 215.452L115.722 196.547L118.779 181.541L121.58 162.873L123.291 156.636L123.14 156.219L121.773 156.449L107.699 175.752L86.304 204.699L69.3663 222.777L65.291 224.431L58.2867 220.768L58.9235 214.27L62.8713 208.48L86.304 178.705L100.44 160.155L109.551 149.507L109.462 147.967L108.959 147.924L46.6977 188.512L35.6182 189.93L30.7788 185.44L31.4156 178.115L33.7079 175.752L52.4285 162.873Z";
+  const openbotEyesPath =
+    "M35.93 122.88L36.48 108.04L43.55 93.61L64.69 81.41L79.67 83.11L91.58 90.74L97.66 98.76L100.43 105.4L101.97 112.04L101.83 122.52L94.14 140.23L73.01 152.43L55.08 149.51L46.9 143.83L42.44 138.88L38.9 132.69Z M137.55 117.43L138.3 109.53L140.83 101.52L145.65 93.61L166.79 81.41L175.58 81.46L183.18 83.63L189.67 87.33L197.88 95.78L201.52 102.48L204.07 112.08L203.51 124.75L199.82 134.98L169.28 152.61L159.14 150.37L149.03 143.86L142.92 136.32L139.67 129.39Z";
+
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
 <style>
-  /* @tastemaker-stamp mood=warm-liquid-glass ref=f3c4d9a94c87f442d063e3f94191baaa contrast=AAA(14.38:1,12.08:1,8.82:1) */
   :root {
-    --shell-top: #937d73;
-    --shell-mid: #7a685c;
-    --shell-bot: #504239;
-    --shell-rim-top: rgba(209, 182, 172, 0.62);
-    --shell-rim-bot: rgba(165, 148, 147, 0.26);
-    --orb-rose: #f8dae4;
-    --orb-rose-Mid: #e2bfc8;
-    --orb-glow: rgba(248, 218, 228, 0.38);
-    --card-obsidian: rgba(35, 35, 35, 0.90);
-    --card-obsidian-hover: rgba(45, 41, 40, 0.95);
-    --card-obsidian-active: rgba(54, 48, 46, 0.98);
-    --well-charcoal: #393939;
-    --context-surface: rgba(58, 47, 41, 0.56);
-    --border-hairline: rgba(209, 182, 172, 0.20);
-    --border-hover: rgba(248, 218, 228, 0.48);
-    --text-primary: #f8f4f2;
-    --text-secondary: #d1b6ac;
-    --text-muted: #c4a8a1;
-    --text-dim: #a59493;
-    --on-primary: #232323;
-    --warning: #ffba6b;
-    --warning-soft: rgba(255, 186, 107, 0.18);
-    --warning-border: rgba(255, 186, 107, 0.42);
+    --bg-canvas: #1a1a1a;
+    --bg-sheet: #141416;
+    --bg-surface: #212124;
+    --bg-surface-hover: #28282c;
+    --bg-control-active: #2e2e34;
+    --text-primary: #ffffff;
+    --text-secondary: #f4f4f6;
+    --text-muted: #d4d4d8;
+    --text-dim: #8e8e93;
+    --accent: #007cf7;
+    --success: #31cf76;
+    --warning: #ff9412;
+    --warning-soft: rgba(255, 148, 18, 0.22);
+    --warning-border: rgba(255, 148, 18, 0.48);
+    --logo-lavender: #d6adf2;
+    --logo-eye: #040007;
+    --claude-dot: #d97757;
+    --cyan-badge: #8bdee8;
+    --action-bg: #f0f0f0;
+    --action-fg: #141414;
   }
 
   * {
@@ -495,31 +496,25 @@ function buildPopupHtml(): string {
     height: 100%;
     background: transparent;
     overflow: hidden;
-    font-family: "SF Pro Display", "SF Pro Text", "Inter Variable", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter Variable", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     color: var(--text-primary);
   }
 
   .popup-wrap {
-    padding: 14px;
+    padding: 0;
     width: 100%;
   }
 
   .card {
     position: relative;
-    border-radius: 28px;
-    background:
-      radial-gradient(150px 130px at 84% 16%, rgba(248, 218, 228, 0.24) 0%, rgba(248, 218, 228, 0) 100%),
-      linear-gradient(168deg, rgba(165, 148, 147, 0.94) 0%, rgba(122, 104, 92, 0.95) 48%, rgba(80, 66, 57, 0.97) 100%);
-    border: 1.5px solid var(--shell-rim-top);
-    box-shadow:
-      0 20px 44px rgba(18, 13, 11, 0.62),
-      0 2px 10px rgba(0, 0, 0, 0.28),
-      inset 0 1px 0 rgba(248, 218, 228, 0.36),
-      inset 0 -1px 0 var(--shell-rim-bot);
+    border-radius: 8px;
+    background: var(--bg-canvas);
+    border: 1px solid #2e2e32;
+    padding: 13px 14px 12px 14px;
     overflow: hidden;
-    transform: translateY(6px) scale(0.988);
+    transform: translateY(6px) scale(0.99);
     opacity: 0;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease-out;
   }
 
   body[data-visible="true"] .card {
@@ -528,53 +523,36 @@ function buildPopupHtml(): string {
   }
 
   body[data-glass="true"] .card {
-    background:
-      radial-gradient(165px 140px at 84% 15%, rgba(248, 218, 228, 0.28) 0%, rgba(248, 218, 228, 0) 100%),
-      linear-gradient(168deg, rgba(165, 148, 147, 0.82) 0%, rgba(122, 104, 92, 0.80) 48%, rgba(80, 66, 57, 0.88) 100%);
-    backdrop-filter: blur(34px) saturate(165%);
-    -webkit-backdrop-filter: blur(34px) saturate(165%);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card, .opt-btn, .pill-primary, .pill-ghost, .close-btn, .progress-fill {
-      transition: none !important;
-    }
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    body[data-glass="true"] .card {
-      background: linear-gradient(168deg, #8b786f 0%, #6d5c51 52%, #4a3d35 100%);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
+    background: linear-gradient(168deg, rgba(34, 34, 42, 0.36) 0%, rgba(22, 22, 28, 0.44) 45%, rgba(16, 16, 21, 0.54) 100%);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
 
   .header {
     display: flex;
     align-items: center;
-    gap: 11px;
-    padding: 15px 15px 10px 16px;
+    gap: 10px;
+    margin-bottom: 10px;
     -webkit-app-region: drag;
   }
 
   .avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--orb-rose) 55%, var(--orb-rose-Mid) 100%);
-    box-shadow: 0 0 18px var(--orb-glow), inset 0 1px 2px rgba(255, 255, 255, 0.75);
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background: var(--logo-lavender);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
     flex-shrink: 0;
   }
 
-  .avatar-eye {
-    width: 4px;
-    height: 6.5px;
-    border-radius: 999px;
-    background: var(--on-primary);
+  .avatar svg {
+    width: 32px;
+    height: 32px;
+    display: block;
   }
 
   .header-meta {
@@ -583,57 +561,53 @@ function buildPopupHtml(): string {
   }
 
   .contact-name {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    letter-spacing: -0.22px;
-    text-shadow: 0 1px 2px rgba(20, 14, 11, 0.28);
+    letter-spacing: -0.1px;
   }
 
   .sub-meta {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 2px;
+    gap: 5px;
+    margin-top: 1.5px;
     font-size: 11px;
     font-weight: 500;
-    color: var(--orb-rose);
-    letter-spacing: 0.05px;
+    color: var(--text-muted);
   }
 
-  .claude-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--orb-rose);
-    box-shadow: 0 0 8px var(--orb-rose);
+  .claude-icon {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    fill: var(--claude-dot);
   }
 
   .timer-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5.5px;
-    padding: 4px 10px;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
     border-radius: 999px;
-    background: rgba(58, 47, 41, 0.54);
-    border: 1px solid rgba(248, 218, 228, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    background: rgba(24, 24, 28, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     font-size: 11px;
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--text-secondary);
     -webkit-app-region: no-drag;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
   .timer-dot {
-    width: 6.5px;
-    height: 6.5px;
+    width: 6px;
+    height: 6px;
     border-radius: 999px;
-    background: var(--orb-rose);
-    box-shadow: 0 0 8px var(--orb-rose);
+    background: var(--success);
   }
 
   body[data-paused="true"] .timer-pill {
@@ -644,57 +618,77 @@ function buildPopupHtml(): string {
 
   body[data-paused="true"] .timer-dot {
     background: var(--warning);
-    box-shadow: 0 0 8px var(--warning);
   }
 
   .close-btn {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     border-radius: 999px;
-    border: 1px solid rgba(248, 218, 228, 0.16);
-    background: rgba(35, 35, 35, 0.38);
-    color: var(--text-secondary);
-    font-size: 11px;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     -webkit-app-region: no-drag;
-    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease;
   }
 
   .close-btn:hover {
-    background: rgba(35, 35, 35, 0.72);
-    border-color: rgba(248, 218, 228, 0.42);
+    background: rgba(255, 255, 255, 0.22);
     color: var(--text-primary);
   }
 
-  .body {
-    padding: 2px 15px 14px 15px;
+  .close-btn svg {
+    width: 9px;
+    height: 9px;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
   }
 
   .context-box {
-    background: var(--context-surface);
-    border: 1px solid rgba(248, 218, 228, 0.22);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
-    border-radius: 18px;
-    padding: 10px 13px;
-    margin-bottom: 10px;
+    display: flex;
+    align-items: stretch;
+    gap: 9px;
+    background: var(--bg-sheet);
+    border: 1px solid #26262a;
+    border-radius: 10px;
+    padding: 8.5px 11px;
+    margin-bottom: 9px;
+  }
+
+  body[data-glass="true"] .context-box {
+    background: rgba(20, 20, 24, 0.60);
+    border-color: rgba(255, 255, 255, 0.13);
+  }
+
+  .context-bar {
+    width: 3px;
+    border-radius: 999px;
+    background: var(--logo-lavender);
+    flex-shrink: 0;
+    margin: 1px 0;
+  }
+
+  .context-copy {
+    flex: 1;
+    min-width: 0;
   }
 
   .summary-text {
-    font-size: 12.2px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-primary);
-    line-height: 17px;
-    letter-spacing: -0.08px;
+    line-height: 16.5px;
   }
 
   .incoming-text {
     font-size: 11.5px;
-    color: var(--orb-rose);
-    line-height: 16px;
-    margin-top: 4px;
+    color: var(--text-muted);
+    line-height: 15.5px;
+    margin-top: 3px;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -704,86 +698,115 @@ function buildPopupHtml(): string {
   .options {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
     margin-bottom: 10px;
   }
 
   .opt-btn {
     width: 100%;
     text-align: left;
-    background: var(--card-obsidian);
-    border: 1px solid rgba(209, 182, 172, 0.16);
-    box-shadow: 0 6px 16px rgba(15, 11, 9, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    border-radius: 18px;
-    padding: 10px 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--bg-surface);
+    border: 1px solid #2e2e32;
+    border-radius: 10px;
+    padding: 9px 11px;
     cursor: pointer;
-    color: var(--text-primary);
-    transition: background-color 130ms ease, border-color 130ms ease, transform 90ms ease;
+    color: var(--text-secondary);
+    transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+  }
+
+  body[data-glass="true"] .opt-btn {
+    background: rgba(24, 24, 28, 0.75);
+    border-color: rgba(255, 255, 255, 0.14);
   }
 
   .opt-btn:hover {
-    background: var(--card-obsidian-hover);
-    border-color: var(--border-hover);
+    background: rgba(34, 34, 40, 0.86);
+    border-color: rgba(255, 255, 255, 0.28);
   }
 
   .opt-btn:active {
-    background: var(--card-obsidian-active);
-    border-color: var(--orb-rose);
+    background: rgba(42, 42, 50, 0.92);
+    border-color: var(--cyan-badge);
     transform: scale(0.992);
   }
 
-  .opt-btn:focus-visible, .pill-primary:focus-visible, .pill-ghost:focus-visible, .close-btn:focus-visible {
-    outline: 2px solid var(--orb-rose);
-    outline-offset: 2px;
+  .keycap {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .keycap.formal {
+    background: rgba(139, 222, 232, 0.14);
+    border: 1px solid rgba(139, 222, 232, 0.26);
+    color: var(--cyan-badge);
+  }
+
+  .keycap.objetiva {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .keycap.cordial {
+    background: rgba(214, 173, 242, 0.15);
+    border: 1px solid rgba(214, 173, 242, 0.26);
+    color: var(--logo-lavender);
+  }
+
+  .opt-content {
+    flex: 1;
+    min-width: 0;
   }
 
   .opt-head {
     display: flex;
     align-items: center;
-    gap: 7px;
-    margin-bottom: 4px;
-  }
-
-  .keycap {
-    background: var(--well-charcoal);
-    color: var(--orb-rose);
-    font-size: 10.5px;
-    font-weight: 700;
-    width: 20px;
-    height: 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    border: 1px solid rgba(248, 218, 228, 0.18);
+    justify-content: space-between;
+    margin-bottom: 2px;
   }
 
   .opt-label {
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.12px;
   }
 
-  .opt-label.formal { color: var(--orb-rose); }
-  .opt-label.objetiva { color: var(--text-secondary); }
-  .opt-label.cordial { color: var(--text-muted); }
+  .opt-label.formal { color: var(--cyan-badge); }
+  .opt-label.objetiva { color: #e4e4e7; }
+  .opt-label.cordial { color: var(--logo-lavender); }
+
+  .opt-hint {
+    font-size: 10px;
+    color: var(--text-dim);
+  }
 
   .opt-body {
     font-size: 12.5px;
     line-height: 17.5px;
-    color: var(--text-primary);
+    color: var(--text-secondary);
   }
 
   .composer {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
   }
 
   .input-wrap {
     flex: 1;
-    background: var(--card-obsidian);
-    border: 1px solid rgba(209, 182, 172, 0.20);
+    height: 34px;
+    background: var(--bg-surface);
+    border: 1px solid #2e2e32;
     border-radius: 999px;
     padding: 0 13px;
     display: flex;
@@ -791,8 +814,13 @@ function buildPopupHtml(): string {
     transition: border-color 120ms ease;
   }
 
+  body[data-glass="true"] .input-wrap {
+    background: rgba(24, 24, 28, 0.75);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
   .input-wrap:focus-within {
-    border-color: var(--orb-rose);
+    border-color: rgba(255, 255, 255, 0.42);
   }
 
   .custom-input {
@@ -802,56 +830,55 @@ function buildPopupHtml(): string {
     outline: none;
     color: var(--text-primary);
     font-size: 12px;
-    padding: 8px 0;
+    padding: 0;
     font-family: inherit;
   }
 
   .custom-input::placeholder {
-    color: var(--text-dim);
+    color: #9ca3af;
   }
 
   .pill-primary {
-    background: linear-gradient(135deg, var(--orb-rose) 0%, var(--text-secondary) 100%);
-    color: var(--on-primary);
+    height: 34px;
+    background: var(--action-bg);
+    color: var(--action-fg);
     border: none;
     border-radius: 999px;
-    padding: 8px 15px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: inherit;
-    box-shadow: 0 4px 12px rgba(248, 218, 228, 0.24);
-    transition: transform 90ms ease, filter 120ms ease;
-  }
-
-  .pill-primary:hover { filter: brightness(1.05); }
-  .pill-primary:active { transform: scale(0.97); }
-
-  .pill-ghost {
-    background: rgba(35, 35, 35, 0.68);
-    color: var(--text-secondary);
-    border: 1px solid rgba(209, 182, 172, 0.22);
-    border-radius: 999px;
-    padding: 8px 13px;
+    padding: 0 16px;
     font-size: 12px;
     font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 120ms ease;
+  }
+
+  .pill-primary:hover { background: #ffffff; }
+  .pill-primary:active { background: #dcdcdc; }
+
+  .pill-ghost {
+    height: 34px;
+    background: rgba(24, 24, 28, 0.75);
+    color: #dcdcdc;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 0 14px;
+    font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
     font-family: inherit;
     transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
 
   .pill-ghost:hover {
-    background: var(--card-obsidian);
-    border-color: rgba(248, 218, 228, 0.36);
+    background: rgba(36, 36, 43, 0.88);
+    border-color: rgba(255, 255, 255, 0.26);
     color: var(--text-primary);
   }
 
   .status-line {
     font-size: 10.5px;
-    color: var(--orb-rose);
-    opacity: 0.88;
-    margin-top: 8px;
-    padding-left: 4px;
+    color: var(--text-muted);
+    margin: 8px 0 6px 3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -859,21 +886,21 @@ function buildPopupHtml(): string {
 
   body[data-paused="true"] .status-line {
     color: var(--warning);
-    opacity: 1;
   }
 
   .progress-track {
     width: 100%;
-    height: 4px;
-    background: rgba(35, 35, 35, 0.35);
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
     overflow: hidden;
   }
 
   .progress-fill {
     height: 100%;
     width: 100%;
-    background: linear-gradient(90deg, var(--text-secondary) 0%, var(--orb-rose) 100%);
-    box-shadow: 0 0 10px var(--orb-glow);
+    border-radius: 999px;
+    background: var(--accent);
     transform-origin: left center;
     transition: width 150ms linear, background-color 140ms ease;
   }
@@ -888,13 +915,16 @@ function buildPopupHtml(): string {
     <div class="card" id="card">
       <div class="header">
         <div class="avatar">
-          <div class="avatar-eye"></div>
-          <div class="avatar-eye"></div>
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <path fill="#040007" d="${openbotEyesPath}" />
+          </svg>
         </div>
         <div class="header-meta">
           <div class="contact-name" id="contactName">Contato WhatsApp</div>
           <div class="sub-meta">
-            <span class="claude-dot"></span>
+            <svg class="claude-icon" viewBox="0 0 248 248" aria-hidden="true">
+              <path d="${claudePath}" />
+            </svg>
             <span>Copiloto WhatsApp · Sonnet 4.6</span>
           </div>
         </div>
@@ -902,51 +932,65 @@ function buildPopupHtml(): string {
           <span class="timer-dot"></span>
           <span id="timerText">30s</span>
         </div>
-        <button class="close-btn" id="btnClose" title="Ignorar (Esc)">✕</button>
+        <button class="close-btn" id="btnClose" title="Ignorar (Esc)">
+          <svg viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5" />
+          </svg>
+        </button>
       </div>
 
-      <div class="body">
-        <div class="context-box">
+      <div class="context-box">
+        <div class="context-bar"></div>
+        <div class="context-copy">
           <div class="summary-text" id="summaryText">Nova mensagem recebida</div>
           <div class="incoming-text" id="incomingText"></div>
         </div>
+      </div>
 
-        <div class="options">
-          <button class="opt-btn" id="btnFormal">
+      <div class="options">
+        <button class="opt-btn" id="btnFormal">
+          <span class="keycap formal">1</span>
+          <div class="opt-content">
             <div class="opt-head">
-              <span class="keycap">1</span>
               <span class="opt-label formal">Formal</span>
+              <span class="opt-hint">Tecla 1</span>
             </div>
             <div class="opt-body" id="txtFormal"></div>
-          </button>
+          </div>
+        </button>
 
-          <button class="opt-btn" id="btnObjetiva">
+        <button class="opt-btn" id="btnObjetiva">
+          <span class="keycap objetiva">2</span>
+          <div class="opt-content">
             <div class="opt-head">
-              <span class="keycap">2</span>
               <span class="opt-label objetiva">Objetiva</span>
+              <span class="opt-hint">Tecla 2</span>
             </div>
             <div class="opt-body" id="txtObjetiva"></div>
-          </button>
+          </div>
+        </button>
 
-          <button class="opt-btn" id="btnCordial">
+        <button class="opt-btn" id="btnCordial">
+          <span class="keycap cordial">3</span>
+          <div class="opt-content">
             <div class="opt-head">
-              <span class="keycap">3</span>
               <span class="opt-label cordial">Cordial</span>
+              <span class="opt-hint">Tecla 3</span>
             </div>
             <div class="opt-body" id="txtCordial"></div>
-          </button>
-        </div>
-
-        <div class="composer">
-          <div class="input-wrap">
-            <input type="text" class="custom-input" id="customInput" placeholder="Digitar resposta..." />
           </div>
-          <button class="pill-primary" id="btnSend">Enviar</button>
-          <button class="pill-ghost" id="btnIgnore">Ignorar</button>
-        </div>
-
-        <div class="status-line" id="statusLine">Ignora automaticamente em 30s · pausa se você digitar</div>
+        </button>
       </div>
+
+      <div class="composer">
+        <div class="input-wrap">
+          <input type="text" class="custom-input" id="customInput" placeholder="Digitar resposta..." />
+        </div>
+        <button class="pill-primary" id="btnSend">Enviar</button>
+        <button class="pill-ghost" id="btnIgnore">Ignorar</button>
+      </div>
+
+      <div class="status-line" id="statusLine">Ignora automaticamente em 30s · pausa se você digitar</div>
 
       <div class="progress-track">
         <div class="progress-fill" id="progressFill"></div>
@@ -1088,9 +1132,9 @@ function buildPopupHtml(): string {
     txtFormal.textContent = payload.formal || "";
     txtObjetiva.textContent = payload.objetiva || "";
     txtCordial.textContent = payload.cordial || "";
-    btnFormal.style.display = payload.formal ? "block" : "none";
-    btnObjetiva.style.display = payload.objetiva ? "block" : "none";
-    btnCordial.style.display = payload.cordial ? "block" : "none";
+    btnFormal.style.display = payload.formal ? "flex" : "none";
+    btnObjetiva.style.display = payload.objetiva ? "flex" : "none";
+    btnCordial.style.display = payload.cordial ? "flex" : "none";
 
     document.body.setAttribute("data-paused", "false");
     document.body.setAttribute("data-visible", "true");
@@ -1157,9 +1201,10 @@ function buildPopupHtml(): string {
 
 function ensurePopupWindow(): BrowserWindow {
   if (popupWindow && !popupWindow.isDestroyed()) return popupWindow;
+  const glass = isGlassEnabled();
   popupWindow = new BrowserWindow({
-    width: 448,
-    height: 490,
+    width: 432,
+    height: 480,
     show: false,
     frame: false,
     transparent: true,
@@ -1170,7 +1215,8 @@ function ensurePopupWindow(): BrowserWindow {
     fullscreenable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
-    hasShadow: false,
+    hasShadow: true,
+    ...(process.platform === "win32" && glass ? { backgroundMaterial: "acrylic" as const } : {}),
     backgroundColor: "#00000000",
     webPreferences: {
       nodeIntegration: true,
@@ -1197,11 +1243,11 @@ function positionBottomRight(win: BrowserWindow, height: number, refreshDisplay 
     }
   }
   const workArea = activeWorkArea;
-  const w = 448;
+  const w = 432;
   const h = Math.max(260, Math.min(640, height));
   win.setBounds({
-    x: Math.round(workArea.x + workArea.width - w - 6),
-    y: Math.round(workArea.y + workArea.height - h - 6),
+    x: Math.round(workArea.x + workArea.width - w - 10),
+    y: Math.round(workArea.y + workArea.height - h - 10),
     width: w,
     height: h,
   });

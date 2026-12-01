@@ -166,7 +166,7 @@ const PROVIDER_UNASSIGNED_RELEASE_MS = 60_000;
 const PROVIDER_IDLE_CHECK_MS = 60_000;
 
 function assignedProviderIdleReleaseMs(provider: AgentProvider): number {
-  return provider === "codex" ? CODEX_MCP_TOOL_LIST_REUSE_MS : PROVIDER_IDLE_RELEASE_MS;
+  return provider === "codex" || provider === "opencode" ? CODEX_MCP_TOOL_LIST_REUSE_MS : PROVIDER_IDLE_RELEASE_MS;
 }
 const LAUNCH_START_CONCURRENCY = 2;
 const SIGN_IN_FILE_POLL_MS = 2_000;
@@ -1442,15 +1442,18 @@ export class ProviderRuntime implements ProviderPort {
     this.#watchSignInFiles();
     const providers = BUILT_IN_PROVIDER_DRIVERS.map((driver) => driver.id);
     const canStart = providers.filter((provider) => !this.#off.has(provider) && !this.#startStopped(provider));
-    const first = canStart.includes(this.#preferredProvider) ? this.#preferredProvider : canStart[0];
-    const others = providers.filter((provider) => provider !== first);
-    const othersFollow = others.some((provider) => canStart.includes(provider));
+    const first = canStart.includes(this.#preferredProvider)
+      ? this.#preferredProvider
+      : canStart.find((provider) => this.#hooks.isProviderAssigned(provider)) ?? canStart[0];
+    const assigned = canStart.filter((provider) => provider !== first && this.#hooks.isProviderAssigned(provider));
+    const priority = [first, ...assigned].filter((provider): provider is AgentProvider => provider !== undefined);
+    const others = providers.filter((provider) => !priority.includes(provider));
+    const othersCanStart = others.some((provider) => canStart.includes(provider));
+    const othersFollow = assigned.length > 0 || othersCanStart;
     this.#launchStartsPending = othersFollow;
     const completion = Deferred.makeUnsafe<void, ProviderOperationFailed>();
     let starting: AgentProvider[] = [];
-    let startsReleased = false;
     const releaseStarts = Effect.gen({ self: this }, function* () {
-      startsReleased = true;
       this.#launchStartsPending = false;
       yield* Deferred.succeed(completion, undefined);
       for (const provider of starting)
@@ -1464,15 +1467,45 @@ export class ProviderRuntime implements ProviderPort {
             [first],
             othersFollow ? { othersFollow, refreshRuntimeInBackground: true, skipReadyHook: true } : {},
           );
-        starting = others.filter((provider) => !this.#clients.has(provider) && !this.#providerStarts.has(provider));
+        starting = assigned.filter((provider) => !this.#clients.has(provider) && !this.#providerStarts.has(provider));
         for (const provider of starting) this.#providerStarts.set(provider, completion);
-        yield* this.#connect("starting", starting, {
-          concurrency: LAUNCH_START_CONCURRENCY,
-          afterStarts: releaseStarts,
-        });
-        if (startsReleased || !othersFollow) return;
-        this.#launchStartsPending = false;
-        if (this.#clients.size > 0) yield* this.#hooks.onProvidersReady().pipe(toProviderOperationFailed);
+        if (starting.length > 0) {
+          yield* this.#connect("starting", starting, {
+            concurrency: LAUNCH_START_CONCURRENCY,
+            afterStarts: releaseStarts,
+            skipReadyHook: true,
+            othersFollow: othersCanStart,
+          });
+        } else {
+          yield* releaseStarts;
+        }
+        if (othersFollow && this.#clients.size > 0) {
+          this.#launchStartsPending = false;
+          yield* this.#hooks.onProvidersReady().pipe(toProviderOperationFailed);
+        }
+        const unassigned = others.filter(
+          (provider) => !this.#clients.has(provider) && !this.#providerStarts.has(provider),
+        );
+        if (unassigned.length > 0) {
+          const bgCompletion = Deferred.makeUnsafe<void, ProviderOperationFailed>();
+          for (const provider of unassigned) this.#providerStarts.set(provider, bgCompletion);
+          Effect.runFork(
+            this.#connect("starting", unassigned, {
+              concurrency: LAUNCH_START_CONCURRENCY,
+              skipReadyHook: true,
+            }).pipe(
+              Effect.exit,
+              Effect.flatMap((bgExit) =>
+                Effect.gen({ self: this }, function* () {
+                  yield* Deferred.done(bgCompletion, bgExit);
+                  for (const provider of unassigned)
+                    if (this.#providerStarts.get(provider) === bgCompletion) this.#providerStarts.delete(provider);
+                }),
+              ),
+              Effect.forkIn(this.#scope),
+            ),
+          );
+        }
       }),
     );
     this.#launchStartsPending = false;

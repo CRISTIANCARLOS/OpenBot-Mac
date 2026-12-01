@@ -1438,4 +1438,183 @@ describe("WhatsApp Copilot anti-loop protection", () => {
     expect(uiBlockResponseFromAnswers(spec, { reply: ["cancel"] })).toBeNull();
     expect(uiBlockResponseFromAnswers(spec, {})).toBeNull();
   });
+
+  it("filters empty or whitespace-only messages received from WhatsApp and sets debounce to 4000ms", async () => {
+    const messagingServicePath = join(__dirname, "../messaging-service.ts");
+    const messagingServiceSrc = readFileSync(messagingServicePath, "utf8");
+    expect(messagingServiceSrc).toContain("const WHATSAPP_COPILOT_DEBOUNCE_MS = 4000;");
+
+    let capturedSink: TransportSink | null = null;
+    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const connectionRecord: MessagingConnectionRecord = {
+      connectionId: "conn-wa-empty-test",
+      platform: "whatsapp",
+      workspaceId: "5511900000000",
+      workspaceName: "Local Owner",
+      botUserId: "5511900000000",
+      appId: "whatsapp",
+      enabled: true,
+      lastErrorCode: null,
+      orchestratorAgentId: "agent-whatsapp-empty-test",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const service = new MessagingService({
+      threads: {
+        store: {
+          connections: () => [connectionRecord],
+          connection: (id: string) => (id === connectionRecord.connectionId ? connectionRecord : null),
+          connectionForWorkspace: () => connectionRecord,
+          updateConnection: () => {},
+          allowedRoles: () => [],
+          allowedSenders: () => [{ id: "5511999999999", kind: "contact", name: "João", readOnly: false }],
+          linkByKey: () => null,
+          pings: () => [],
+        } as unknown as MessagingStore,
+        history: { prune: () => [], forget: () => {} } as unknown as MessagingThreads["history"],
+        onActivity: () => () => {},
+        setContextSource: () => {},
+        setOwnerPostSource: () => {},
+        setHistorySource: () => {},
+        setOutbound: () => {},
+        receive: vi.fn() as unknown as MessagingThreads["receive"],
+      } as unknown as MessagingThreads,
+      agents: {
+        listAgents: () => [
+          {
+            id: "agent-whatsapp-empty-test",
+            name: "Copiloto WhatsApp",
+            title: "Copiloto",
+            description: "Copiloto",
+            notifications: true,
+            provider: "antigravity",
+            model: "gemini-3.8-flash",
+            reasoningEffort: "low",
+            threadId: "thread-empty-test",
+            workspacePath: "/tmp/openbot-test-wa-empty",
+            preview: "",
+            updatedAt: new Date().toISOString(),
+            avatarSeed: "wa",
+            avatarHue: 150,
+            avatarUrl: null,
+          },
+        ],
+        respondToApproval: () => Effect.void,
+        approvalExecutionThreadId: () => undefined,
+        onEvent: () => () => {},
+        createAgentProfile: vi.fn(),
+        createMemory: vi.fn(),
+        ensureDeletable: () => Effect.void,
+        deleteAgent: () => Effect.void,
+        sidebarChatIds: () => new Set(),
+        sendLocalMessage,
+      },
+      credentials: {
+        keys: () => [connectionRecord.connectionId],
+        status: () => "saved",
+        get: () => ({ whatsappStoreKey: "dGVzdA==", storeId: "link-1", ownNumber: "1" }),
+        set: () => Effect.void,
+        clear: () => Effect.void,
+        retain: () => Effect.void,
+      },
+      drivers: [
+        {
+          platform: "whatsapp",
+          requiredCredential: "whatsappStoreKey",
+          createAdapter: () => ({
+            platform: "whatsapp",
+            identify: () =>
+              Effect.succeed<ConnectionIdentity>({
+                workspaceId: "5511900000000",
+                workspaceName: "Local Owner",
+                botUserId: "5511900000000",
+                appId: "whatsapp",
+                missingScopes: [],
+              }),
+            post: vi.fn(() => Effect.succeed("msg-1")),
+            edit: vi.fn(() => Effect.succeed("msg-1")),
+            postPrivate: vi.fn(() => Effect.void),
+            react: vi.fn(() => Effect.void),
+            postAnswer: vi.fn(() => Effect.succeed("msg-1")),
+            upload: vi.fn(() => Effect.succeed({ skipped: [], firstId: null })),
+            history: vi.fn(() => Effect.succeed([])),
+            recent: vi.fn(() => Effect.succeed({ messages: [] })),
+            download: vi.fn(() => Effect.void),
+            authorName: vi.fn(() => Effect.succeed("João")),
+            placeName: vi.fn((p: string) => Effect.succeed(p)),
+            places: vi.fn(() => Effect.succeed({ places: [] })),
+            mention: (u: string) => `@${u}`,
+          }),
+          createTransport: () => ({
+            start(sink) {
+              capturedSink = sink;
+              sink.state("connected");
+            },
+            reconnect() {},
+            stop: () => Effect.void,
+          }),
+        },
+      ],
+      downloadsRoot: "/tmp/openbot-test-downloads-empty",
+    });
+
+    await Effect.runPromise(service.start());
+
+    // 1. Send completely empty string -> filtered out
+    capturedSink!.message({
+      dedupKey: "5511999999999@s.whatsapp.net:MSG-EMPTY-1",
+      platformChannelId: "5511999999999@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511999999999@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-EMPTY-1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511999999999",
+      text: "",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: false,
+    });
+
+    // 2. Send whitespace-only string -> filtered out
+    capturedSink!.message({
+      dedupKey: "5511999999999@s.whatsapp.net:MSG-EMPTY-2",
+      platformChannelId: "5511999999999@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511999999999@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-EMPTY-2",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511999999999",
+      text: "   \n\t   ",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: false,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sendLocalMessage).not.toHaveBeenCalled();
+
+    // 3. Send valid message -> should be enqueued and delivered
+    capturedSink!.message({
+      dedupKey: "5511999999999@s.whatsapp.net:MSG-VALID-1",
+      platformChannelId: "5511999999999@s.whatsapp.net",
+      threadKey: "dm",
+      target: { platformChannelId: "5511999999999@s.whatsapp.net", replyThreadId: null },
+      platformMessageId: "MSG-VALID-1",
+      isDirect: true,
+      requiresLink: false,
+      authorId: "5511999999999",
+      text: "Olá, mensagem com conteúdo real",
+      mentionedUserIds: [],
+      files: [],
+      fromMe: false,
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sendLocalMessage).toHaveBeenCalledTimes(1);
+
+    await Effect.runPromise(service.stop());
+  });
 });

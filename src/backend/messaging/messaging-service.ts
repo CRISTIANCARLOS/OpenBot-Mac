@@ -207,7 +207,7 @@ interface PendingWhatsAppCopilotBatch {
 const FATAL_STATES = new Set<MessagingConnectionState>(["invalid_token", "removed"]);
 const APPROVAL_TEXT_LIMIT = 2_500;
 const PROGRESS_TEXT_LIMIT = 1_000;
-const WHATSAPP_COPILOT_DEBOUNCE_MS = 900;
+const WHATSAPP_COPILOT_DEBOUNCE_MS = 4000;
 const WHATSAPP_COPILOT_BUSY_SAFETY_MS = 30_000;
 const WHATSAPP_COPILOT_MAX_TURNS_BEFORE_CLEAR = 4;
 const WHATSAPP_AUTO_POST_DEDUP_MS = 25_000;
@@ -2286,6 +2286,10 @@ export class MessagingService {
           messageText = isFilenameOnly ? summaryOrFallback : `${summaryOrFallback} — ${messageText}`;
         }
       }
+      const effectiveText = (messageText || named).trim();
+      if (!effectiveText) {
+        return;
+      }
       this.#enqueueWhatsAppCopilotMessage({
         agentId,
         connectionId: live.record.connectionId,
@@ -2293,7 +2297,7 @@ export class MessagingService {
         authorId: message.authorId,
         authorName,
         replyToText: replyTo?.text ?? null,
-        text: messageText || named,
+        text: effectiveText,
         messageId: message.platformMessageId,
       });
       return;
@@ -3813,6 +3817,9 @@ export class MessagingService {
     text: string;
     messageId: string;
   }): void {
+    if (!input.text || !input.text.trim()) {
+      return;
+    }
     this.#rememberWhatsAppContactTarget(
       input.connectionId,
       input.authorName,

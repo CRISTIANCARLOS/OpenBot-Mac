@@ -149,6 +149,7 @@ win:
         - "vibra_common.py"
         - "vibra_standard_agent.py"
         - "vibra-opencode-acp.mjs"
+        - "vibra-acp/**/*.mjs"
         - "flow_watchdog_monitor.py"
         - "rhhealth_aso_monitor.py"
         - "whatsapp-copilot-popup.ps1"

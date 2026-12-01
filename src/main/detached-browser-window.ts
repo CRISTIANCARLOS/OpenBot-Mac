@@ -46,9 +46,11 @@ export class DetachedBrowserWindow {
 
   constructor(options: DetachedBrowserWindowOptions) {
     this.#options = options;
-    const mainContents = options.mainWindow.webContents;
-    mainContents.on("did-start-navigation", this.#mainPageNavigating);
-    mainContents.on("render-process-gone", this.#mainPageGone);
+    if (!this.#options.mainWindow.isDestroyed()) {
+      const mainContents = this.#options.mainWindow.webContents;
+      mainContents.on("did-start-navigation", this.#mainPageNavigating);
+      mainContents.on("render-process-gone", this.#mainPageGone);
+    }
   }
 
   readonly open = Effect.fn("DetachedBrowserWindow.open")(function* (
@@ -136,6 +138,9 @@ export class DetachedBrowserWindow {
   }
 
   requireMainRenderer(senderId: number): void {
+    if (this.#options.mainWindow.isDestroyed()) {
+      throw new Error("Rejected browser window IPC request outside the main renderer.");
+    }
     const mainContents = this.#options.mainWindow.webContents;
     if (mainContents.isDestroyed() || senderId !== mainContents.id) {
       throw new Error("Rejected browser window IPC request outside the main renderer.");
@@ -162,10 +167,12 @@ export class DetachedBrowserWindow {
   }
 
   destroy(): void {
-    const mainContents = this.#options.mainWindow.webContents;
-    if (!mainContents.isDestroyed()) {
-      mainContents.off("did-start-navigation", this.#mainPageNavigating);
-      mainContents.off("render-process-gone", this.#mainPageGone);
+    if (!this.#options.mainWindow.isDestroyed()) {
+      const mainContents = this.#options.mainWindow.webContents;
+      if (!mainContents.isDestroyed()) {
+        mainContents.off("did-start-navigation", this.#mainPageNavigating);
+        mainContents.off("render-process-gone", this.#mainPageGone);
+      }
     }
     this.#mainPageGone();
   }

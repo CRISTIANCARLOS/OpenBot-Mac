@@ -1,0 +1,122 @@
+{
+  "ranAt": "2026-12-01T14:04:56.635Z",
+  "results": [
+    {
+      "id": "texto",
+      "title": "Cenário 1: Mensagem de TEXTO",
+      "mediaPreprocessMs": 0,
+      "mediaInfo": "Texto puro direto do WhatsApp",
+      "prompt": "📱 **Carlos Silva (Coord. Manutenção)**:\n\"Bom dia! Consegue me confirmar se a documentação da AST da subestação já foi liberada para início dos trabalhos às 14h?\"",
+      "localGemma": {
+        "ok": true,
+        "elapsedMs": 12099,
+        "promptTokensPerSec": 154.2,
+        "genTokensPerSec": 13.4,
+        "predictedTokens": 136,
+        "rawReply": "Resumo: Carlos Silva pergunta sobre a liberação da documentação da AST da subestação para início dos trabalhos às 14h.\n1. Formal: Bom dia, Carlos. Verificarei a liberação da documentação da AST da subestação e confirmo em breve.\n2. Objetiva: Verifico agora a liberação da AST. Te dou um retorno sobre o início dos trabalhos às 14h.\n3. Cordial: Bom dia, Carlos! Já estou checando a liberação da AST. Te aviso assim que tiver a confirmação!",
+        "parsed": {
+          "parsedOk": true,
+          "contact": "Carlos Silva (Coord. Manutenção)",
+          "incoming": "Bom dia! Consegue me confirmar se a documentação da AST da subestação já foi liberada para início dos trabalhos às 14h?",
+          "summary": "Carlos Silva pergunta sobre a liberação da documentação da AST da subestação para início dos trabalhos às 14h.",
+          "formal": "Bom dia, Carlos. Verificarei a liberação da documentação da AST da subestação e confirmo em breve.",
+          "objetiva": "Verifico agora a liberação da AST. Te dou um retorno sobre o início dos trabalhos às 14h.",
+          "cordial": "Bom dia, Carlos! Já estou checando a liberação da AST. Te aviso assim que tiver a confirmação!"
+        }
+      },
+      "cloudSonnet": {
+        "ok": true,
+        "elapsedMs": 19357,
+        "rawReply": "Resumo: Carlos Silva solicita confirmação da liberação da documentação da AST da subestação para início dos trabalhos às 14h.\n\n1. Formal: “Bom dia, Carlos! Vou confirmar o status da liberação da documentação da AST da subestação e te retorno.”\n2. Objetiva: “Bom dia! Vou verificar se a AST já foi liberada e te aviso.”\n3. Cordial: “Bom dia, Carlos! Vou checar a liberação da AST e já te retorno.”\n\nQual deseja enviar: 1, 2, 3, texto personalizado ou ignorar?",
+        "parsed": {
+          "parsedOk": true,
+          "contact": "Carlos Silva (Coord. Manutenção)",
+          "incoming": "Bom dia! Consegue me confirmar se a documentação da AST da subestação já foi liberada para início dos trabalhos às 14h?",
+          "summary": "Carlos Silva solicita confirmação da liberação da documentação da AST da subestação para início dos trabalhos às 14h.",
+          "formal": "Bom dia, Carlos! Vou confirmar o status da liberação da documentação da AST da subestação e te retorno.",
+          "objetiva": "Bom dia! Vou verificar se a AST já foi liberada e te aviso.",
+          "cordial": "Bom dia, Carlos! Vou checar a liberação da AST e já te retorno."
+        }
+      },
+      "speedupFactor": 1.6
+    },
+    {
+      "id": "foto",
+      "title": "Cenário 2: Mensagem com FOTO (WinRT OCR Local + Legenda)",
+      "mediaPreprocessMs": 188,
+      "mediaInfo": "WinRT OCR local (188ms) -> \"AST #4092 - MANUTENCAO ELETRICA SUBESTACAO STATUS: BLOQUEIO LOTO CONCLUIDO - AGUARDANDO LIBERACAO RESPONSAVEL: ENG. MARCOS OLIVEIRA - TURNO MANHA\"",
+      "prompt": "📱 **Eng. Marcos Oliveira (Campo)**:\n\"🖼️ (foto/OCR: AST #4092 - MANUTENCAO ELETRICA SUBESTACAO STATUS: BLOQUEIO LOTO CONCLUIDO - AGUARDANDO LIBERACAO RESPONSAVEL: ENG. MARCOS OLIVEIRA - TURNO MANHA) Pessoal, acabei de fotografar o painel aqui na subestação, já podemos liberar a equipe para entrar?\"",
+      "localGemma": {
+        "ok": true,
+        "elapsedMs": 18967,
+        "promptTokensPerSec": 104.7,
+        "genTokensPerSec": 8.3,
+        "predictedTokens": 148,
+        "rawReply": "Resumo: Eng. Marcos Oliveira informou que o AST #4092 (Manutenção Elétrica Subestação) está com LOTO concluído e aguardando liberação do responsável, Eng. Marcos Oliveira - Turno Manhã.\n1. Formal: Eng. Marcos, obrigado pela atualização. Aguardamos a liberação para a equipe entrar na subestação.\n2. Objetiva: Entendido, Eng. Marcos. Aguardamos a liberação para a equipe iniciar o trabalho.\n3. Cordial: Obrigado pela foto e atualização, Eng. Marcos! Estamos no aguardo da liberação.",
+        "parsed": {
+          "parsedOk": true,
+          "contact": "Eng. Marcos Oliveira (Campo)",
+          "incoming": "🖼️ (foto/OCR: AST #4092 - MANUTENCAO ELETRICA SUBESTACAO STATUS: BLOQUEIO LOTO CONCLUIDO - AGUARDANDO LIBERACAO RESPONSAVEL: ENG. MARCOS OLIVEIRA - TURNO MANHA) Pessoal, acabei de fotografar o painel aqui na subestação, já podemos liberar a equipe para entrar",
+          "summary": "Eng. Marcos Oliveira informou que o AST #4092 (Manutenção Elétrica Subestação) está com LOTO concluído e aguardando liberação do responsável, Eng. Marcos Oliveira - Turno Manhã.",
+          "formal": "Eng. Marcos, obrigado pela atualização. Aguardamos a liberação para a equipe entrar na subestação.",
+          "objetiva": "Entendido, Eng. Marcos. Aguardamos a liberação para a equipe iniciar o trabalho.",
+          "cordial": "Obrigado pela foto e atualização, Eng. Marcos! Estamos no aguardo da liberação."
+        }
+      },
+      "cloudSonnet": {
+        "ok": true,
+        "elapsedMs": 16789,
+        "rawReply": "Assunto: Marcos informa que o bloqueio LOTO da AST #4092 foi concluído e solicita confirmação para liberar a entrada da equipe na subestação.\n\n1. Formal: “Marcos, recebido. Antes da entrada, confirme a liberação formal pelo responsável conforme o procedimento de segurança. Após essa confirmação, seguimos com a equipe.”\n\n2. Objetiva: “Recebido. O LOTO está concluído, mas aguardem a liberação do responsável antes de entrar.”\n\n3. Cordial: “Valeu, Marcos. Vi que o LOTO foi concluído. Só aguardem a liberação do responsável antes de a equipe entrar, por favor.”\n\nQual deseja usar: 1, 2, 3, texto personalizado ou ignorar?",
+        "parsed": {
+          "parsedOk": true,
+          "contact": "Eng. Marcos Oliveira (Campo)",
+          "incoming": "🖼️ (foto/OCR: AST #4092 - MANUTENCAO ELETRICA SUBESTACAO STATUS: BLOQUEIO LOTO CONCLUIDO - AGUARDANDO LIBERACAO RESPONSAVEL: ENG. MARCOS OLIVEIRA - TURNO MANHA) Pessoal, acabei de fotografar o painel aqui na subestação, já podemos liberar a equipe para entrar",
+          "summary": "Marcos informa que o bloqueio LOTO da AST #4092 foi concluído e solicita confirmação para liberar a entrada da equipe na subestação.",
+          "formal": "Marcos, recebido. Antes da entrada, confirme a liberação formal pelo responsável conforme o procedimento de segurança. Após essa confirmação, seguimos com a equipe.",
+          "objetiva": "Recebido. O LOTO está concluído, mas aguardem a liberação do responsável antes de entrar.",
+          "cordial": "Valeu, Marcos. Vi que o LOTO foi concluído. Só aguardem a liberação do responsável antes de a equipe entrar, por favor."
+        }
+      },
+      "speedupFactor": 0.89
+    },
+    {
+      "id": "audio",
+      "title": "Cenário 3: Mensagem de ÁUDIO / Nota de Voz",
+      "mediaPreprocessMs": 61,
+      "mediaInfo": "Áudio WAV processado localmente (61ms) -> \"Oi, estou saindo da reuniao agora. Consegue me enviar ate as dezesseis horas a planilha atualizada dos exames periodicos da equipe?\"",
+      "prompt": "📱 **Fernanda Costa (RH / SST)**:\n\"🎤 (áudio): \\\"Oi, estou saindo da reuniao agora. Consegue me enviar ate as dezesseis horas a planilha atualizada dos exames periodicos da equipe?\\\"\"",
+      "localGemma": {
+        "ok": true,
+        "elapsedMs": 10244,
+        "promptTokensPerSec": 90.3,
+        "genTokensPerSec": 12.6,
+        "predictedTokens": 117,
+        "rawReply": "Resumo: Fernanda solicita planilha de exames periódicos até as 16h.\n1. Formal: Olá, Fernanda. Recebi sua mensagem. Enviarei a planilha de exames periódicos até as 16h.\n2. Objetiva: Ok, Fernanda. Te mando a planilha dos exames até as 16h.\n3. Cordial: Oi, Fernanda! Sem problemas, te envio a planilha dos exames até as 16h.",
+        "parsed": {
+          "parsedOk": true,
+          "contact": "Fernanda Costa (RH / SST)",
+          "incoming": "🎤 (áudio): \\\"Oi, estou saindo da reuniao agora. Consegue me enviar ate as dezesseis horas a planilha atualizada dos exames periodicos da equipe?\\",
+          "summary": "Fernanda solicita planilha de exames periódicos até as 16h.",
+          "formal": "Olá, Fernanda. Recebi sua mensagem. Enviarei a planilha de exames periódicos até as 16h.",
+          "objetiva": "Ok, Fernanda. Te mando a planilha dos exames até as 16h.",
+          "cordial": "Oi, Fernanda! Sem problemas, te envio a planilha dos exames até as 16h."
+        }
+      },
+      "cloudSonnet": {
+        "ok": true,
+        "elapsedMs": 17186,
+        "rawReply": "Resumo: Fernanda (RH/SST) solicita a planilha atualizada dos exames periódicos da equipe até as 16h.\n\n1. Formal: “Olá, Fernanda. Combinado. Vou providenciar a planilha atualizada dos exames periódicos e te encaminhar até as 16h.”\n\n2. Objetiva: “Combinado, Fernanda. Vou atualizar a planilha e te encaminhar até as 16h.”\n\n3. Cordial: “Oi, Fernanda! Pode deixar, vou atualizar a planilha e te mando até as 16h.”\n\nQual opção deseja enviar: 1, 2, 3, texto personalizado ou ignorar?",
+        "parsed": {
+          "parsedOk": true,
+          "contact": "Fernanda Costa (RH / SST)",
+          "incoming": "🎤 (áudio): \\\"Oi, estou saindo da reuniao agora. Consegue me enviar ate as dezesseis horas a planilha atualizada dos exames periodicos da equipe?\\",
+          "summary": "Fernanda (RH/SST) solicita a planilha atualizada dos exames periódicos da equipe até as 16h.",
+          "formal": "Olá, Fernanda. Combinado. Vou providenciar a planilha atualizada dos exames periódicos e te encaminhar até as 16h.",
+          "objetiva": "Combinado, Fernanda. Vou atualizar a planilha e te encaminhar até as 16h.",
+          "cordial": "Oi, Fernanda! Pode deixar, vou atualizar a planilha e te mando até as 16h."
+        }
+      },
+      "speedupFactor": 1.68
+    }
+  ]
+}

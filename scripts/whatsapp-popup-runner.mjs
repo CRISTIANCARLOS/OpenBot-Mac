@@ -7,9 +7,10 @@
  * - Se o usuário escolher uma das 3 opções (Formal, Objetiva, Cordial) ou digitar resposta personalizada,
  *   envia automaticamente via `openbot-cli whatsapp send "<contact>" "<text>"`.
  * - Se passar 30s sem escolha e sem digitação, ignora automaticamente sem enviar nada.
+ * - Limpa automaticamente arquivos órfãos wa-popup-*.json com mais de 1 hora em AppData/Roaming/OpenBot.
  */
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +31,26 @@ const pidFile = join(openbotAppData, "whatsapp-popup.pid");
 const lastResultFile = join(openbotAppData, "whatsapp-popup-last-result.json");
 const resultPath = `${payloadPath}.result.json`;
 
+// Limpeza automática de arquivos órfãos wa-popup-*.json com mais de 1 hora em AppData/Roaming/OpenBot
+function cleanupOrphanPopupFiles(dir, maxAgeMs = 60 * 60 * 1000) {
+  try {
+    if (!existsSync(dir)) return;
+    const now = Date.now();
+    for (const name of readdirSync(dir)) {
+      if (name.startsWith("wa-popup-") && name.endsWith(".json")) {
+        const target = join(dir, name);
+        try {
+          const st = statSync(target);
+          if (now - st.mtimeMs > maxAgeMs) {
+            unlinkSync(target);
+          }
+        } catch {}
+      }
+    }
+  } catch {}
+}
+cleanupOrphanPopupFiles(openbotAppData);
+
 try {
   if (existsSync(pidFile)) {
     const oldPid = Number(readFileSync(pidFile, "utf8").trim());
@@ -45,15 +66,18 @@ const psScriptCandidates = [
   join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1"),
   typeof process.resourcesPath === "string" ? join(process.resourcesPath, "scripts", "whatsapp-copilot-popup.ps1") : "",
   join(REPO_ROOT, "scripts", "whatsapp-copilot-popup.ps1"),
+  process.env.OPENBOT_REPO_ROOT ? join(process.env.OPENBOT_REPO_ROOT, "scripts", "whatsapp-copilot-popup.ps1") : "",
 ];
-const psScript = psScriptCandidates.find((p) => p && existsSync(p)) || psScriptCandidates[0];
+const psScript = psScriptCandidates.find((p) => p && existsSync(p)) || join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1");
 
 const openbotCliCandidates = [
   typeof process.resourcesPath === "string" ? join(process.resourcesPath, "cli", "openbot-cli.mjs") : "",
   join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs"),
+  join(SCRIPT_DIR, "..", "resources", "cli", "openbot-cli.mjs"),
   join(SCRIPT_DIR, "..", "cli", "openbot-cli.mjs"),
+  process.env.OPENBOT_REPO_ROOT ? join(process.env.OPENBOT_REPO_ROOT, "resources", "cli", "openbot-cli.mjs") : "",
 ];
-const openbotCliMjs = openbotCliCandidates.find((p) => p && existsSync(p)) || openbotCliCandidates[1];
+const openbotCliMjs = openbotCliCandidates.find((p) => p && existsSync(p)) || join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs");
 const psArgs = [
   "-NoProfile",
   "-STA",

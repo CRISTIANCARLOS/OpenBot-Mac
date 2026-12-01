@@ -183,7 +183,17 @@ export async function isLocalGemmaAvailable(
   endpoint?: string,
   options?: boolean | LocalGemmaHealthcheckOptions,
 ): Promise<boolean> {
-  if (!endpoint?.trim() && process.env.OPENBOT_ENABLE_LOCAL_GEMMA !== "1") {
+  if (
+    !endpoint?.trim() &&
+    process.env.OPENBOT_ENABLE_LOCAL_GEMMA === "0"
+  ) {
+    return false;
+  }
+  if (
+    !endpoint?.trim() &&
+    Boolean(process.env.VITEST) &&
+    process.env.OPENBOT_ENABLE_LOCAL_GEMMA !== "1"
+  ) {
     return false;
   }
   const base = normalizeEndpoint(endpoint);
