@@ -158,23 +158,78 @@ def _get_ssl_context() -> ssl.SSLContext:
     return ctx
 
 
+_FLOW_TOKEN_CACHE: dict = {"token": "", "expires_at": 0.0}
+
+
+def _hidden_subprocess_kwargs() -> dict:
+    kwargs: dict = {
+        "stdin": subprocess.DEVNULL,
+        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    }
+    if os.name == "nt":
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
+        kwargs["startupinfo"] = si
+    return kwargs
+
+
 def _get_flow_access_token() -> str:
-    cmd = (
-        "import sys; from azure.cli.core import get_default_cli; "
-        "cli = get_default_cli(); "
-        'cli.invoke(["account", "get-access-token", "--resource", "https://service.flow.microsoft.com/", "-o", "json"])'
+    now = time.time()
+    if _FLOW_TOKEN_CACHE["token"] and _FLOW_TOKEN_CACHE["expires_at"] > now + 60:
+        return _FLOW_TOKEN_CACHE["token"]
+
+    env = dict(os.environ)
+    if os.path.isfile(NETSKOPE_CA_BUNDLE):
+        env["REQUESTS_CA_BUNDLE"] = NETSKOPE_CA_BUNDLE
+        env["SSL_CERT_FILE"] = NETSKOPE_CA_BUNDLE
+        env["CURL_CA_BUNDLE"] = NETSKOPE_CA_BUNDLE
+
+    py_code = (
+        "import ssl, runpy, sys\n"
+        "if hasattr(ssl, 'VERIFY_X509_STRICT'):\n"
+        "    _orig = ssl.SSLContext.wrap_socket\n"
+        "    def _wrap(self, *a, **kw):\n"
+        "        self.verify_flags &= ~ssl.VERIFY_X509_STRICT\n"
+        "        return _orig(self, *a, **kw)\n"
+        "    ssl.SSLContext.wrap_socket = _wrap\n"
+        "sys.argv = ['az'] + sys.argv[1:]\n"
+        "runpy.run_module('azure.cli', run_name='__main__')\n"
     )
+    cmd = [
+        AZ_PYTHON_EXE,
+        "-IBc",
+        py_code,
+        "account",
+        "get-access-token",
+        "--resource",
+        "https://service.flow.microsoft.com/",
+        "-o",
+        "json",
+    ]
     res = subprocess.run(
-        [AZ_PYTHON_EXE, "-IBc", cmd],
+        cmd,
         capture_output=True,
         text=True,
-        stdin=subprocess.DEVNULL,
-        timeout=20,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        env=env,
+        timeout=30,
+        **_hidden_subprocess_kwargs(),
     )
-    if res.returncode != 0:
-        raise RuntimeError(f"Falha ao obter token do Power Automate via Azure CLI: {res.stderr[:300]}")
-    return json.loads(res.stdout)["accessToken"]
+    if res.returncode != 0 or not (res.stdout or "").strip():
+        err = (res.stderr or res.stdout or "").strip()[:300]
+        raise RuntimeError(f"Falha ao obter token do Power Automate via Azure CLI: {err}")
+
+    try:
+        data = json.loads(res.stdout)
+        token = data["accessToken"]
+    except Exception as e:
+        raise RuntimeError(
+            f"Erro ao decodificar token do Power Automate: {e} | stdout={res.stdout[:200]}"
+        )
+
+    _FLOW_TOKEN_CACHE["token"] = token
+    _FLOW_TOKEN_CACHE["expires_at"] = now + 1800
+    return token
 
 
 def _resolve_flow_bridge_url() -> str:

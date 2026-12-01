@@ -321,10 +321,17 @@ export const resolveOpencodeCli: (input?: {
       input.bundledExecutable === undefined ? bundledOpencodeExecutable() : input.bundledExecutable;
     const rawCandidates = yield* cliCandidates("opencode", input.systemCandidates, bundledExecutable);
     const localOpencodeCmd = win32.join(homedir(), ".opencode", "bin", "opencode.cmd");
-    const candidates =
-      process.platform === "win32"
-        ? [{ executable: localOpencodeCmd, source: "system" as const }, ...rawCandidates]
-        : rawCandidates;
+    if (process.platform === "win32" && (yield* isExecutable(localOpencodeCmd))) {
+      const localAttempt = yield* Effect.result(
+        Effect.gen(function* () {
+          const { stdout, launch } = yield* readCliVersion({ executable: localOpencodeCmd, source: "system" }, "opencode");
+          const version = parseOpencodeVersion(stdout);
+          return { executable: localOpencodeCmd, version, source: "system" as const, ...launch };
+        }).pipe(Effect.catchDefect((cause) => Effect.fail(providerFailure(cause)))),
+      );
+      if (Result.isSuccess(localAttempt)) return localAttempt.success;
+    }
+    const candidates = rawCandidates;
     let found = false;
     for (const candidate of candidates) {
       if (!(yield* isExecutable(candidate.executable))) continue;

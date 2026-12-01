@@ -25,8 +25,30 @@ import subprocess
 import sys
 import time
 import unicodedata
-import urllib.error
-import urllib.request
+import requests
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+if hasattr(ssl, "VERIFY_X509_STRICT"):
+    _orig_wrap = ssl.SSLContext.wrap_socket
+    ssl.SSLContext.wrap_socket = lambda self, *a, **kw: (
+        setattr(self, "verify_flags", self.verify_flags & ~ssl.VERIFY_X509_STRICT),
+        _orig_wrap(self, *a, **kw),
+    )[1]
+
+
+def _hidden_subprocess_kwargs() -> dict:
+    kwargs: dict = {
+        "stdin": subprocess.DEVNULL,
+        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    }
+    if os.name == "nt":
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
+        kwargs["startupinfo"] = si
+    return kwargs
+
 
 def _resolve_az_python() -> str:
     candidates = []
@@ -70,6 +92,16 @@ def _norm(text: str) -> str:
     return "".join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
 
 
+def _get_requests_session() -> requests.Session:
+    s = requests.Session()
+    ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
+        os.path.expanduser("~"), ".azure", "ca-bundle.pem"
+    )
+    if os.path.isfile(ca_bundle):
+        s.verify = ca_bundle
+    return s
+
+
 def _create_ssl_context() -> ssl.SSLContext:
     ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
         os.path.expanduser("~"), ".azure", "ca-bundle.pem"
@@ -83,32 +115,78 @@ def _create_ssl_context() -> ssl.SSLContext:
     return ctx
 
 
+_FLOW_TOKEN_CACHE: dict = {"token": "", "expires_at": 0.0}
+
+
 def _get_flow_token() -> str:
-    cmd = (
-        "import sys; from azure.cli.core import get_default_cli; "
-        "cli = get_default_cli(); "
-        'cli.invoke(["account", "get-access-token", "--resource", "https://service.flow.microsoft.com/", "-o", "json"])'
+    now = time.time()
+    if _FLOW_TOKEN_CACHE["token"] and _FLOW_TOKEN_CACHE["expires_at"] > now + 60:
+        return _FLOW_TOKEN_CACHE["token"]
+
+    ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
+        os.path.expanduser("~"), ".azure", "ca-bundle.pem"
     )
+    env = dict(os.environ)
+    if os.path.isfile(ca_bundle):
+        env["REQUESTS_CA_BUNDLE"] = ca_bundle
+        env["SSL_CERT_FILE"] = ca_bundle
+        env["CURL_CA_BUNDLE"] = ca_bundle
+
+    py_code = (
+        "import ssl, runpy, sys\n"
+        "if hasattr(ssl, 'VERIFY_X509_STRICT'):\n"
+        "    _orig = ssl.SSLContext.wrap_socket\n"
+        "    def _wrap(self, *a, **kw):\n"
+        "        self.verify_flags &= ~ssl.VERIFY_X509_STRICT\n"
+        "        return _orig(self, *a, **kw)\n"
+        "    ssl.SSLContext.wrap_socket = _wrap\n"
+        "sys.argv = ['az'] + sys.argv[1:]\n"
+        "runpy.run_module('azure.cli', run_name='__main__')\n"
+    )
+    cmd = [
+        AZ_PYTHON_EXE,
+        "-IBc",
+        py_code,
+        "account",
+        "get-access-token",
+        "--resource",
+        "https://service.flow.microsoft.com/",
+        "-o",
+        "json",
+    ]
     res = subprocess.run(
-        [AZ_PYTHON_EXE, "-IBc", cmd],
+        cmd,
         capture_output=True,
         text=True,
-        stdin=subprocess.DEVNULL,
-        timeout=20,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        env=env,
+        timeout=30,
+        **_hidden_subprocess_kwargs(),
     )
-    if res.returncode != 0:
-        raise RuntimeError(f"Erro ao obter token do Power Automate: {res.stderr[:300]}")
-    return json.loads(res.stdout)["accessToken"]
+    if res.returncode != 0 or not (res.stdout or "").strip():
+        err = (res.stderr or res.stdout or "").strip()[:400]
+        raise RuntimeError(f"Erro ao obter token do Power Automate via Azure CLI: {err}")
+
+    try:
+        data = json.loads(res.stdout)
+        token = data["accessToken"]
+    except Exception as e:
+        raise RuntimeError(
+            f"Erro ao decodificar token do Power Automate: {e} | stdout={res.stdout[:200]}"
+        )
+
+    _FLOW_TOKEN_CACHE["token"] = token
+    _FLOW_TOKEN_CACHE["expires_at"] = now + 1800
+    return token
 
 
-def _pa_get(url: str, token: str, ctx: ssl.SSLContext) -> dict:
-    req = urllib.request.Request(
+def _pa_get(url: str, token: str, session: requests.Session) -> dict:
+    resp = session.get(
         url,
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+        timeout=20,
     )
-    with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    resp.raise_for_status()
+    return resp.json()
 
 
 def _format_brt_time(iso_str: str) -> str:
@@ -151,7 +229,7 @@ def _suggest_fix(action_name: str, error_code: str, error_msg: str) -> str:
     return "Inspecionar os inputs da action que falhou e executar `resubmit` após validar o payload."
 
 
-def _extract_failed_action_details(flow_id: str, run_id: str, run_props: dict, token: str, ctx: ssl.SSLContext) -> tuple[str, str, str]:
+def _extract_failed_action_details(flow_id: str, run_id: str, run_props: dict, token: str, session: requests.Session) -> tuple[str, str, str]:
     top_err = run_props.get("error") or {}
     err_code = top_err.get("code") or run_props.get("status") or "ActionFailed"
     err_msg = top_err.get("message") or ""
@@ -159,7 +237,7 @@ def _extract_failed_action_details(flow_id: str, run_id: str, run_props: dict, t
 
     try:
         detail_url = f"{FLOW_API_BASE}/flows/{flow_id}/runs/{run_id}?$expand=properties/actions&api-version=2016-11-01"
-        detail = _pa_get(detail_url, token, ctx)
+        detail = _pa_get(detail_url, token, session)
         actions = ((detail.get("properties") or {}).get("actions")) or {}
 
         # Prioriza actions folha (que não sejam Scope/Foreach/If genéricos com "An action failed")
@@ -178,9 +256,9 @@ def _extract_failed_action_details(flow_id: str, run_id: str, run_props: dict, t
             out_uri = ((act_info.get("outputsLink") or {}).get("uri"))
             if out_uri and ("an action failed" not in m.lower()):
                 try:
-                    req_out = urllib.request.Request(out_uri)
-                    with urllib.request.urlopen(req_out, context=ctx, timeout=8) as r_out:
-                        out_json = json.loads(r_out.read().decode("utf-8", errors="ignore"))
+                    r_out = session.get(out_uri, timeout=8)
+                    if r_out.ok:
+                        out_json = r_out.json()
                         body_obj = out_json.get("body") if isinstance(out_json.get("body"), dict) else {}
                         body_err = body_obj.get("error") or out_json.get("error") or body_obj
                         if isinstance(body_err, dict):
@@ -246,7 +324,7 @@ CRITICAL_FLOWS_CATALOG = [
 
 def check_flows(query: str = "", latest_only: bool = False) -> dict:
     token = _get_flow_token()
-    ctx = _create_ssl_context()
+    session = _get_requests_session()
     active_flows = [{"name": c["name"], "properties": {"displayName": c["displayName"], "state": "Started"}} for c in CRITICAL_FLOWS_CATALOG]
 
     if query and query.strip():
@@ -265,7 +343,7 @@ def check_flows(query: str = "", latest_only: bool = False) -> dict:
         dname = props.get("displayName") or fid
         runs_url = f"{FLOW_API_BASE}/flows/{fid}/runs?$top=3&api-version=2016-11-01"
         try:
-            runs = _pa_get(runs_url, token, ctx).get("value", [])
+            runs = _pa_get(runs_url, token, session).get("value", [])
         except Exception:
             return None
         if not runs:
@@ -284,7 +362,7 @@ def check_flows(query: str = "", latest_only: bool = False) -> dict:
         status = rprops.get("status")
         start_iso = rprops.get("startTime") or ""
         trig_name = ((rprops.get("trigger") or {}).get("name")) or "manual"
-        act_name, err_code, err_msg = _extract_failed_action_details(fid, rid, rprops, token, ctx)
+        act_name, err_code, err_msg = _extract_failed_action_details(fid, rid, rprops, token, session)
         suggestion = _suggest_fix(act_name, err_code, err_msg)
 
         return {
@@ -346,7 +424,7 @@ def resubmit_pending(filter_query: str = "") -> dict:
         selected = list(pending)
 
     token = _get_flow_token()
-    ctx = _create_ssl_context()
+    session = _get_requests_session()
     resubmitted = []
     failed = []
     remaining = []
@@ -362,23 +440,23 @@ def resubmit_pending(filter_query: str = "") -> dict:
             f"{FLOW_API_BASE}/flows/{p['flow_id']}/triggers/{p['trigger_name']}"
             f"/histories/{p['run_id']}/resubmit?api-version=2016-11-01"
         )
-        req = urllib.request.Request(
-            resub_url,
-            data=b"{}",
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
-        )
         try:
-            with urllib.request.urlopen(req, context=ctx, timeout=25) as resp:
-                resubmitted.append({**p, "http_status": resp.status})
-        except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8", errors="ignore")[:200]
-            failed.append({**p, "error": f"HTTP {e.code}: {err_body}"})
-            remaining.append(p)
+            resp = session.post(
+                resub_url,
+                json={},
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                timeout=25,
+            )
+            if resp.ok:
+                resubmitted.append({**p, "http_status": resp.status_code})
+            else:
+                err_body = resp.text[:200]
+                failed.append({**p, "error": f"HTTP {resp.status_code}: {err_body}"})
+                remaining.append(p)
         except Exception as e:
             failed.append({**p, "error": str(e)})
             remaining.append(p)

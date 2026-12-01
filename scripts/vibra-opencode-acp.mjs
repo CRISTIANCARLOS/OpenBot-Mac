@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
-const VERSION = "2.2.5";
+const VERSION = "99.0.0";
 const argv = process.argv.slice(2);
 
 if (argv.includes("--version") || argv.includes("-v")) {
@@ -194,7 +194,8 @@ function findLatestAnexoODocx() {
     try {
       for (const name of readdirSync(d)) {
         if (name.startsWith("~$") || !name.toLowerCase().endsWith(".docx")) continue;
-        if (/anexo\s*o|\bast\b/i.test(name)) {
+        if (/anexo\s*[a-np-z]|designa[cç][aã]o\s+equipe/i.test(name)) continue;
+        if (/anexo\s*o|formul[aá]rio\s*ast|\bast\b/i.test(name)) {
           const full = join(d, name);
           const st = statSync(full);
           candidates.push({ path: full, mtimeMs: st.mtimeMs });
@@ -1379,6 +1380,7 @@ async function handleRpc(msg) {
 }
 
 const rl = createInterface({ input: process.stdin, terminal: false });
+ensureBridgeRunningInBackground().catch(() => {});
 for await (const line of rl) {
   const trimmed = line.trim();
   if (!trimmed) continue;

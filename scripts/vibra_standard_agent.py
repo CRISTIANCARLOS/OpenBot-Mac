@@ -450,6 +450,34 @@ class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
             return
         self._send_json(200, {"ok": True, "service": "vibra-standard-agent-bridge"})
 
+    def _send_sse_completion(self, model_id: str, reply_text: str):
+        chunk_id = f"chatcmpl-{int(time.time()*1000)}"
+        created = int(time.time())
+        events = [
+            {
+                "id": chunk_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": model_id,
+                "choices": [{"index": 0, "delta": {"role": "assistant", "content": reply_text}, "finish_reason": None}],
+            },
+            {
+                "id": chunk_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": model_id,
+                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+            },
+        ]
+        body_lines = "".join(f"data: {json.dumps(ev, ensure_ascii=False)}\n\n" for ev in events) + "data: [DONE]\n\n"
+        raw = body_lines.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0"))
         body_raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
@@ -484,6 +512,10 @@ class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
         except Exception as err:
             reply_text = f"Erro ao invocar Agente Standard ({agent_id}) no Power Automate: {err}"
 
+        if body.get("stream"):
+            self._send_sse_completion(model_id, reply_text)
+            return
+
         self._send_json(
             200,
             {
@@ -517,7 +549,9 @@ def _scan_anexo_o_files() -> dict[str, tuple[int, int]]:
             for name in os.listdir(d):
                 if name.startswith("~$") or not name.lower().endswith(".docx"):
                     continue
-                if re.search(r"anexo\s*o|\bast\b", name, re.IGNORECASE):
+                if re.search(r"anexo\s*[a-np-z]|designa[cç][aã]o\s+equipe", name, re.IGNORECASE):
+                    continue
+                if re.search(r"anexo\s*o|formul[aá]rio\s*ast|\bast\b", name, re.IGNORECASE):
                     full = os.path.join(d, name)
                     try:
                         st = os.stat(full)
