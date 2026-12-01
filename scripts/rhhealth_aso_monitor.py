@@ -21,14 +21,25 @@ import base64
 import json
 import os
 import re
-import ssl
-import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
-import urllib.request
 import pandas as pd
+import requests
+
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+from vibra_common import (  # noqa: E402
+    appdata_openbot_dir as _appdata_openbot_dir,
+    create_requests_session as _get_requests_session,
+    create_ssl_context as _get_ssl_context,
+    get_az_access_token,
+    get_netskope_ca_bundle,
+    norm_text as _norm,
+    resolve_az_python as _resolve_az_python,
+)
 
 _HOME_DIR = os.path.expanduser("~")
 _SKILL_BASE_CANDIDATES = [
@@ -57,29 +68,9 @@ FLOW_BRIDGE_URL = (
     "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
     "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
 )
-def _resolve_az_python() -> str:
-    candidates = []
-    env_override = os.environ.get("AZ_PYTHON_EXE")
-    if env_override:
-        candidates.append(env_override)
-    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
-        base = os.environ.get(env_var)
-        if base:
-            candidates.append(os.path.join(base, "Microsoft SDKs", "Azure", "CLI2", "python.exe"))
-    candidates.extend(
-        [
-            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe",
-            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\python.exe",
-        ]
-    )
-    for path in candidates:
-        if path and os.path.isfile(path):
-            return path
-    return candidates[0]
-
 
 AZ_PYTHON_EXE = _resolve_az_python()
-NETSKOPE_CA_BUNDLE = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(_HOME_DIR, ".azure", "ca-bundle.pem")
+NETSKOPE_CA_BUNDLE = get_netskope_ca_bundle()
 
 sys.path.insert(0, SKILL_SCRIPTS_DIR)
 from rehealth_aso_pipeline import (  # noqa: E402
@@ -92,14 +83,6 @@ from rehealth_aso_pipeline import (  # noqa: E402
     sanitize_filename,
     search_employee,
 )
-
-
-def _appdata_openbot_dir() -> str:
-    appdata = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
-    d = os.path.join(appdata, "OpenBot")
-    os.makedirs(d, exist_ok=True)
-    return d
-
 
 PENDING_JSON_PATH = os.path.join(_appdata_openbot_dir(), "rhhealth-pending-downloads.json")
 LAST_REPORT_JSON_PATH = os.path.join(_appdata_openbot_dir(), "rhhealth-last-check.json")
@@ -148,88 +131,8 @@ def _is_already_processed(entry: dict, state: dict) -> bool:
     return False
 
 
-def _get_ssl_context() -> ssl.SSLContext:
-    if os.path.isfile(NETSKOPE_CA_BUNDLE):
-        ctx = ssl.create_default_context(cafile=NETSKOPE_CA_BUNDLE)
-    else:
-        ctx = ssl.create_default_context()
-    if hasattr(ssl, "VERIFY_X509_STRICT"):
-        ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    return ctx
-
-
-_FLOW_TOKEN_CACHE: dict = {"token": "", "expires_at": 0.0}
-
-
-def _hidden_subprocess_kwargs() -> dict:
-    kwargs: dict = {
-        "stdin": subprocess.DEVNULL,
-        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    }
-    if os.name == "nt":
-        si = subprocess.STARTUPINFO()
-        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
-        kwargs["startupinfo"] = si
-    return kwargs
-
-
 def _get_flow_access_token() -> str:
-    now = time.time()
-    if _FLOW_TOKEN_CACHE["token"] and _FLOW_TOKEN_CACHE["expires_at"] > now + 60:
-        return _FLOW_TOKEN_CACHE["token"]
-
-    env = dict(os.environ)
-    if os.path.isfile(NETSKOPE_CA_BUNDLE):
-        env["REQUESTS_CA_BUNDLE"] = NETSKOPE_CA_BUNDLE
-        env["SSL_CERT_FILE"] = NETSKOPE_CA_BUNDLE
-        env["CURL_CA_BUNDLE"] = NETSKOPE_CA_BUNDLE
-
-    py_code = (
-        "import ssl, runpy, sys\n"
-        "if hasattr(ssl, 'VERIFY_X509_STRICT'):\n"
-        "    _orig = ssl.SSLContext.wrap_socket\n"
-        "    def _wrap(self, *a, **kw):\n"
-        "        self.verify_flags &= ~ssl.VERIFY_X509_STRICT\n"
-        "        return _orig(self, *a, **kw)\n"
-        "    ssl.SSLContext.wrap_socket = _wrap\n"
-        "sys.argv = ['az'] + sys.argv[1:]\n"
-        "runpy.run_module('azure.cli', run_name='__main__')\n"
-    )
-    cmd = [
-        AZ_PYTHON_EXE,
-        "-IBc",
-        py_code,
-        "account",
-        "get-access-token",
-        "--resource",
-        "https://service.flow.microsoft.com/",
-        "-o",
-        "json",
-    ]
-    res = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        env=env,
-        timeout=30,
-        **_hidden_subprocess_kwargs(),
-    )
-    if res.returncode != 0 or not (res.stdout or "").strip():
-        err = (res.stderr or res.stdout or "").strip()[:300]
-        raise RuntimeError(f"Falha ao obter token do Power Automate via Azure CLI: {err}")
-
-    try:
-        data = json.loads(res.stdout)
-        token = data["accessToken"]
-    except Exception as e:
-        raise RuntimeError(
-            f"Erro ao decodificar token do Power Automate: {e} | stdout={res.stdout[:200]}"
-        )
-
-    _FLOW_TOKEN_CACHE["token"] = token
-    _FLOW_TOKEN_CACHE["expires_at"] = now + 1800
-    return token
+    return get_az_access_token("https://service.flow.microsoft.com/")
 
 
 def _resolve_flow_bridge_url() -> str:
@@ -254,33 +157,39 @@ def upload_pdf_to_sharepoint(local_pdf_path: str, sharepoint_filename: str) -> d
     with open(local_pdf_path, "rb") as f:
         raw_bytes = f.read()
     b64_content = base64.b64encode(raw_bytes).decode("ascii")
-    payload = json.dumps(
-        {
-            "action": "upload_sharepoint",
-            "folderPath": SHAREPOINT_FOLDER_PATH,
-            "fileName": sharepoint_filename,
-            "fileBase64": b64_content,
-        }
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        _resolve_flow_bridge_url(),
-        data=payload,
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-    )
-    with urllib.request.urlopen(req, context=_get_ssl_context(), timeout=90) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
-    if not body.get("ok"):
-        raise RuntimeError(f"Erro ao enviar PDF para SharePoint: {body.get('error')}")
-    return body.get("file") or {}
-
-
-def _norm(text: str) -> str:
-    nfkd = unicodedata.normalize("NFKD", str(text or ""))
-    return "".join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
+    payload = {
+        "action": "upload_sharepoint",
+        "folderPath": SHAREPOINT_FOLDER_PATH,
+        "fileName": sharepoint_filename,
+        "fileBase64": b64_content,
+    }
+    session = _get_requests_session()
+    bridge_url = _resolve_flow_bridge_url()
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            resp = session.post(
+                bridge_url,
+                json=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                timeout=90,
+            )
+            if not resp.ok:
+                raise RuntimeError(f"HTTP {resp.status_code}: {resp.text[:300]}")
+            body = resp.json() if resp.text else {}
+            if not body.get("ok"):
+                raise RuntimeError(f"Erro ao enviar PDF para SharePoint: {body.get('error')}")
+            return body.get("file") or {}
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            last_err = e
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise RuntimeError(f"Timeout/Conexão ao enviar PDF para SharePoint após 3 tentativas: {e}") from e
+    raise RuntimeError(f"Erro ao enviar PDF para SharePoint: {last_err}")
 
 
 def load_targets(query: str = "") -> list[dict]:

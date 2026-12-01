@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { createOpenBotLogger, toLogValue } from "@openbot/logging";
 import { Option, Schema } from "effect";
 import { app, BrowserWindow, ipcMain, powerMonitor, screen } from "electron";
@@ -66,6 +66,7 @@ let activityTimer: ReturnType<typeof setInterval> | null = null;
 let lastCursorPos = { x: -1, y: -1 };
 let lastTypingDetectedAt = 0;
 let currentPayload: WhatsAppCopilotPopupPayload | null = null;
+let activeWorkArea: Electron.Rectangle | null = null;
 
 export function registerWhatsAppCopilotPopupSender(sender: WhatsAppCopilotPopupSender | null): void {
   directPopupSender = sender;
@@ -83,16 +84,17 @@ function isGlassEnabled(): boolean {
 }
 
 function resolveOpenBotCliPath(): string {
-  const fallback = "D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs";
+  const envRoot = process.env.OPENBOT_REPO_ROOT || "";
   const candidates = [
     typeof process.resourcesPath === "string" ? join(process.resourcesPath, "cli", "openbot-cli.mjs") : "",
+    join(app.getAppPath(), "resources", "cli", "openbot-cli.mjs"),
     join(process.cwd(), "resources", "cli", "openbot-cli.mjs"),
-    fallback,
+    envRoot ? join(envRoot, "resources", "cli", "openbot-cli.mjs") : "",
   ];
   for (const candidate of candidates) {
     if (candidate && existsSync(candidate)) return candidate;
   }
-  return fallback;
+  return join(process.cwd(), "resources", "cli", "openbot-cli.mjs");
 }
 
 function resolveContactMemoryFilePath(): string {
@@ -111,21 +113,39 @@ function resolveContactMemoryFilePath(): string {
   return join(app.getPath("userData"), "automation", ".whatsapp-contact-memory.json");
 }
 
-function resolveNodeCliLaunch(): { command: string; env?: NodeJS.ProcessEnv } {
+function resolveNodeCliLaunch(): { command: string; env?: NodeJS.ProcessEnv } | null {
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const pathDirs = (process.env.PATH || process.env.Path || "")
+    .split(delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const pathCandidates = pathDirs.flatMap((dir) => [join(dir, "node.exe"), join(dir, "bun.exe")]);
   const candidates = [
     join(dirname(process.execPath), "node.exe"),
     join(process.env.ProgramFiles || "C:\\Program Files", "nodejs", "node.exe"),
+    join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "nodejs", "node.exe"),
+    join(localAppData, "Programs", "nodejs", "node.exe"),
+    join(home, ".volta", "bin", "node.exe"),
+    join(home, ".nvm", "current", "node.exe"),
+    join(home, ".bun", "bin", "bun.exe"),
     "D:\\NODE\\node.exe",
+    ...pathCandidates,
   ];
   for (const candidate of candidates) {
-    if (existsSync(candidate)) {
+    if (candidate && existsSync(candidate)) {
       return { command: candidate };
     }
   }
-  return {
-    command: process.execPath,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-  };
+  // Em modo dev (!app.isPackaged), o binário do Electron aceita ELECTRON_RUN_AS_NODE=1.
+  // No app empacotado, o fuse RunAsNode está desabilitado por segurança; nunca invocar OpenBot.exe como Node.
+  if (!app.isPackaged) {
+    return {
+      command: process.execPath,
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    };
+  }
+  return null;
 }
 
 function recordPopupContactMemory(
@@ -223,7 +243,25 @@ const WhatsAppSendResponseSchema = Schema.Struct({
 
 type WhatsAppSendJsonResponse = typeof WhatsAppSendResponseSchema.Type;
 
+const WhatsAppPopupResultSchema = Schema.Struct({
+  action: Schema.optional(Schema.String),
+  choice: Schema.optional(Schema.NullOr(Schema.String)),
+  text: Schema.optional(Schema.NullOr(Schema.String)),
+  contact: Schema.optional(Schema.String),
+  connectionId: Schema.optional(Schema.String),
+  platformChannelId: Schema.optional(Schema.String),
+  dryRun: Schema.optional(Schema.Boolean),
+  typingPausedOnce: Schema.optional(Schema.Boolean),
+  reason: Schema.optional(Schema.String),
+});
+
+const WhatsAppPopupResizeSchema = Schema.Struct({
+  height: Schema.optional(Schema.Number),
+});
+
 const decodePopupPayloadJson = Schema.decodeUnknownOption(Schema.fromJsonString(WhatsAppPopupPayloadSchema));
+const decodePopupResultJson = Schema.decodeUnknownOption(Schema.fromJsonString(WhatsAppPopupResultSchema));
+const decodePopupResizeJson = Schema.decodeUnknownOption(Schema.fromJsonString(WhatsAppPopupResizeSchema));
 const decodeSendResponseJson = Schema.decodeUnknownOption(Schema.fromJsonString(WhatsAppSendResponseSchema));
 
 function parseJsonResponse(raw: string): WhatsAppSendJsonResponse | null {
@@ -357,6 +395,9 @@ async function sendWhatsAppFromPopup(input: {
   }
 
   const nodeLaunch = resolveNodeCliLaunch();
+  if (!nodeLaunch) {
+    return { ok: false, error: httpError || "node_cli_runtime_not_found" };
+  }
   const cliPath = resolveOpenBotCliPath();
   let lastCliError = httpError || "send_failed";
   for (const target of candidates) {
@@ -414,30 +455,31 @@ function buildPopupHtml(): string {
 <head>
 <meta charset="UTF-8" />
 <style>
+  /* @tastemaker-stamp mood=warm-liquid-glass ref=f3c4d9a94c87f442d063e3f94191baaa contrast=AAA(14.38:1,12.08:1,8.82:1) */
   :root {
-    --bg-canvas: #1a1a1a;
-    --bg-sheet: #141414;
-    --bg-surface: #212121;
-    --bg-surface-hover: #262629;
-    --bg-control-active: #2a2a2e;
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-card: rgba(255, 255, 255, 0.07);
-    --border-hover: rgba(255, 255, 255, 0.18);
-    --text-primary: #ffffff;
-    --text-secondary: #dcdcdc;
-    --text-muted: #979797;
-    --text-dim: #6a6a6a;
-    --accent: #007cf7;
-    --success: #31cf76;
-    --warning: #ff9412;
-    --warning-soft: rgba(255, 148, 18, 0.14);
-    --warning-border: rgba(255, 148, 18, 0.34);
-    --logo-lavender: #d6adf2;
-    --logo-eye: #040007;
-    --claude-dot: #d97757;
-    --cyan-badge: #8bdee8;
-    --action-bg: #f0f0f0;
-    --action-fg: #141414;
+    --shell-top: #937d73;
+    --shell-mid: #7a685c;
+    --shell-bot: #504239;
+    --shell-rim-top: rgba(209, 182, 172, 0.62);
+    --shell-rim-bot: rgba(165, 148, 147, 0.26);
+    --orb-rose: #f8dae4;
+    --orb-rose-Mid: #e2bfc8;
+    --orb-glow: rgba(248, 218, 228, 0.38);
+    --card-obsidian: rgba(35, 35, 35, 0.90);
+    --card-obsidian-hover: rgba(45, 41, 40, 0.95);
+    --card-obsidian-active: rgba(54, 48, 46, 0.98);
+    --well-charcoal: #393939;
+    --context-surface: rgba(58, 47, 41, 0.56);
+    --border-hairline: rgba(209, 182, 172, 0.20);
+    --border-hover: rgba(248, 218, 228, 0.48);
+    --text-primary: #f8f4f2;
+    --text-secondary: #d1b6ac;
+    --text-muted: #c4a8a1;
+    --text-dim: #a59493;
+    --on-primary: #232323;
+    --warning: #ffba6b;
+    --warning-soft: rgba(255, 186, 107, 0.18);
+    --warning-border: rgba(255, 186, 107, 0.42);
   }
 
   * {
@@ -453,25 +495,31 @@ function buildPopupHtml(): string {
     height: 100%;
     background: transparent;
     overflow: hidden;
-    font-family: "Inter Variable", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "SF Pro Display", "SF Pro Text", "Inter Variable", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     color: var(--text-primary);
   }
 
   .popup-wrap {
-    padding: 12px;
+    padding: 14px;
     width: 100%;
   }
 
   .card {
     position: relative;
-    border-radius: 16px;
-    background: var(--bg-canvas);
-    border: 1px solid #2e2e31;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    border-radius: 28px;
+    background:
+      radial-gradient(150px 130px at 84% 16%, rgba(248, 218, 228, 0.24) 0%, rgba(248, 218, 228, 0) 100%),
+      linear-gradient(168deg, rgba(165, 148, 147, 0.94) 0%, rgba(122, 104, 92, 0.95) 48%, rgba(80, 66, 57, 0.97) 100%);
+    border: 1.5px solid var(--shell-rim-top);
+    box-shadow:
+      0 20px 44px rgba(18, 13, 11, 0.62),
+      0 2px 10px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(248, 218, 228, 0.36),
+      inset 0 -1px 0 var(--shell-rim-bot);
     overflow: hidden;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(6px) scale(0.988);
     opacity: 0;
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease-out;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   body[data-visible="true"] .card {
@@ -480,37 +528,53 @@ function buildPopupHtml(): string {
   }
 
   body[data-glass="true"] .card {
-    background: linear-gradient(180deg, rgba(28, 28, 32, 0.86) 0%, rgba(18, 18, 21, 0.84) 100%);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background:
+      radial-gradient(165px 140px at 84% 15%, rgba(248, 218, 228, 0.28) 0%, rgba(248, 218, 228, 0) 100%),
+      linear-gradient(168deg, rgba(165, 148, 147, 0.82) 0%, rgba(122, 104, 92, 0.80) 48%, rgba(80, 66, 57, 0.88) 100%);
+    backdrop-filter: blur(34px) saturate(165%);
+    -webkit-backdrop-filter: blur(34px) saturate(165%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card, .opt-btn, .pill-primary, .pill-ghost, .close-btn, .progress-fill {
+      transition: none !important;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    body[data-glass="true"] .card {
+      background: linear-gradient(168deg, #8b786f 0%, #6d5c51 52%, #4a3d35 100%);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
   }
 
   .header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 13px 12px 10px 14px;
+    gap: 11px;
+    padding: 15px 15px 10px 16px;
     -webkit-app-region: drag;
   }
 
   .avatar {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border-radius: 999px;
-    background: var(--logo-lavender);
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--orb-rose) 55%, var(--orb-rose-Mid) 100%);
+    box-shadow: 0 0 18px var(--orb-glow), inset 0 1px 2px rgba(255, 255, 255, 0.75);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3.5px;
+    gap: 4px;
     flex-shrink: 0;
   }
 
   .avatar-eye {
     width: 4px;
-    height: 6px;
+    height: 6.5px;
     border-radius: 999px;
-    background: var(--logo-eye);
+    background: var(--on-primary);
   }
 
   .header-meta {
@@ -519,51 +583,57 @@ function buildPopupHtml(): string {
   }
 
   .contact-name {
-    font-size: 13.5px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    letter-spacing: -0.1px;
+    letter-spacing: -0.22px;
+    text-shadow: 0 1px 2px rgba(20, 14, 11, 0.28);
   }
 
   .sub-meta {
     display: flex;
     align-items: center;
-    gap: 5px;
-    margin-top: 1.5px;
+    gap: 6px;
+    margin-top: 2px;
     font-size: 11px;
-    color: var(--text-muted);
+    font-weight: 500;
+    color: var(--orb-rose);
+    letter-spacing: 0.05px;
   }
 
   .claude-dot {
     width: 6px;
     height: 6px;
     border-radius: 999px;
-    background: var(--claude-dot);
+    background: var(--orb-rose);
+    box-shadow: 0 0 8px var(--orb-rose);
   }
 
   .timer-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 3.5px 9px;
+    gap: 5.5px;
+    padding: 4px 10px;
     border-radius: 999px;
-    background: rgba(36, 36, 38, 0.9);
-    border: 1px solid #333336;
+    background: rgba(58, 47, 41, 0.54);
+    border: 1px solid rgba(248, 218, 228, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     font-size: 11px;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     -webkit-app-region: no-drag;
-    transition: all 140ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
   .timer-dot {
-    width: 6px;
-    height: 6px;
+    width: 6.5px;
+    height: 6.5px;
     border-radius: 999px;
-    background: var(--success);
+    background: var(--orb-rose);
+    box-shadow: 0 0 8px var(--orb-rose);
   }
 
   body[data-paused="true"] .timer-pill {
@@ -574,56 +644,55 @@ function buildPopupHtml(): string {
 
   body[data-paused="true"] .timer-dot {
     background: var(--warning);
+    box-shadow: 0 0 8px var(--warning);
   }
 
   .close-btn {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 999px;
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
+    border: 1px solid rgba(248, 218, 228, 0.16);
+    background: rgba(35, 35, 35, 0.38);
+    color: var(--text-secondary);
     font-size: 11px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     -webkit-app-region: no-drag;
-    transition: background 120ms ease, color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
 
   .close-btn:hover {
-    background: #2a2a2d;
+    background: rgba(35, 35, 35, 0.72);
+    border-color: rgba(248, 218, 228, 0.42);
     color: var(--text-primary);
   }
 
   .body {
-    padding: 0 14px 13px 14px;
+    padding: 2px 15px 14px 15px;
   }
 
   .context-box {
-    background: var(--bg-sheet);
-    border: 1px solid #262629;
-    border-radius: 10px;
-    padding: 8.5px 11px;
+    background: var(--context-surface);
+    border: 1px solid rgba(248, 218, 228, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    border-radius: 18px;
+    padding: 10px 13px;
     margin-bottom: 10px;
   }
 
-  body[data-glass="true"] .context-box {
-    background: rgba(13, 13, 16, 0.52);
-    border-color: rgba(255, 255, 255, 0.08);
-  }
-
   .summary-text {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-secondary);
+    font-size: 12.2px;
+    font-weight: 600;
+    color: var(--text-primary);
     line-height: 17px;
+    letter-spacing: -0.08px;
   }
 
   .incoming-text {
     font-size: 11.5px;
-    color: #88888e;
+    color: var(--orb-rose);
     line-height: 16px;
     margin-top: 4px;
     display: -webkit-box;
@@ -635,93 +704,95 @@ function buildPopupHtml(): string {
   .options {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
     margin-bottom: 10px;
   }
 
   .opt-btn {
     width: 100%;
     text-align: left;
-    background: var(--bg-surface);
-    border: 1px solid #2d2d30;
-    border-radius: 12px;
-    padding: 9px 12px;
+    background: var(--card-obsidian);
+    border: 1px solid rgba(209, 182, 172, 0.16);
+    box-shadow: 0 6px 16px rgba(15, 11, 9, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    border-radius: 18px;
+    padding: 10px 13px;
     cursor: pointer;
-    color: #f0f0f0;
-    transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
-  }
-
-  body[data-glass="true"] .opt-btn {
-    background: rgba(34, 34, 38, 0.56);
-    border-color: rgba(255, 255, 255, 0.10);
+    color: var(--text-primary);
+    transition: background-color 130ms ease, border-color 130ms ease, transform 90ms ease;
   }
 
   .opt-btn:hover {
-    background: var(--bg-surface-hover);
-    border-color: rgba(255, 255, 255, 0.24);
+    background: var(--card-obsidian-hover);
+    border-color: var(--border-hover);
   }
 
   .opt-btn:active {
-    background: var(--bg-control-active);
-    border-color: #6bc7d9;
+    background: var(--card-obsidian-active);
+    border-color: var(--orb-rose);
     transform: scale(0.992);
+  }
+
+  .opt-btn:focus-visible, .pill-primary:focus-visible, .pill-ghost:focus-visible, .close-btn:focus-visible {
+    outline: 2px solid var(--orb-rose);
+    outline-offset: 2px;
   }
 
   .opt-head {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 3.5px;
+    gap: 7px;
+    margin-bottom: 4px;
   }
 
   .keycap {
-    background: #2a2a2d;
-    color: var(--text-muted);
-    font-size: 10px;
-    font-weight: 600;
-    padding: 1px 5px;
-    border-radius: 4px;
+    background: var(--well-charcoal);
+    color: var(--orb-rose);
+    font-size: 10.5px;
+    font-weight: 700;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(248, 218, 228, 0.18);
   }
 
   .opt-label {
     font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.12px;
   }
 
-  .opt-label.formal { color: var(--cyan-badge); }
+  .opt-label.formal { color: var(--orb-rose); }
   .opt-label.objetiva { color: var(--text-secondary); }
   .opt-label.cordial { color: var(--text-muted); }
 
   .opt-body {
     font-size: 12.5px;
     line-height: 17.5px;
-    color: #f0f0f0;
+    color: var(--text-primary);
   }
 
   .composer {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
   }
 
   .input-wrap {
     flex: 1;
-    background: var(--bg-sheet);
-    border: 1px solid #2c2c30;
-    border-radius: 10px;
-    padding: 0 10px;
+    background: var(--card-obsidian);
+    border: 1px solid rgba(209, 182, 172, 0.20);
+    border-radius: 999px;
+    padding: 0 13px;
     display: flex;
     align-items: center;
     transition: border-color 120ms ease;
   }
 
-  body[data-glass="true"] .input-wrap {
-    background: rgba(13, 13, 16, 0.58);
-    border-color: rgba(255, 255, 255, 0.10);
-  }
-
   .input-wrap:focus-within {
-    border-color: var(--text-dim);
+    border-color: var(--orb-rose);
   }
 
   .custom-input {
@@ -731,7 +802,7 @@ function buildPopupHtml(): string {
     outline: none;
     color: var(--text-primary);
     font-size: 12px;
-    padding: 7px 0;
+    padding: 8px 0;
     font-family: inherit;
   }
 
@@ -740,44 +811,47 @@ function buildPopupHtml(): string {
   }
 
   .pill-primary {
-    background: var(--action-bg);
-    color: var(--action-fg);
+    background: linear-gradient(135deg, var(--orb-rose) 0%, var(--text-secondary) 100%);
+    color: var(--on-primary);
     border: none;
     border-radius: 999px;
-    padding: 7px 14px;
+    padding: 8px 15px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(248, 218, 228, 0.24);
+    transition: transform 90ms ease, filter 120ms ease;
+  }
+
+  .pill-primary:hover { filter: brightness(1.05); }
+  .pill-primary:active { transform: scale(0.97); }
+
+  .pill-ghost {
+    background: rgba(35, 35, 35, 0.68);
+    color: var(--text-secondary);
+    border: 1px solid rgba(209, 182, 172, 0.22);
+    border-radius: 999px;
+    padding: 8px 13px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     font-family: inherit;
-    transition: background 120ms ease;
-  }
-
-  .pill-primary:hover { background: #ffffff; }
-  .pill-primary:active { background: #dcdcdc; }
-
-  .pill-ghost {
-    background: var(--bg-surface);
-    color: var(--text-muted);
-    border: 1px solid #2e2e31;
-    border-radius: 999px;
-    padding: 7px 12px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
 
   .pill-ghost:hover {
-    background: #2a2a2d;
+    background: var(--card-obsidian);
+    border-color: rgba(248, 218, 228, 0.36);
     color: var(--text-primary);
   }
 
   .status-line {
     font-size: 10.5px;
-    color: var(--text-dim);
+    color: var(--orb-rose);
+    opacity: 0.88;
     margin-top: 8px;
-    padding-left: 2px;
+    padding-left: 4px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -785,19 +859,21 @@ function buildPopupHtml(): string {
 
   body[data-paused="true"] .status-line {
     color: var(--warning);
+    opacity: 1;
   }
 
   .progress-track {
     width: 100%;
-    height: 3px;
-    background: transparent;
+    height: 4px;
+    background: rgba(35, 35, 35, 0.35);
     overflow: hidden;
   }
 
   .progress-fill {
     height: 100%;
     width: 100%;
-    background: var(--accent);
+    background: linear-gradient(90deg, var(--text-secondary) 0%, var(--orb-rose) 100%);
+    box-shadow: 0 0 10px var(--orb-glow);
     transform-origin: left center;
     transition: width 150ms linear, background-color 140ms ease;
   }
@@ -807,7 +883,7 @@ function buildPopupHtml(): string {
   }
 </style>
 </head>
-<body data-glass="true" data-paused="false" data-visible="false">
+<body data-glass="true" data-paused="false" data-visible="true">
   <div class="popup-wrap">
     <div class="card" id="card">
       <div class="header">
@@ -879,7 +955,12 @@ function buildPopupHtml(): string {
   </div>
 
 <script>
-  const { ipcRenderer } = require("electron");
+  let ipcRenderer = null;
+  try {
+    if (typeof require === "function") {
+      ipcRenderer = require("electron").ipcRenderer;
+    }
+  } catch {}
 
   let totalMs = 30000;
   let remainingMs = 30000;
@@ -907,6 +988,16 @@ function buildPopupHtml(): string {
   const statusLine = document.getElementById("statusLine");
   const progressFill = document.getElementById("progressFill");
 
+  function postPopupApi(path, bodyObj) {
+    try {
+      fetch("http://127.0.0.1:18791" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyObj)
+      }).catch(() => {});
+    } catch {}
+  }
+
   function finish(action, choice, text, reason) {
     if (settled) return;
     settled = true;
@@ -915,7 +1006,7 @@ function buildPopupHtml(): string {
       tickTimer = null;
     }
     document.body.setAttribute("data-visible", "false");
-    ipcRenderer.send("wa-popup:result", {
+    const resultPayload = {
       action,
       choice,
       text,
@@ -925,7 +1016,12 @@ function buildPopupHtml(): string {
       dryRun: Boolean(payload && payload.dryRun),
       typingPausedOnce,
       reason
-    });
+    };
+    if (ipcRenderer) {
+      ipcRenderer.send("wa-popup:result", resultPayload);
+    } else {
+      postPopupApi("/result", resultPayload);
+    }
   }
 
   btnFormal.addEventListener("click", () => payload && finish("selected", "formal", payload.formal, "Opção 1 (Formal) escolhida"));
@@ -963,11 +1059,12 @@ function buildPopupHtml(): string {
     }
   });
 
-  ipcRenderer.on("wa-popup:global-typing", () => {
+  window.__openbotGlobalTyping = function() {
     globalTypingUntil = Date.now() + 3500;
-  });
+  };
 
-  ipcRenderer.on("wa-popup:show", (_event, data) => {
+  window.__openbotShowPopup = function(data) {
+    if (!data || !data.payload) return;
     payload = data.payload;
     settled = false;
     document.body.setAttribute("data-glass", data.glass ? "true" : "false");
@@ -996,13 +1093,18 @@ function buildPopupHtml(): string {
     btnCordial.style.display = payload.cordial ? "block" : "none";
 
     document.body.setAttribute("data-paused", "false");
+    document.body.setAttribute("data-visible", "true");
     progressFill.style.width = "100%";
     timerText.textContent = Math.ceil(totalMs / 1000) + "s";
 
     requestAnimationFrame(() => {
       document.body.setAttribute("data-visible", "true");
       const h = Math.ceil(document.querySelector(".popup-wrap").getBoundingClientRect().height);
-      ipcRenderer.send("wa-popup:resize", h);
+      if (ipcRenderer) {
+        ipcRenderer.send("wa-popup:resize", h);
+      } else {
+        postPopupApi("/resize", { height: h });
+      }
     });
 
     if (tickTimer) clearInterval(tickTimer);
@@ -1033,7 +1135,21 @@ function buildPopupHtml(): string {
         finish("ignored_timeout", null, null, "Ignorado automaticamente após " + (totalMs / 1000) + "s sem escolha");
       }
     }, step);
-  });
+  };
+
+  if (ipcRenderer) {
+    ipcRenderer.on("wa-popup:global-typing", () => window.__openbotGlobalTyping());
+    ipcRenderer.on("wa-popup:show", (_event, data) => window.__openbotShowPopup(data));
+  }
+
+  fetch("http://127.0.0.1:18791/state")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && data.payload && !payload) {
+        window.__openbotShowPopup(data);
+      }
+    })
+    .catch(() => {});
 </script>
 </body>
 </html>`;
@@ -1064,16 +1180,23 @@ function ensurePopupWindow(): BrowserWindow {
     },
   });
   popupWindow.setAlwaysOnTop(true, "screen-saver");
-  const htmlUrl = `data:text/html;charset=utf-8,${encodeURIComponent(buildPopupHtml())}`;
-  void popupWindow.loadURL(htmlUrl);
+  void popupWindow.loadURL(`http://127.0.0.1:${POPUP_PORT}/ui`);
   popupWindow.on("closed", () => {
     popupWindow = null;
   });
   return popupWindow;
 }
 
-function positionBottomRight(win: BrowserWindow, height: number): void {
-  const workArea = screen.getPrimaryDisplay().workArea;
+function positionBottomRight(win: BrowserWindow, height: number, refreshDisplay = false): void {
+  if (refreshDisplay || !activeWorkArea) {
+    try {
+      const cursorPoint = screen.getCursorScreenPoint();
+      activeWorkArea = screen.getDisplayNearestPoint(cursorPoint)?.workArea ?? screen.getPrimaryDisplay().workArea;
+    } catch {
+      activeWorkArea = screen.getPrimaryDisplay().workArea;
+    }
+  }
+  const workArea = activeWorkArea;
   const w = 448;
   const h = Math.max(260, Math.min(640, height));
   win.setBounds({
@@ -1104,84 +1227,84 @@ export function stopNativeWhatsAppCopilotPopupServer(): void {
 export function startNativeWhatsAppCopilotPopupServer(): void {
   if (process.platform !== "win32") return;
 
-  const win = ensurePopupWindow();
+  const handlePopupResize = (height: number) => {
+    if (popupWindow && !popupWindow.isDestroyed()) {
+      positionBottomRight(popupWindow, Number(height) || 470, false);
+    }
+  };
+
+  const handlePopupResult = (result: WhatsAppPopupResultInput) => {
+    if (activityTimer) {
+      clearInterval(activityTimer);
+      activityTimer = null;
+    }
+    if (popupWindow && !popupWindow.isDestroyed()) {
+      popupWindow.hide();
+    }
+
+    const openbotAppData = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
+    const lastResultFile = join(openbotAppData, "whatsapp-popup-last-result.json");
+
+    const finalize = (extra: WhatsAppPopupFinalizeExtra) => {
+      const merged = { ...result, ...extra, completedAt: new Date().toISOString() };
+      try {
+        mkdirSync(dirname(lastResultFile), { recursive: true });
+        writeFileSync(lastResultFile, JSON.stringify(merged, null, 2), "utf8");
+      } catch {}
+    };
+
+    if (result.action === "selected" && result.text && result.contact && !result.dryRun) {
+      const contactStr = String(result.contact);
+      const textStr = String(result.text);
+      const connectionId =
+        typeof result.connectionId === "string" && result.connectionId.trim()
+          ? result.connectionId.trim()
+          : currentPayload?.connectionId;
+      const platformChannelId =
+        typeof result.platformChannelId === "string" && result.platformChannelId.trim()
+          ? result.platformChannelId.trim()
+          : currentPayload?.platformChannelId || currentPayload?.jid;
+      const incomingText = currentPayload?.incoming ?? "";
+      const corrected = result.choice === "custom";
+
+      void sendWhatsAppFromPopup({
+        contact: contactStr,
+        text: textStr,
+        ...(connectionId ? { connectionId } : {}),
+        ...(platformChannelId ? { platformChannelId } : {}),
+      }).then((sendRes) => {
+        if (sendRes.ok) {
+          recordPopupContactMemory(
+            contactStr,
+            incomingText,
+            textStr,
+            corrected,
+            sendRes.platformChannelId || platformChannelId,
+          );
+          finalize({
+            sent: true,
+            sendResponse: sendRes.responseText ?? "",
+            ...(sendRes.platformChannelId ? { platformChannelId: sendRes.platformChannelId } : {}),
+            ...(sendRes.connectionId ? { connectionId: sendRes.connectionId } : {}),
+          });
+        } else {
+          logger.warn("WhatsApp popup send failed:", {
+            contact: contactStr,
+            platformChannelId: platformChannelId ?? null,
+            error: sendRes.error ?? "send_failed",
+          });
+          finalize({ sent: false, sendError: sendRes.error ?? "send_failed" });
+        }
+      });
+    } else {
+      finalize({ sent: false });
+    }
+  };
 
   if (!ipcRegistered) {
     ipcRegistered = true;
-
-    ipcMain.on("wa-popup:resize", (_event, height: number) => {
-      if (popupWindow && !popupWindow.isDestroyed()) {
-        positionBottomRight(popupWindow, Number(height) || 470);
-      }
-    });
-
-    ipcMain.on("wa-popup:result", (_event, result: WhatsAppPopupResultInput) => {
-      if (activityTimer) {
-        clearInterval(activityTimer);
-        activityTimer = null;
-      }
-      if (popupWindow && !popupWindow.isDestroyed()) {
-        popupWindow.hide();
-      }
-
-      const openbotAppData = join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "OpenBot");
-      const lastResultFile = join(openbotAppData, "whatsapp-popup-last-result.json");
-
-      const finalize = (extra: WhatsAppPopupFinalizeExtra) => {
-        const merged = { ...result, ...extra, completedAt: new Date().toISOString() };
-        try {
-          mkdirSync(dirname(lastResultFile), { recursive: true });
-          writeFileSync(lastResultFile, JSON.stringify(merged, null, 2), "utf8");
-        } catch {}
-      };
-
-      if (result.action === "selected" && result.text && result.contact && !result.dryRun) {
-        const contactStr = String(result.contact);
-        const textStr = String(result.text);
-        const connectionId =
-          typeof result.connectionId === "string" && result.connectionId.trim()
-            ? result.connectionId.trim()
-            : currentPayload?.connectionId;
-        const platformChannelId =
-          typeof result.platformChannelId === "string" && result.platformChannelId.trim()
-            ? result.platformChannelId.trim()
-            : currentPayload?.platformChannelId || currentPayload?.jid;
-        const incomingText = currentPayload?.incoming ?? "";
-        const corrected = result.choice === "custom";
-
-        void sendWhatsAppFromPopup({
-          contact: contactStr,
-          text: textStr,
-          ...(connectionId ? { connectionId } : {}),
-          ...(platformChannelId ? { platformChannelId } : {}),
-        }).then((sendRes) => {
-          if (sendRes.ok) {
-            recordPopupContactMemory(
-              contactStr,
-              incomingText,
-              textStr,
-              corrected,
-              sendRes.platformChannelId || platformChannelId,
-            );
-            finalize({
-              sent: true,
-              sendResponse: sendRes.responseText ?? "",
-              ...(sendRes.platformChannelId ? { platformChannelId: sendRes.platformChannelId } : {}),
-              ...(sendRes.connectionId ? { connectionId: sendRes.connectionId } : {}),
-            });
-          } else {
-            logger.warn("WhatsApp popup send failed:", {
-              contact: contactStr,
-              platformChannelId: platformChannelId ?? null,
-              error: sendRes.error ?? "send_failed",
-            });
-            finalize({ sent: false, sendError: sendRes.error ?? "send_failed" });
-          }
-        });
-      } else {
-        finalize({ sent: false });
-      }
-    });
+    ipcMain.on("wa-popup:resize", (_event, height: number) => handlePopupResize(height));
+    ipcMain.on("wa-popup:result", (_event, result: WhatsAppPopupResultInput) => handlePopupResult(result));
   }
 
   const showPopup = (payload: WhatsAppCopilotPopupPayload) => {
@@ -1191,9 +1314,13 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
 
     const triggerRender = () => {
       if (targetWin.isDestroyed()) return;
-      positionBottomRight(targetWin, 470);
+      positionBottomRight(targetWin, 470, true);
       targetWin.setAlwaysOnTop(true, "screen-saver");
+      const showDataJson = JSON.stringify({ payload, glass });
       targetWin.webContents.send("wa-popup:show", { payload, glass });
+      void targetWin.webContents
+        .executeJavaScript(`window.__openbotShowPopup && window.__openbotShowPopup(${showDataJson})`, true)
+        .catch(() => {});
       targetWin.showInactive();
 
       lastCursorPos = screen.getCursorScreenPoint();
@@ -1214,6 +1341,9 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
           if (now - lastTypingDetectedAt > 250) {
             lastTypingDetectedAt = now;
             popupWindow.webContents.send("wa-popup:global-typing");
+            void popupWindow.webContents
+              .executeJavaScript("window.__openbotGlobalTyping && window.__openbotGlobalTyping()", true)
+              .catch(() => {});
           }
         }
       }, 150);
@@ -1227,12 +1357,28 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
   };
 
   if (popupServer) {
-    void win;
+    ensurePopupWindow();
     return;
   }
 
   const server = createServer((req, res) => {
-    if (req.method === "POST" && req.url === "/popup") {
+    if (req.method === "GET" && req.url === "/ui") {
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      res.end(buildPopupHtml());
+      return;
+    }
+    if (req.method === "GET" && req.url === "/state") {
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify({ payload: currentPayload, glass: isGlassEnabled() }));
+      return;
+    }
+    if (req.method === "POST" && (req.url === "/popup" || req.url === "/resize" || req.url === "/result")) {
       let body = "";
       let bodyBytes = 0;
       let tooLarge = false;
@@ -1255,6 +1401,37 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
       req.on("end", () => {
         if (tooLarge) return;
         try {
+          if (req.url === "/resize") {
+            const decodedResize = decodePopupResizeJson(body);
+            const h = Option.isSome(decodedResize) ? decodedResize.value.height : 470;
+            handlePopupResize(Number(h) || 470);
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: true }));
+            return;
+          }
+          if (req.url === "/result") {
+            const decodedResult = decodePopupResultJson(body);
+            if (Option.isNone(decodedResult)) {
+              res.writeHead(400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ ok: false, error: "Invalid result payload" }));
+              return;
+            }
+            const rv = decodedResult.value;
+            handlePopupResult({
+              ...(rv.action !== undefined ? { action: rv.action } : {}),
+              ...(rv.choice !== undefined ? { choice: rv.choice } : {}),
+              ...(rv.text !== undefined ? { text: rv.text } : {}),
+              ...(rv.contact !== undefined ? { contact: rv.contact } : {}),
+              ...(rv.connectionId !== undefined ? { connectionId: rv.connectionId } : {}),
+              ...(rv.platformChannelId !== undefined ? { platformChannelId: rv.platformChannelId } : {}),
+              ...(rv.dryRun !== undefined ? { dryRun: rv.dryRun } : {}),
+              ...(rv.typingPausedOnce !== undefined ? { typingPausedOnce: rv.typingPausedOnce } : {}),
+              ...(rv.reason !== undefined ? { reason: rv.reason } : {}),
+            });
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: true }));
+            return;
+          }
           const parsed = parsePopupPayload(body);
           if (!parsed) {
             res.writeHead(400, { "Content-Type": "application/json" });
@@ -1282,6 +1459,7 @@ export function startNativeWhatsAppCopilotPopupServer(): void {
     }
   });
   popupServer = server;
-  server.listen(POPUP_PORT, "127.0.0.1");
-  void win;
+  server.listen(POPUP_PORT, "127.0.0.1", () => {
+    ensurePopupWindow();
+  });
 }

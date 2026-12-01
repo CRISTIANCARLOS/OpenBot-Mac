@@ -13,7 +13,6 @@ import json
 import os
 import re
 import shutil
-import ssl
 import subprocess
 import sys
 import threading
@@ -21,39 +20,20 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import requests
-import urllib3
 
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 
-def _ensure_safe_stdio():
-    """Garante sys.stdout/sys.stderr válidos mesmo quando executado via pythonw.exe."""
-    if sys.stdout is None:
-        sys.stdout = open(os.devnull, "w", encoding="utf-8")
-    if sys.stderr is None:
-        sys.stderr = open(os.devnull, "w", encoding="utf-8")
-
-
-def _hidden_subprocess_kwargs() -> dict:
-    kwargs: dict = {
-        "stdin": subprocess.DEVNULL,
-        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    }
-    if os.name == "nt":
-        si = subprocess.STARTUPINFO()
-        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
-        kwargs["startupinfo"] = si
-    return kwargs
-
+from vibra_common import (  # noqa: E402
+    ensure_safe_stdio as _ensure_safe_stdio,
+    get_az_access_token as get_token,
+    get_netskope_ca_bundle,
+    hidden_subprocess_kwargs as _hidden_subprocess_kwargs,
+    resolve_az_python as _resolve_az_python,
+)
 
 _ensure_safe_stdio()
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-if hasattr(ssl, "VERIFY_X509_STRICT"):
-    _orig_wrap = ssl.SSLContext.wrap_socket
-    ssl.SSLContext.wrap_socket = lambda self, *a, **kw: (
-        setattr(self, "verify_flags", self.verify_flags & ~ssl.VERIFY_X509_STRICT),
-        _orig_wrap(self, *a, **kw),
-    )[1]
 
 ORG165_URL = "https://org165415fc.crm.dynamics.com"
 ORG165_API = f"{ORG165_URL}/api/data/v9.2"
@@ -91,73 +71,13 @@ STANDARD_BOT_MODELS = [
 ]
 
 SESSION = requests.Session()
-_TOKEN_CACHE = {}
 
 
 def _resolve_requests_verify():
-    ca_bundle = os.path.join(os.path.expanduser("~"), ".azure", "ca-bundle.pem")
+    ca_bundle = get_netskope_ca_bundle()
     if os.path.isfile(ca_bundle):
         return ca_bundle
     return True
-
-
-def _resolve_az_python() -> str:
-    candidates = []
-    env_override = os.environ.get("AZ_PYTHON_EXE")
-    if env_override:
-        candidates.append(env_override)
-    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
-        base = os.environ.get(env_var)
-        if base:
-            candidates.append(os.path.join(base, "Microsoft SDKs", "Azure", "CLI2", "python.exe"))
-    candidates.extend(
-        [
-            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe",
-            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\python.exe",
-        ]
-    )
-    for path in candidates:
-        if path and os.path.isfile(path):
-            return path
-    return candidates[0]
-
-
-def get_token(resource: str) -> str:
-    now = time.time()
-    cached = _TOKEN_CACHE.get(resource)
-    if cached and cached["expires_at"] > now + 60:
-        return cached["token"]
-    ca_bundle = os.path.join(os.path.expanduser("~"), ".azure", "ca-bundle.pem")
-    env = dict(os.environ)
-    if os.path.exists(ca_bundle):
-        env["REQUESTS_CA_BUNDLE"] = ca_bundle
-        env["SSL_CERT_FILE"] = ca_bundle
-    az_python = _resolve_az_python()
-    py_code = (
-        "import ssl, runpy, sys\n"
-        "if hasattr(ssl, 'VERIFY_X509_STRICT'):\n"
-        "    _orig = ssl.SSLContext.wrap_socket\n"
-        "    def _wrap(self, *a, **kw):\n"
-        "        self.verify_flags &= ~ssl.VERIFY_X509_STRICT\n"
-        "        return _orig(self, *a, **kw)\n"
-        "    ssl.SSLContext.wrap_socket = _wrap\n"
-        "sys.argv = ['az'] + sys.argv[1:]\n"
-        "runpy.run_module('azure.cli', run_name='__main__')\n"
-    )
-    cmd = [az_python, "-IBc", py_code, "account", "get-access-token", "--resource", resource]
-    res = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        check=True,
-        env=env,
-        timeout=30,
-        **_hidden_subprocess_kwargs(),
-    )
-    data = json.loads(res.stdout)
-    token = data["accessToken"]
-    _TOKEN_CACHE[resource] = {"token": token, "expires_at": now + 1800}
-    return token
 
 
 def dv_req(method: str, path: str, body=None, extra_headers=None):
@@ -485,6 +405,33 @@ class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
             body = json.loads(body_raw)
         except Exception:
             body = {}
+
+        if self.path.startswith("/v1/local-media/pdf"):
+            pdf_path = str(body.get("filePath") or "")
+            if not pdf_path or not os.path.isfile(pdf_path):
+                self._send_json(404, {"ok": False, "text": "", "pageCount": 0, "error": "file_not_found"})
+                return
+            try:
+                from pypdf import PdfReader
+
+                reader = PdfReader(pdf_path)
+                page_count = len(reader.pages)
+                pages_text = []
+                for idx, page in enumerate(reader.pages[:30]):
+                    extracted = (page.extract_text() or "").strip()
+                    if extracted:
+                        pages_text.append(f"[Página {idx + 1}]\n{extracted}")
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "text": "\n\n".join(pages_text),
+                        "pageCount": page_count,
+                    },
+                )
+            except Exception as pdf_err:
+                self._send_json(500, {"ok": False, "text": "", "pageCount": 0, "error": str(pdf_err)})
+            return
 
         messages = body.get("messages") or []
         prompt_parts = []

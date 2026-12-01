@@ -14,10 +14,12 @@ if (existsSync(corporateCaBundle)) {
 }
 
 function resolveWindowsStandardBridgeScript(): string | null {
+  const envRoot = process.env.OPENBOT_REPO_ROOT || "";
   const candidates = [
     typeof process.resourcesPath === "string" ? join(process.resourcesPath, "scripts", "vibra_standard_agent.py") : "",
+    join(app.getAppPath(), "scripts", "vibra_standard_agent.py"),
     join(process.cwd(), "scripts", "vibra_standard_agent.py"),
-    "D:\\OpenBot-Mac\\scripts\\vibra_standard_agent.py",
+    envRoot ? join(envRoot, "scripts", "vibra_standard_agent.py") : "",
   ];
   for (const candidate of candidates) {
     if (candidate && existsSync(candidate)) return candidate;

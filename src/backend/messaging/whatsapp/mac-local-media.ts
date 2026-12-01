@@ -1,7 +1,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync, unlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -109,22 +109,7 @@ function resolveFfmpegBinary(): string {
   return "ffmpeg";
 }
 
-export async function runLocalVisionOcr(filePath: string): Promise<LocalVisionOcrResult> {
-  const startedAt = Date.now();
-  const bin = resolveOpenBotMacMediaBinary();
-  if (!existsSync(filePath)) {
-    return {
-      ok: false,
-      text: "",
-      lineCount: 0,
-      labels: [],
-      elapsedMs: Date.now() - startedAt,
-      error: "file_not_found",
-    };
-  }
-  if (!bin && process.platform === "win32") {
-    try {
-      const psScript = `
+const WINRT_OCR_SCRIPT_CONTENT = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
 $null = [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
@@ -144,20 +129,100 @@ $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 $res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
 Write-Output $res.Text
 `;
+
+const ocrMemoryCache = new Map<string, LocalVisionOcrResult>();
+const pdfMemoryCache = new Map<string, LocalPdfExtractResult>();
+let cachedWinRtOcrScriptPath: string | null = null;
+
+function ensureWinRtOcrScriptFile(): string {
+  if (cachedWinRtOcrScriptPath && existsSync(cachedWinRtOcrScriptPath)) {
+    return cachedWinRtOcrScriptPath;
+  }
+  const scriptPath = join(tmpdir(), "openbot-winrt-ocr-v1.ps1");
+  try {
+    writeFileSync(scriptPath, WINRT_OCR_SCRIPT_CONTENT, "utf8");
+    cachedWinRtOcrScriptPath = scriptPath;
+  } catch {}
+  return scriptPath;
+}
+
+function resolveWindowsPythonBinary(): string {
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const pyRoot = join(localAppData, "Programs", "Python");
+  const pyDirs: string[] = [];
+  if (existsSync(pyRoot)) {
+    try {
+      const subDirs = readdirSync(pyRoot)
+        .filter((d) => /^Python3\d+$/i.test(d))
+        .sort()
+        .reverse();
+      for (const sub of subDirs) {
+        pyDirs.push(join(pyRoot, sub));
+      }
+    } catch {}
+  }
+  const candidates = [
+    process.env.OPENBOT_PYTHON_EXE || "",
+    join(home, ".venv", "Scripts", "python.exe"),
+    ...pyDirs.map((d) => join(d, "python.exe")),
+  ];
+  for (const c of candidates) {
+    if (c && existsSync(c)) return c;
+  }
+  return "python";
+}
+
+function getFileCacheKey(filePath: string): string {
+  try {
+    const st = statSync(filePath);
+    return `${filePath}:${st.mtimeMs}:${st.size}`;
+  } catch {
+    return filePath;
+  }
+}
+
+export async function runLocalVisionOcr(filePath: string): Promise<LocalVisionOcrResult> {
+  const startedAt = Date.now();
+  const bin = resolveOpenBotMacMediaBinary();
+  if (!existsSync(filePath)) {
+    return {
+      ok: false,
+      text: "",
+      lineCount: 0,
+      labels: [],
+      elapsedMs: Date.now() - startedAt,
+      error: "file_not_found",
+    };
+  }
+  const cacheKey = getFileCacheKey(filePath);
+  const cachedOcr = ocrMemoryCache.get(cacheKey);
+  if (cachedOcr) {
+    return { ...cachedOcr, elapsedMs: Date.now() - startedAt };
+  }
+  if (!bin && process.platform === "win32") {
+    try {
+      const scriptFile = ensureWinRtOcrScriptFile();
       const { stdout } = await execFileAsync(
         "powershell.exe",
-        ["-NoProfile", "-NonInteractive", "-Command", psScript, filePath],
+        ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptFile, filePath],
         { timeout: 10_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
       );
       const text = String(stdout ?? "").trim();
       const lines = text ? text.split(/\r?\n/).filter(Boolean) : [];
-      return {
+      const result: LocalVisionOcrResult = {
         ok: true,
         text,
         lineCount: lines.length,
         labels: [],
         elapsedMs: Date.now() - startedAt,
       };
+      if (ocrMemoryCache.size > 120) {
+        const firstKey = ocrMemoryCache.keys().next().value;
+        if (firstKey) ocrMemoryCache.delete(firstKey);
+      }
+      ocrMemoryCache.set(cacheKey, result);
+      return result;
     } catch {
       // fall through to binary_not_found
     }
@@ -201,14 +266,85 @@ Write-Output $res.Text
 
 export async function runLocalPdfExtract(filePath: string): Promise<LocalPdfExtractResult> {
   const startedAt = Date.now();
-  const bin = resolveOpenBotMacMediaBinary();
-  if (!bin || !existsSync(filePath)) {
+  if (!existsSync(filePath)) {
     return {
       ok: false,
       text: "",
       pageCount: 0,
       elapsedMs: Date.now() - startedAt,
-      error: !bin ? "binary_not_found" : "file_not_found",
+      error: "file_not_found",
+    };
+  }
+  const cacheKey = getFileCacheKey(filePath);
+  const cachedPdf = pdfMemoryCache.get(cacheKey);
+  if (cachedPdf) {
+    return { ...cachedPdf, elapsedMs: Date.now() - startedAt };
+  }
+
+  const bin = resolveOpenBotMacMediaBinary();
+  if (!bin && process.platform === "win32") {
+    // 1. Tenta extração ultrarrápida via bridge local em memória (http://127.0.0.1:18789/v1/local-media/pdf)
+    try {
+      const bridgeRes = await fetch("http://127.0.0.1:18789/v1/local-media/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ filePath }),
+        signal: AbortSignal.timeout(3_000),
+      });
+      if (bridgeRes.ok) {
+        const data = (await bridgeRes.json()) as Partial<LocalPdfExtractResult>;
+        if (data.ok) {
+          const result: LocalPdfExtractResult = {
+            ok: true,
+            text: typeof data.text === "string" ? data.text : "",
+            pageCount: typeof data.pageCount === "number" ? data.pageCount : 0,
+            elapsedMs: Date.now() - startedAt,
+          };
+          pdfMemoryCache.set(cacheKey, result);
+          return result;
+        }
+      }
+    } catch {}
+
+    // 2. Fallback via Python pypdf local (windowsHide: true)
+    try {
+      const pyBin = resolveWindowsPythonBinary();
+      const pyScript = [
+        "import json, sys",
+        "from pypdf import PdfReader",
+        "reader = PdfReader(sys.argv[1])",
+        "pages = []",
+        "for i, p in enumerate(reader.pages[:30]):",
+        "    t = (p.extract_text() or '').strip()",
+        "    if t: pages.append(f'[Página {i+1}]\\n{t}')",
+        "print(json.dumps({'ok': True, 'text': '\\n\\n'.join(pages), 'pageCount': len(reader.pages)}, ensure_ascii=False))",
+      ].join("\n");
+      const { stdout } = await execFileAsync(pyBin, ["-IBc", pyScript, filePath], {
+        timeout: 12_000,
+        maxBuffer: 8 * 1024 * 1024,
+        windowsHide: true,
+      });
+      const parsed = JSON.parse(stdout.trim()) as Partial<LocalPdfExtractResult>;
+      const result: LocalPdfExtractResult = {
+        ok: Boolean(parsed.ok),
+        text: typeof parsed.text === "string" ? parsed.text : "",
+        pageCount: typeof parsed.pageCount === "number" ? parsed.pageCount : 0,
+        elapsedMs: Date.now() - startedAt,
+      };
+      pdfMemoryCache.set(cacheKey, result);
+      return result;
+    } catch {
+      // fall through to binary_not_found
+    }
+  }
+
+  if (!bin) {
+    return {
+      ok: false,
+      text: "",
+      pageCount: 0,
+      elapsedMs: Date.now() - startedAt,
+      error: "binary_not_found",
     };
   }
 

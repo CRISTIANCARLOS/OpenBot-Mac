@@ -21,162 +21,33 @@ import json
 import os
 import re
 import ssl
-import subprocess
 import sys
 import time
-import unicodedata
 import requests
-import urllib3
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-if hasattr(ssl, "VERIFY_X509_STRICT"):
-    _orig_wrap = ssl.SSLContext.wrap_socket
-    ssl.SSLContext.wrap_socket = lambda self, *a, **kw: (
-        setattr(self, "verify_flags", self.verify_flags & ~ssl.VERIFY_X509_STRICT),
-        _orig_wrap(self, *a, **kw),
-    )[1]
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 
-
-def _hidden_subprocess_kwargs() -> dict:
-    kwargs: dict = {
-        "stdin": subprocess.DEVNULL,
-        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    }
-    if os.name == "nt":
-        si = subprocess.STARTUPINFO()
-        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        si.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
-        kwargs["startupinfo"] = si
-    return kwargs
-
-
-def _resolve_az_python() -> str:
-    candidates = []
-    env_override = os.environ.get("AZ_PYTHON_EXE")
-    if env_override:
-        candidates.append(env_override)
-    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
-        base = os.environ.get(env_var)
-        if base:
-            candidates.append(os.path.join(base, "Microsoft SDKs", "Azure", "CLI2", "python.exe"))
-    candidates.extend(
-        [
-            r"C:\Program Files\Microsoft SDKs\Azure\CLI2\python.exe",
-            r"C:\Program Files (x86)\Microsoft SDKs\Azure\CLI2\python.exe",
-        ]
-    )
-    for path in candidates:
-        if path and os.path.isfile(path):
-            return path
-    return candidates[0]
-
+from vibra_common import (  # noqa: E402
+    appdata_openbot_dir as _appdata_openbot_dir,
+    create_requests_session as _get_requests_session,
+    create_ssl_context as _create_ssl_context,
+    get_az_access_token,
+    norm_text as _norm,
+    resolve_az_python as _resolve_az_python,
+)
 
 AZ_PYTHON_EXE = _resolve_az_python()
 ENV_ID = "898c553e-12ff-e6c6-8b11-bc7586165a03"
 FLOW_API_BASE = f"https://unitedstates.api.flow.microsoft.com/providers/Microsoft.ProcessSimple/environments/{ENV_ID}"
 
-
-def _appdata_openbot_dir() -> str:
-    appdata = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
-    d = os.path.join(appdata, "OpenBot")
-    os.makedirs(d, exist_ok=True)
-    return d
-
-
 PENDING_JSON_PATH = os.path.join(_appdata_openbot_dir(), "flow-watchdog-pending.json")
 STATE_JSON_PATH = os.path.join(_appdata_openbot_dir(), "flow-watchdog-state.json")
 
 
-def _norm(text: str) -> str:
-    nfkd = unicodedata.normalize("NFKD", str(text or ""))
-    return "".join(c for c in nfkd if not unicodedata.combining(c)).lower().strip()
-
-
-def _get_requests_session() -> requests.Session:
-    s = requests.Session()
-    ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
-        os.path.expanduser("~"), ".azure", "ca-bundle.pem"
-    )
-    if os.path.isfile(ca_bundle):
-        s.verify = ca_bundle
-    return s
-
-
-def _create_ssl_context() -> ssl.SSLContext:
-    ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
-        os.path.expanduser("~"), ".azure", "ca-bundle.pem"
-    )
-    if os.path.isfile(ca_bundle):
-        ctx = ssl.create_default_context(cafile=ca_bundle)
-    else:
-        ctx = ssl.create_default_context()
-    if hasattr(ssl, "VERIFY_X509_STRICT"):
-        ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    return ctx
-
-
-_FLOW_TOKEN_CACHE: dict = {"token": "", "expires_at": 0.0}
-
-
 def _get_flow_token() -> str:
-    now = time.time()
-    if _FLOW_TOKEN_CACHE["token"] and _FLOW_TOKEN_CACHE["expires_at"] > now + 60:
-        return _FLOW_TOKEN_CACHE["token"]
-
-    ca_bundle = os.environ.get("NETSKOPE_CA_BUNDLE") or os.path.join(
-        os.path.expanduser("~"), ".azure", "ca-bundle.pem"
-    )
-    env = dict(os.environ)
-    if os.path.isfile(ca_bundle):
-        env["REQUESTS_CA_BUNDLE"] = ca_bundle
-        env["SSL_CERT_FILE"] = ca_bundle
-        env["CURL_CA_BUNDLE"] = ca_bundle
-
-    py_code = (
-        "import ssl, runpy, sys\n"
-        "if hasattr(ssl, 'VERIFY_X509_STRICT'):\n"
-        "    _orig = ssl.SSLContext.wrap_socket\n"
-        "    def _wrap(self, *a, **kw):\n"
-        "        self.verify_flags &= ~ssl.VERIFY_X509_STRICT\n"
-        "        return _orig(self, *a, **kw)\n"
-        "    ssl.SSLContext.wrap_socket = _wrap\n"
-        "sys.argv = ['az'] + sys.argv[1:]\n"
-        "runpy.run_module('azure.cli', run_name='__main__')\n"
-    )
-    cmd = [
-        AZ_PYTHON_EXE,
-        "-IBc",
-        py_code,
-        "account",
-        "get-access-token",
-        "--resource",
-        "https://service.flow.microsoft.com/",
-        "-o",
-        "json",
-    ]
-    res = subprocess.run(
-        cmd,
-        capture_output=True,
-        text=True,
-        env=env,
-        timeout=30,
-        **_hidden_subprocess_kwargs(),
-    )
-    if res.returncode != 0 or not (res.stdout or "").strip():
-        err = (res.stderr or res.stdout or "").strip()[:400]
-        raise RuntimeError(f"Erro ao obter token do Power Automate via Azure CLI: {err}")
-
-    try:
-        data = json.loads(res.stdout)
-        token = data["accessToken"]
-    except Exception as e:
-        raise RuntimeError(
-            f"Erro ao decodificar token do Power Automate: {e} | stdout={res.stdout[:200]}"
-        )
-
-    _FLOW_TOKEN_CACHE["token"] = token
-    _FLOW_TOKEN_CACHE["expires_at"] = now + 1800
-    return token
+    return get_az_access_token("https://service.flow.microsoft.com/")
 
 
 def _pa_get(url: str, token: str, session: requests.Session) -> dict:

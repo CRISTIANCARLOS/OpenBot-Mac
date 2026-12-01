@@ -11,6 +11,7 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
+Add-Type -AssemblyName System.Windows.Forms
 
 # Benign standard Windows idle/cursor APIs (GetLastInputInfo + GetCursorPos + GetForegroundWindow)
 Add-Type -TypeDefinition @"
@@ -89,20 +90,21 @@ if (Test-Path $appearancePrefPath) {
     } catch {}
 }
 
-$shellTopColor = if ($useGlass) { "#D61C1C20" } else { "#FF1A1A1A" }
-$shellBotColor = if ($useGlass) { "#CC121215" } else { "#FF1A1A1A" }
-$shellBorderTop = if ($useGlass) { "#38FFFFFF" } else { "#FF2E2E31" }
-$shellBorderBot = if ($useGlass) { "#14FFFFFF" } else { "#FF2E2E31" }
-$optBgColor = if ($useGlass) { "#7A222226" } else { "#FF212121" }
-$optBorderColor = if ($useGlass) { "#22FFFFFF" } else { "#FF2D2D30" }
-$ctxBgColor = if ($useGlass) { "#780D0D10" } else { "#FF141414" }
-$ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
+$shellTopColor = if ($useGlass) { "#E0A59493" } else { "#FF937D73" }
+$shellMidColor = if ($useGlass) { "#DE7A685C" } else { "#FF7A685C" }
+$shellBotColor = if ($useGlass) { "#EB504239" } else { "#FF504239" }
+$shellBorderTop = if ($useGlass) { "#A8D1B6AC" } else { "#FFD1B6AC" }
+$shellBorderBot = if ($useGlass) { "#4CA59493" } else { "#FF7A685C" }
+$optBgColor = if ($useGlass) { "#E6232323" } else { "#FF232323" }
+$optBorderColor = if ($useGlass) { "#33D1B6AC" } else { "#FF393939" }
+$ctxBgColor = if ($useGlass) { "#8F3A2F29" } else { "#FF3A2F29" }
+$ctxBorderColor = if ($useGlass) { "#42F8DAE4" } else { "#FF7A685C" }
 
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="OpenBot - Copiloto WhatsApp"
-        Width="424"
+        Width="440"
         SizeToContent="Height"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -111,7 +113,7 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
         ShowInTaskbar="False"
         ShowActivated="False"
         ResizeMode="NoResize"
-        FontFamily="Segoe UI Variable Text, Segoe UI, Inter, sans-serif"
+        FontFamily="Segoe UI Variable Display, Segoe UI Variable Text, Segoe UI, Inter, sans-serif"
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
         UseLayoutRounding="True">
@@ -120,7 +122,7 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
             <Setter Property="Background" Value="$optBgColor"/>
             <Setter Property="BorderBrush" Value="$optBorderColor"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Padding" Value="13,10"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -130,18 +132,18 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="12"
+                                CornerRadius="18"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="card" Property="Background" Value="#9E2A2A30"/>
-                                <Setter TargetName="card" Property="BorderBrush" Value="#42FFFFFF"/>
+                                <Setter TargetName="card" Property="Background" Value="#F22D2928"/>
+                                <Setter TargetName="card" Property="BorderBrush" Value="#80F8DAE4"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="card" Property="Background" Value="#B8303038"/>
-                                <Setter TargetName="card" Property="BorderBrush" Value="#6BC7D9"/>
+                                <Setter TargetName="card" Property="Background" Value="#FA36302E"/>
+                                <Setter TargetName="card" Property="BorderBrush" Value="#FFF8DAE4"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -150,11 +152,11 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
         </Style>
 
         <Style x:Key="OpenBotPrimaryPill" TargetType="Button">
-            <Setter Property="Background" Value="#F0F0F0"/>
-            <Setter Property="Foreground" Value="#141414"/>
+            <Setter Property="Background" Value="#FFF8DAE4"/>
+            <Setter Property="Foreground" Value="#FF232323"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="15,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -164,10 +166,10 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="pill" Property="Background" Value="#FFFFFF"/>
+                                <Setter TargetName="pill" Property="Background" Value="#FFFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="pill" Property="Background" Value="#DCDCDC"/>
+                                <Setter TargetName="pill" Property="Background" Value="#FFD1B6AC"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -176,13 +178,13 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
         </Style>
 
         <Style x:Key="OpenBotGhostPill" TargetType="Button">
-            <Setter Property="Background" Value="#212121"/>
-            <Setter Property="Foreground" Value="#979797"/>
-            <Setter Property="BorderBrush" Value="#2E2E31"/>
+            <Setter Property="Background" Value="#B8232323"/>
+            <Setter Property="Foreground" Value="#FFD1B6AC"/>
+            <Setter Property="BorderBrush" Value="#40D1B6AC"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="Medium"/>
-            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="13,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -194,8 +196,9 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="pill" Property="Background" Value="#2A2A2D"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter TargetName="pill" Property="Background" Value="#E6232323"/>
+                                <Setter TargetName="pill" Property="BorderBrush" Value="#70F8DAE4"/>
+                                <Setter Property="Foreground" Value="#FFF8F4F2"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -204,21 +207,26 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
         </Style>
 
         <Style x:Key="OpenBotCloseIcon" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#6A6A6A"/>
-            <Setter Property="Width" Value="24"/>
-            <Setter Property="Height" Value="24"/>
+            <Setter Property="Background" Value="#60232323"/>
+            <Setter Property="Foreground" Value="#FFD1B6AC"/>
+            <Setter Property="BorderBrush" Value="#30F8DAE4"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="999">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="999">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#2A2A2D"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter TargetName="bd" Property="Background" Value="#BA232323"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#75F8DAE4"/>
+                                <Setter Property="Foreground" Value="#FFF8F4F2"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -227,10 +235,11 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
         </Style>
     </Window.Resources>
 
-    <Border Margin="14" CornerRadius="16" BorderThickness="1">
+    <Border Margin="14" CornerRadius="28" BorderThickness="1.5" ClipToBounds="True">
         <Border.Background>
-            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0.2,1">
                 <GradientStop Color="$shellTopColor" Offset="0.0"/>
+                <GradientStop Color="$shellMidColor" Offset="0.48"/>
                 <GradientStop Color="$shellBotColor" Offset="1.0"/>
             </LinearGradientBrush>
         </Border.Background>
@@ -241,17 +250,27 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
             </LinearGradientBrush>
         </Border.BorderBrush>
         <Border.Effect>
-            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.65" Color="#000000"/>
+            <DropShadowEffect BlurRadius="32" ShadowDepth="10" Opacity="0.62" Color="#120D0B"/>
         </Border.Effect>
 
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="3"/>
+                <RowDefinition Height="4"/>
             </Grid.RowDefinitions>
 
-            <Grid x:Name="HeaderDragArea" Grid.Row="0" Margin="14,13,12,10" Background="Transparent">
+            <Ellipse Grid.Row="0" Grid.RowSpan="2" Width="170" Height="140" HorizontalAlignment="Right" VerticalAlignment="Top"
+                     Margin="0,-30,-25,0" IsHitTestVisible="False">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#44F8DAE4" Offset="0.0"/>
+                        <GradientStop Color="#00F8DAE4" Offset="1.0"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <Grid x:Name="HeaderDragArea" Grid.Row="0" Margin="16,15,14,10" Background="Transparent">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -259,75 +278,86 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Width="30" Height="30" CornerRadius="15" Background="#D6ADF2" Margin="0,0,10,0" VerticalAlignment="Center">
+                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="17" Margin="0,0,11,0" VerticalAlignment="Center"
+                        BorderBrush="#80FFFFFF" BorderThickness="1">
+                    <Border.Background>
+                        <RadialGradientBrush GradientOrigin="0.35,0.3" Center="0.5,0.5">
+                            <GradientStop Color="#FFFFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#FFF8DAE4" Offset="0.58"/>
+                            <GradientStop Color="#FFD1B6AC" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#F8DAE4"/>
+                    </Border.Effect>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Ellipse Width="4" Height="6" Fill="#040007" Margin="0,0,4,0"/>
-                        <Ellipse Width="4" Height="6" Fill="#040007"/>
+                        <Ellipse Width="4" Height="6.5" Fill="#232323" Margin="0,0,4,0"/>
+                        <Ellipse Width="4" Height="6.5" Fill="#232323"/>
                     </StackPanel>
                 </Border>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtContact" Foreground="#FFFFFF" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="TxtContact" Foreground="#F8F4F2" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0" VerticalAlignment="Center">
-                        <Ellipse Width="6" Height="6" Fill="#D97757" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Copiloto WhatsApp · Sonnet 4.6" Foreground="#979797" FontSize="11"/>
+                        <Ellipse Width="6" Height="6" Fill="#F8DAE4" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Copiloto WhatsApp · Sonnet 4.6" Foreground="#F8DAE4" FontSize="11" FontWeight="Medium"/>
                     </StackPanel>
                 </StackPanel>
 
-                <Border Grid.Column="2" x:Name="BadgeTimer" Background="#242426" BorderBrush="#333336" BorderThickness="1"
-                        CornerRadius="999" Padding="9,3" VerticalAlignment="Center" Margin="8,0,6,0">
+                <Border Grid.Column="2" x:Name="BadgeTimer" Background="#8A3A2F29" BorderBrush="#48F8DAE4" BorderThickness="1"
+                        CornerRadius="999" Padding="10,4" VerticalAlignment="Center" Margin="8,0,7,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse x:Name="DotTimer" Width="6" Height="6" Fill="#31CF76" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtTimer" Text="30s" Foreground="#DCDCDC" FontSize="11" FontWeight="SemiBold"/>
+                        <Ellipse x:Name="DotTimer" Width="6.5" Height="6.5" Fill="#F8DAE4" Margin="0,0,5.5,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTimer" Text="30s" Foreground="#F8F4F2" FontSize="11" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Border>
 
                 <Button x:Name="BtnCloseX" Grid.Column="3" Style="{StaticResource OpenBotCloseIcon}" VerticalAlignment="Center" ToolTip="Ignorar (Esc)">
-                    <TextBlock Text="X" FontSize="10" FontWeight="Bold"/>
+                    <TextBlock Text="✕" FontSize="10" FontWeight="Bold"/>
                 </Button>
             </Grid>
 
-            <StackPanel Grid.Row="1" Margin="14,0,14,13">
-                <Border Background="$ctxBgColor" BorderBrush="$ctxBorderColor" BorderThickness="1" CornerRadius="10" Padding="11,8" Margin="0,0,0,10">
+            <StackPanel Grid.Row="1" Margin="15,0,15,14">
+                <Border Background="$ctxBgColor" BorderBrush="$ctxBorderColor" BorderThickness="1" CornerRadius="18" Padding="13,10" Margin="0,0,0,10">
                     <StackPanel>
-                        <TextBlock x:Name="TxtSummary" Foreground="#DCDCDC" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" LineHeight="17"/>
-                        <TextBlock x:Name="TxtIncoming" Foreground="#88888E" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="16"/>
+                        <TextBlock x:Name="TxtSummary" Foreground="#F8F4F2" FontSize="12.2" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="17"/>
+                        <TextBlock x:Name="TxtIncoming" Foreground="#F8DAE4" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="16"/>
                     </StackPanel>
                 </Border>
 
-                <Button x:Name="BtnFormal" Style="{StaticResource OpenBotOptionButton}" Margin="0,0,0,6">
+                <Button x:Name="BtnFormal" Style="{StaticResource OpenBotOptionButton}" Margin="0,0,0,7">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
-                            <Border Background="#2A2A2D" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
-                                <TextBlock Text="1" Foreground="#979797" FontSize="10" FontWeight="SemiBold"/>
+                            <Border Background="#393939" BorderBrush="#30F8DAE4" BorderThickness="1" Width="20" Height="20" CornerRadius="10" Margin="0,0,7,0">
+                                <TextBlock Text="1" Foreground="#F8DAE4" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <TextBlock Text="Formal" Foreground="#8BDEE8" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Formal" Foreground="#F8DAE4" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock x:Name="TxtFormal" Foreground="#F0F0F0" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
+                        <TextBlock x:Name="TxtFormal" Foreground="#F8F4F2" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
                     </StackPanel>
                 </Button>
 
-                <Button x:Name="BtnObjetiva" Style="{StaticResource OpenBotOptionButton}" Margin="0,0,0,6">
+                <Button x:Name="BtnObjetiva" Style="{StaticResource OpenBotOptionButton}" Margin="0,0,0,7">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
-                            <Border Background="#2A2A2D" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
-                                <TextBlock Text="2" Foreground="#979797" FontSize="10" FontWeight="SemiBold"/>
+                            <Border Background="#393939" BorderBrush="#30F8DAE4" BorderThickness="1" Width="20" Height="20" CornerRadius="10" Margin="0,0,7,0">
+                                <TextBlock Text="2" Foreground="#F8DAE4" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <TextBlock Text="Objetiva" Foreground="#DCDCDC" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Objetiva" Foreground="#D1B6AC" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock x:Name="TxtObjetiva" Foreground="#F0F0F0" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
+                        <TextBlock x:Name="TxtObjetiva" Foreground="#F8F4F2" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
                     </StackPanel>
                 </Button>
 
                 <Button x:Name="BtnCordial" Style="{StaticResource OpenBotOptionButton}" Margin="0,0,0,10">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4" VerticalAlignment="Center">
-                            <Border Background="#2A2A2D" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
-                                <TextBlock Text="3" Foreground="#979797" FontSize="10" FontWeight="SemiBold"/>
+                            <Border Background="#393939" BorderBrush="#30F8DAE4" BorderThickness="1" Width="20" Height="20" CornerRadius="10" Margin="0,0,7,0">
+                                <TextBlock Text="3" Foreground="#F8DAE4" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <TextBlock Text="Cordial" Foreground="#979797" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Cordial" Foreground="#C4A8A1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock x:Name="TxtCordial" Foreground="#F0F0F0" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
+                        <TextBlock x:Name="TxtCordial" Foreground="#F8F4F2" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
                     </StackPanel>
                 </Button>
 
@@ -338,26 +368,26 @@ $ctxBorderColor = if ($useGlass) { "#1CFFFFFF" } else { "#FF262629" }
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" x:Name="InputShell" Background="#141414" BorderBrush="#2C2C30" BorderThickness="1" CornerRadius="10" Padding="10,0">
+                    <Border Grid.Column="0" x:Name="InputShell" Background="#E6232323" BorderBrush="#38D1B6AC" BorderThickness="1" CornerRadius="18" Padding="13,0">
                         <Grid>
-                            <TextBlock x:Name="TxtPlaceholder" Text="Digitar resposta..." Foreground="#6A6A6A" FontSize="12"
+                            <TextBlock x:Name="TxtPlaceholder" Text="Digitar resposta..." Foreground="#A59493" FontSize="12"
                                        VerticalAlignment="Center" IsHitTestVisible="False"/>
-                            <TextBox x:Name="TxtCustom" Background="Transparent" Foreground="#FFFFFF" BorderThickness="0"
-                                     FontSize="12" CaretBrush="#F0F0F0" VerticalContentAlignment="Center" Padding="0,7"/>
+                            <TextBox x:Name="TxtCustom" Background="Transparent" Foreground="#F8F4F2" BorderThickness="0"
+                                     FontSize="12" CaretBrush="#F8DAE4" VerticalContentAlignment="Center" Padding="0,8"/>
                         </Grid>
                     </Border>
 
                     <Button x:Name="BtnSendCustom" Grid.Column="1" Content="Enviar" Style="{StaticResource OpenBotPrimaryPill}" Margin="7,0,0,0"/>
-                    <Button x:Name="BtnIgnore" Grid.Column="2" Content="Ignorar" Style="{StaticResource OpenBotGhostPill}" Margin="5,0,0,0"/>
+                    <Button x:Name="BtnIgnore" Grid.Column="2" Content="Ignorar" Style="{StaticResource OpenBotGhostPill}" Margin="6,0,0,0"/>
                 </Grid>
 
                 <TextBlock x:Name="TxtStatus" Text="Ignora automaticamente em 30s · pausa se voce digitar"
-                           Foreground="#6A6A6A" FontSize="10.5" Margin="2,8,0,0" TextTrimming="CharacterEllipsis"/>
+                           Foreground="#F8DAE4" Opacity="0.88" FontSize="10.5" Margin="4,8,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
 
-            <Border Grid.Row="2" CornerRadius="0,0,15,15" ClipToBounds="True" Background="Transparent">
-                <ProgressBar x:Name="ProgressTimer" Height="3" Minimum="0" Maximum="100" Value="100"
-                             Foreground="#007CF7" Background="Transparent" BorderThickness="0"/>
+            <Border Grid.Row="2" CornerRadius="0,0,26,26" ClipToBounds="True" Background="#55232323">
+                <ProgressBar x:Name="ProgressTimer" Height="4" Minimum="0" Maximum="100" Value="100"
+                             Foreground="#F8DAE4" Background="Transparent" BorderThickness="0"/>
             </Border>
         </Grid>
     </Border>
@@ -406,17 +436,17 @@ $headerDrag.Add_MouseLeftButtonDown({
 })
 
 $brushConv = [System.Windows.Media.BrushConverter]::new()
-$brAccent = $brushConv.ConvertFromString("#007CF7")
-$brWarn = $brushConv.ConvertFromString("#FF9412")
-$brWarnSoft = $brushConv.ConvertFromString("#2B2114")
-$brWarnBorder = $brushConv.ConvertFromString("#543A18")
-$brSuccess = $brushConv.ConvertFromString("#31CF76")
-$brBadgeBg = $brushConv.ConvertFromString("#242426")
-$brBadgeBorder = $brushConv.ConvertFromString("#333336")
-$brTextSec = $brushConv.ConvertFromString("#DCDCDC")
-$brTextDim = $brushConv.ConvertFromString("#6A6A6A")
-$brInputBorder = $brushConv.ConvertFromString("#2C2C30")
-$brInputFocus = $brushConv.ConvertFromString("#6A6A6A")
+$brAccent = $brushConv.ConvertFromString("#F8DAE4")
+$brWarn = $brushConv.ConvertFromString("#FFBA6B")
+$brWarnSoft = $brushConv.ConvertFromString("#42311E")
+$brWarnBorder = $brushConv.ConvertFromString("#7A5834")
+$brSuccess = $brushConv.ConvertFromString("#F8DAE4")
+$brBadgeBg = $brushConv.ConvertFromString("#8A3A2F29")
+$brBadgeBorder = $brushConv.ConvertFromString("#48F8DAE4")
+$brTextSec = $brushConv.ConvertFromString("#F8F4F2")
+$brTextDim = $brushConv.ConvertFromString("#F8DAE4")
+$brInputBorder = $brushConv.ConvertFromString("#38D1B6AC")
+$brInputFocus = $brushConv.ConvertFromString("#F8DAE4")
 
 # Shared mutable state hashtable (100% safe across all WPF event handler scopes)
 $state = @{
@@ -520,9 +550,26 @@ $window.Add_KeyDown({
 })
 
 $window.Add_ContentRendered({
-    $workArea = [System.Windows.SystemParameters]::WorkArea
-    $window.Left = $workArea.Right - $window.ActualWidth - 4
-    $window.Top = $workArea.Bottom - $window.ActualHeight - 4
+    try {
+        $cursorPt = [System.Windows.Forms.Cursor]::Position
+        $screenObj = [System.Windows.Forms.Screen]::FromPoint($cursorPt)
+        $wa = $screenObj.WorkingArea
+        $source = [System.Windows.PresentationSource]::FromVisual($window)
+        if ($null -ne $source -and $null -ne $source.CompositionTarget) {
+            $matrix = $source.CompositionTarget.TransformFromDevice
+            $bottomRight = $matrix.Transform([System.Windows.Point]::new($wa.Right, $wa.Bottom))
+            $window.Left = $bottomRight.X - $window.ActualWidth - 6
+            $window.Top = $bottomRight.Y - $window.ActualHeight - 6
+        } else {
+            $workArea = [System.Windows.SystemParameters]::WorkArea
+            $window.Left = $workArea.Right - $window.ActualWidth - 6
+            $window.Top = $workArea.Bottom - $window.ActualHeight - 6
+        }
+    } catch {
+        $workArea = [System.Windows.SystemParameters]::WorkArea
+        $window.Left = $workArea.Right - $window.ActualWidth - 6
+        $window.Top = $workArea.Bottom - $window.ActualHeight - 6
+    }
     # Baseline input tick right when window becomes visible
     $state.lastInputTick = [UserActivityMonitor]::GetLastInputTick()
     $state.lastCursorSig = [UserActivityMonitor]::GetCursorSignature()

@@ -8,11 +8,21 @@
  */
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
@@ -47,9 +57,19 @@ const PENDING_TTL_MS = 30 * 60 * 1000;
 const MAX_SESSION_HISTORY_ITEMS = 6;
 const MAX_HISTORY_PROMPT_CHARS = 3500;
 
+const MAX_LOG_FILE_BYTES = 5 * 1024 * 1024;
+
 function logVibraAcp(level, event, details = {}) {
   try {
     mkdirSync(dirname(VIBRA_ACP_LOG_FILE), { recursive: true });
+    if (existsSync(VIBRA_ACP_LOG_FILE)) {
+      try {
+        const st = statSync(VIBRA_ACP_LOG_FILE);
+        if (st.size > MAX_LOG_FILE_BYTES) {
+          renameSync(VIBRA_ACP_LOG_FILE, `${VIBRA_ACP_LOG_FILE}.1`);
+        }
+      } catch {}
+    }
     const line = `[${new Date().toISOString()}] [${level}] ${event} ${JSON.stringify(details)}\n`;
     appendFileSync(VIBRA_ACP_LOG_FILE, line, "utf8");
   } catch {}
@@ -60,39 +80,47 @@ function summarizePromptForLog(text, maxLen = 140) {
 }
 
 function resolveProjectScript(fileName) {
+  const envRoot = process.env.OPENBOT_REPO_ROOT || "";
+  const resPath = typeof process.resourcesPath === "string" ? process.resourcesPath : "";
   const candidates = [
     join(SCRIPT_DIR, fileName),
+    resPath ? join(resPath, "scripts", fileName) : "",
     join(REPO_ROOT, "scripts", fileName),
-    join("D:\\OpenBot-Mac\\scripts", fileName),
+    envRoot ? join(envRoot, "scripts", fileName) : "",
   ];
   for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+    if (candidate && existsSync(candidate)) return candidate;
   }
   return candidates[0];
 }
 
 function resolveOpenBotCliMjs() {
+  const envRoot = process.env.OPENBOT_REPO_ROOT || "";
+  const resPath = typeof process.resourcesPath === "string" ? process.resourcesPath : "";
   const candidates = [
+    resPath ? join(resPath, "cli", "openbot-cli.mjs") : "",
     join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs"),
-    "D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs",
+    join(SCRIPT_DIR, "..", "cli", "openbot-cli.mjs"),
+    envRoot ? join(envRoot, "resources", "cli", "openbot-cli.mjs") : "",
   ];
   for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+    if (candidate && existsSync(candidate)) return candidate;
   }
-  return candidates[0];
+  return join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs");
 }
 
 function resolveAutoSigsPipelineScript() {
   const home = homedir();
+  const envSkill = process.env.AUTOSIGS_PIPELINE_SCRIPT || "";
   const candidates = [
+    envSkill,
     join(home, ".agents", "skills", "autosigs", "scripts", "autosigs_pipeline.py"),
     join(home, ".codex", "skills", "autosigs", "scripts", "autosigs_pipeline.py"),
-    "C:\\Users\\CE9X\\.agents\\skills\\autosigs\\scripts\\autosigs_pipeline.py",
   ];
   for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+    if (candidate && existsSync(candidate)) return candidate;
   }
-  return candidates[0];
+  return candidates[1];
 }
 
 const PENDING_FILE = join(
@@ -265,8 +293,16 @@ function sendRpc(payload) {
 }
 
 function stripTurnContext(rawText) {
-  const withoutContext = rawText.replace(/<turn-context>[\s\S]*?<\/turn-context>\s*/giu, "").trim();
-  return withoutContext || rawText.trim();
+  let withoutContext = String(rawText ?? "")
+    .replace(/<turn-context>[\s\S]*?<\/turn-context>\s*/giu, "")
+    .trim();
+  const currentMsgMarker = "--- current message ---";
+  const markerIdx = withoutContext.lastIndexOf(currentMsgMarker);
+  if (markerIdx >= 0) {
+    const afterMarker = withoutContext.slice(markerIdx + currentMsgMarker.length).trim();
+    if (afterMarker) withoutContext = afterMarker;
+  }
+  return withoutContext || String(rawText ?? "").trim();
 }
 
 function extractDocxPath(text) {
@@ -399,17 +435,35 @@ function postJsonViaNodeHttp(urlStr, payload, timeoutMs = 95_000) {
   });
 }
 
-function resolveVenvPythonW() {
+function resolvePythonInstalledDirs() {
   const home = homedir();
   const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const pyRoot = join(localAppData, "Programs", "Python");
+  const dirs = [];
+  if (existsSync(pyRoot)) {
+    try {
+      const subDirs = readdirSync(pyRoot)
+        .filter((d) => /^Python3\d+$/i.test(d))
+        .sort()
+        .reverse();
+      for (const sub of subDirs) {
+        dirs.push(join(pyRoot, sub));
+      }
+    } catch {}
+  }
+  return dirs;
+}
+
+function resolveVenvPythonW() {
+  const home = homedir();
+  const pyDirs = resolvePythonInstalledDirs();
   const candidates = [
+    process.env.OPENBOT_PYTHONW_EXE || "",
     join(home, ".venv", "Scripts", "pythonw.exe"),
-    join(localAppData, "Programs", "Python", "Python314", "pythonw.exe"),
-    "C:\\Users\\CE9X\\.venv\\Scripts\\pythonw.exe",
-    "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\pythonw.exe",
+    ...pyDirs.map((d) => join(d, "pythonw.exe")),
   ];
   for (const c of candidates) {
-    if (existsSync(c)) return c;
+    if (c && existsSync(c)) return c;
   }
   return resolveVenvPython();
 }
@@ -514,63 +568,47 @@ async function invokeVibraStandardAgent(modelId, userText, history = []) {
     promptPreview,
   });
 
-  // 1. Direct webhook via fetch
-  try {
-    const res = await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({
-        agentId: agentSchema,
-        prompt: promptPayload,
-      }),
-      signal: AbortSignal.timeout(95_000),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const text = extractAgentReplyText(data);
-      if (text) {
-        logVibraAcp("INFO", "invoke.webhook_fetch_ok", { agentSchema, replyLen: text.length });
-        return text;
-      }
-      logVibraAcp("WARN", "invoke.webhook_fetch_empty", { agentSchema, status: res.status });
-    } else {
-      const errBody = await res.text().catch(() => "");
-      logVibraAcp("WARN", "invoke.webhook_fetch_http_error", {
-        agentSchema,
-        status: res.status,
-        bodyPreview: errBody.slice(0, 240),
-      });
-    }
-  } catch (err) {
-    logVibraAcp("WARN", "invoke.webhook_fetch_error", {
-      agentSchema,
-      error: err instanceof Error ? err.message : String(err),
-      cause: err?.cause ? String(err.cause?.code || err.cause?.message || err.cause) : undefined,
-    });
-  }
+  const DIRECT_TIMEOUT_MS = 75_000;
+  let directAttemptElapsedMs = 0;
 
-  // 2. Fallback via node:https (rejectUnauthorized: false, keepAlive: true)
+  // 1. Direct webhook via node:https keep-alive agent (tolerante ao proxy corporativo Netskope)
+  const directStart = Date.now();
   try {
     const data = await postJsonViaNodeHttp(
       webhookUrl,
       { agentId: agentSchema, prompt: promptPayload },
-      95_000
+      DIRECT_TIMEOUT_MS
     );
+    directAttemptElapsedMs = Date.now() - directStart;
     const text = extractAgentReplyText(data);
     if (text) {
-      logVibraAcp("INFO", "invoke.webhook_https_ok", { agentSchema, replyLen: text.length });
+      logVibraAcp("INFO", "invoke.webhook_https_ok", {
+        agentSchema,
+        replyLen: text.length,
+        elapsedMs: directAttemptElapsedMs,
+      });
       return text;
     }
-    logVibraAcp("WARN", "invoke.webhook_https_empty", { agentSchema });
+    logVibraAcp("WARN", "invoke.webhook_https_empty", { agentSchema, elapsedMs: directAttemptElapsedMs });
   } catch (err) {
+    directAttemptElapsedMs = Date.now() - directStart;
     logVibraAcp("WARN", "invoke.webhook_https_error", {
       agentSchema,
+      elapsedMs: directAttemptElapsedMs,
       error: err instanceof Error ? err.message : String(err),
       code: err?.code,
     });
   }
 
-  // 3. Fallback via local bridge (http://127.0.0.1:18789), spawning pythonw.exe if down
+  // Se o webhook direto já esgotou o timeout (>65s), o fluxo do Power Automate demorou além do limite;
+  // evita repetir mais 2 chamadas de 75s+ seguidas que travariam a UI por mais de 3 minutos.
+  if (directAttemptElapsedMs >= 65_000) {
+    throw new Error(
+      `O Agente Standard (${agentSchema}) excedeu o tempo limite de resposta no Power Automate (${Math.round(directAttemptElapsedMs / 1000)}s). Tente novamente em instantes.`
+    );
+  }
+
+  // 2. Fallback rápido via local bridge (http://127.0.0.1:18789), iniciando em background se necessário
   const messages = [
     ...(Array.isArray(history)
       ? history.slice(-MAX_SESSION_HISTORY_ITEMS).map((h) => ({ role: h.role, content: h.text }))
@@ -581,7 +619,7 @@ async function invokeVibraStandardAgent(modelId, userText, history = []) {
     const data = await postJsonViaNodeHttp(
       BRIDGE_CHAT_URL,
       { model: agentSchema, messages },
-      95_000
+      DIRECT_TIMEOUT_MS
     );
     const content = extractAgentReplyText(data);
     if (!content || /^Erro ao invocar Agente Standard/i.test(content)) {
@@ -590,31 +628,33 @@ async function invokeVibraStandardAgent(modelId, userText, history = []) {
     return content;
   };
 
+  const bridgeStart = Date.now();
   try {
+    if (!(await isBridgeListening())) {
+      await ensureBridgeRunningInBackground();
+    }
     const bridgeReply = await tryBridge();
-    logVibraAcp("INFO", "invoke.bridge_ok", { agentSchema, replyLen: bridgeReply.length, spawned: false });
+    logVibraAcp("INFO", "invoke.bridge_ok", {
+      agentSchema,
+      replyLen: bridgeReply.length,
+      elapsedMs: Date.now() - bridgeStart,
+    });
     return bridgeReply;
   } catch (bridgeErr) {
-    logVibraAcp("WARN", "invoke.bridge_first_attempt_failed", {
+    const bridgeElapsedMs = Date.now() - bridgeStart;
+    logVibraAcp("WARN", "invoke.bridge_failed", {
       agentSchema,
+      elapsedMs: bridgeElapsedMs,
       error: bridgeErr instanceof Error ? bridgeErr.message : String(bridgeErr),
     });
-    const started = await ensureBridgeRunningInBackground();
-    if (started) {
-      try {
-        const bridgeReply = await tryBridge();
-        logVibraAcp("INFO", "invoke.bridge_ok", { agentSchema, replyLen: bridgeReply.length, spawned: true });
-        return bridgeReply;
-      } catch (retryErr) {
-        logVibraAcp("WARN", "invoke.bridge_retry_failed", {
-          agentSchema,
-          error: retryErr instanceof Error ? retryErr.message : String(retryErr),
-        });
-      }
+    if (bridgeElapsedMs >= 65_000) {
+      throw new Error(
+        `Timeout na ponte local do Agente Standard (${agentSchema}) após ${Math.round(bridgeElapsedMs / 1000)}s.`
+      );
     }
   }
 
-  // 4. Final fallback: direct Python CLI invoke with windowsHide: true
+  // 3. Fallback final: invocação via CLI Python com windowsHide: true
   try {
     const pyReply = await invokeViaPythonCliFallback(agentSchema, promptPayload);
     logVibraAcp("INFO", "invoke.python_cli_ok", { agentSchema, replyLen: pyReply.length });
@@ -661,16 +701,15 @@ function clearRhHealthPending() {
 
 function resolveVenvPython() {
   const home = homedir();
-  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const pyDirs = resolvePythonInstalledDirs();
   const candidates = [
+    process.env.OPENBOT_PYTHON_EXE || "",
     join(home, ".venv", "Scripts", "python.exe"),
-    join(localAppData, "Programs", "Python", "Python314", "python.exe"),
-    "C:\\Users\\CE9X\\.venv\\Scripts\\python.exe",
-    "C:\\Users\\CE9X\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+    ...pyDirs.map((d) => join(d, "python.exe")),
     "python",
   ];
   for (const c of candidates) {
-    if (c === "python" || existsSync(c)) return c;
+    if (c === "python" || (c && existsSync(c))) return c;
   }
   return "python";
 }
@@ -861,10 +900,39 @@ function formatFlowWatchdogResubmitReport(res) {
   return lines.join("\n") || "✅ Resubmit processado.";
 }
 
+function resolveStandaloneNodeExecutable() {
+  const execBase = basename(process.execPath).toLowerCase();
+  if (execBase === "node.exe" || execBase === "node" || execBase === "bun.exe" || execBase === "bun") {
+    return process.execPath;
+  }
+  const home = homedir();
+  const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
+  const pathDirs = (process.env.PATH || process.env.Path || "")
+    .split(delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const pathCandidates = pathDirs.flatMap((dir) => [join(dir, "node.exe"), join(dir, "bun.exe")]);
+  const candidates = [
+    join(process.env.ProgramFiles || "C:\\Program Files", "nodejs", "node.exe"),
+    join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "nodejs", "node.exe"),
+    join(localAppData, "Programs", "nodejs", "node.exe"),
+    join(home, ".volta", "bin", "node.exe"),
+    join(home, ".nvm", "current", "node.exe"),
+    join(home, ".bun", "bin", "bun.exe"),
+    "D:\\NODE\\node.exe",
+    ...pathCandidates,
+  ];
+  for (const candidate of candidates) {
+    if (candidate && existsSync(candidate)) return candidate;
+  }
+  return "node";
+}
+
 async function runOpenBotFocusCli(args) {
+  const nodeBin = resolveStandaloneNodeExecutable();
   return await new Promise((resolve, reject) => {
     execFile(
-      process.execPath,
+      nodeBin,
       [resolveOpenBotCliMjs(), "focus", ...args, "--json"],
       { timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
       (err, stdout, stderr) => {
@@ -884,16 +952,18 @@ async function runOpenBotFocusCli(args) {
 
 function parseCopilotWhatsAppReply(userInput, aiReply) {
   let contact = "Contato WhatsApp";
-  let incoming = userInput.trim();
+  const lastPhoneIdx = userInput.lastIndexOf("📱");
+  const targetInput = lastPhoneIdx >= 0 ? userInput.slice(lastPhoneIdx) : userInput;
+  let incoming = targetInput.trim();
   const stripOuterQuotes = (s) =>
     String(s || "")
       .trim()
       .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
       .trim();
 
-  const waTwoLine = userInput.match(/📱\s*\*\*([^*]+)\*\*[^\r\n]*:\s*\r?\n([\s\S]+)$/);
+  const waTwoLine = targetInput.match(/📱\s*\*\*([^*]+)\*\*[^\r\n]*:\s*\r?\n([\s\S]+)$/);
   const waSingleLine =
-    !waTwoLine && userInput.match(/📱\s*\*\*([^*]+)\*\*(?:\s*\*\([^)]*\)\*)?\s*:\s*([\s\S]+)$/);
+    !waTwoLine && targetInput.match(/📱\s*\*\*([^*]+)\*\*(?:\s*\*\([^)]*\)\*)?\s*:\s*([\s\S]+)$/);
   if (waTwoLine) {
     contact = waTwoLine[1].trim();
     incoming = stripOuterQuotes(waTwoLine[2]);
@@ -901,7 +971,7 @@ function parseCopilotWhatsAppReply(userInput, aiReply) {
     contact = waSingleLine[1].trim();
     incoming = stripOuterQuotes(waSingleLine[2]);
   } else {
-    const simpleHeader = userInput.match(/^([^:\n]{2,50}?)\s*(?:mandou|disse|enviou)?:\s*"?([\s\S]+?)"?$/i);
+    const simpleHeader = targetInput.match(/^([^:\n]{2,50}?)\s*(?:mandou|disse|enviou)?:\s*"?([\s\S]+?)"?$/i);
     if (simpleHeader) {
       contact = simpleHeader[1].trim();
       incoming = stripOuterQuotes(simpleHeader[2]);
@@ -966,26 +1036,37 @@ async function launchWhatsAppCopilotPopup(parsed, timeoutSec = 30) {
   };
 
   try {
-    const res = await fetch("http://127.0.0.1:18791/popup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(3_000),
+    const uiCheck = await fetch("http://127.0.0.1:18791/ui", {
+      method: "GET",
+      signal: AbortSignal.timeout(1_000),
     });
-    const respText = await res.text().catch(() => "");
-    if (res.ok) {
-      logVibraAcp("INFO", "popup.http_ok", {
+    if (uiCheck.ok) {
+      const res = await fetch("http://127.0.0.1:18791/popup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(3_000),
+      });
+      const respText = await res.text().catch(() => "");
+      if (res.ok) {
+        logVibraAcp("INFO", "popup.http_ok", {
+          status: res.status,
+          contact: payload.contact,
+          response: respText.slice(0, 200),
+        });
+        return true;
+      }
+      logVibraAcp("WARN", "popup.http_error", {
         status: res.status,
         contact: payload.contact,
         response: respText.slice(0, 200),
       });
-      return true;
+    } else {
+      logVibraAcp("INFO", "popup.http_legacy_skip", {
+        status: uiCheck.status,
+        contact: payload.contact,
+      });
     }
-    logVibraAcp("WARN", "popup.http_error", {
-      status: res.status,
-      contact: payload.contact,
-      response: respText.slice(0, 200),
-    });
   } catch (err) {
     logVibraAcp("WARN", "popup.http_exception", {
       contact: payload.contact,

@@ -146,6 +146,7 @@ win:
     - from: scripts
       to: scripts
       filter:
+        - "vibra_common.py"
         - "vibra_standard_agent.py"
         - "vibra-opencode-acp.mjs"
         - "flow_watchdog_monitor.py"

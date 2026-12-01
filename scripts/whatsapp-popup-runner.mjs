@@ -41,12 +41,19 @@ try {
   }
 } catch {}
 
-const psScript = existsSync(join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1"))
-  ? join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1")
-  : "D:\\OpenBot-Mac\\scripts\\whatsapp-copilot-popup.ps1";
-const openbotCliMjs = existsSync(join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs"))
-  ? join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs")
-  : "D:\\OpenBot-Mac\\resources\\cli\\openbot-cli.mjs";
+const psScriptCandidates = [
+  join(SCRIPT_DIR, "whatsapp-copilot-popup.ps1"),
+  typeof process.resourcesPath === "string" ? join(process.resourcesPath, "scripts", "whatsapp-copilot-popup.ps1") : "",
+  join(REPO_ROOT, "scripts", "whatsapp-copilot-popup.ps1"),
+];
+const psScript = psScriptCandidates.find((p) => p && existsSync(p)) || psScriptCandidates[0];
+
+const openbotCliCandidates = [
+  typeof process.resourcesPath === "string" ? join(process.resourcesPath, "cli", "openbot-cli.mjs") : "",
+  join(REPO_ROOT, "resources", "cli", "openbot-cli.mjs"),
+  join(SCRIPT_DIR, "..", "cli", "openbot-cli.mjs"),
+];
+const openbotCliMjs = openbotCliCandidates.find((p) => p && existsSync(p)) || openbotCliCandidates[1];
 const psArgs = [
   "-NoProfile",
   "-STA",
