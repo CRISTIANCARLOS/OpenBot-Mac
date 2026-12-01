@@ -717,9 +717,9 @@ export async function handleWhatsAppOwnerSelfCommand(
 
       const lines = [
         `${OPENBOT_REMOTE_PREFIX} *Painel de Saúde do OpenBot*`,
-        `• *Mac RAM*: ${formatBytes(usedMem)} / ${formatBytes(totalMem)} (OpenBot RSS: ${formatBytes(rssBytes)})`,
+        `• *Sistema RAM*: ${formatBytes(usedMem)} / ${formatBytes(totalMem)} (OpenBot RSS: ${formatBytes(rssBytes)})`,
         `• *Uptime*: ${uptimeStr}`,
-        `• *Gemma 4 26B (Metal 4)*: ${gemmaOnline ? "🟢 Online (127.0.0.1:8080)" : "⚪ Offline / Sob Demanda"}`,
+        `• *Gemma 4 E2B (Local)*: ${gemmaOnline ? "🟢 Online (127.0.0.1:8080)" : "⚪ Offline / Sob Demanda"}`,
         `• *Modo Foco WhatsApp*: ${focus.enabled ? "🟢 ATIVO" : "⚪ INATIVO"} (VIPs: ${focus.vipContacts.join(", ") || "nenhum"} | Retidas: ${focus.digestCount})`,
         `• *Mensagens Agendadas*: ${pendingScheduled} pendente(s)`,
         `• *Supabase Keep-Alive*: ${supaSummaryLine}`,
@@ -1297,7 +1297,7 @@ function buildHelpCheatSheet(): string {
     `${OPENBOT_REMOTE_PREFIX} *Comandos Self-Chat do OpenBot*`,
     "",
     "📊 *Sistema & Infraestrutura*",
-    "• `/status` ou `/saude` — RAM do Mac, Gemma 4 Metal 4, Foco, Agendamentos e Supabase",
+    "• `/status` ou `/saude` — RAM do Sistema, Gemma 4 E2B Local, Foco, Agendamentos e Supabase",
     "• `/supabase [status|run|restore]` — Status ou execução imediata do Keep-Alive (13 projetos)",
     "• `/backup` — Dispara snapshot SQLite criptografado (`AES-256-GCM`)",
     "",

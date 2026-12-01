@@ -24,6 +24,7 @@ import {
   invokeVibraStandardAgent,
 } from "./vibra-acp/vibra-bridge.mjs";
 import {
+  ensureLocalGemmaRunningInBackground,
   handleWhatsAppCopilotTurn,
   isCopilotoWhatsAppRequest,
 } from "./vibra-acp/whatsapp-copilot.mjs";
@@ -63,7 +64,7 @@ const STANDARD_MODELS = [
   { id: "vibra-standard/new_AgentePlanoAcaoAcidentes", name: "Agente Plano Ação Investigação Acidentes (SISSO)" },
   { id: "vibra-standard/new_AgentePlanoAcaoAuditoriaObras", name: "Agente Plano de Ação Auditoria de Obras" },
   { id: "vibra-standard/new_AssistenteSST", name: "Assistente SST" },
-  { id: "vibra-standard/new_CopilotoWhatsApp", name: "Copiloto WhatsApp (Sonnet 4.6)" },
+  { id: "vibra-standard/new_CopilotoWhatsApp", name: "Copiloto WhatsApp (Gemma 4 E2B Local)" },
 ];
 
 const sessions = new Map();
@@ -288,6 +289,7 @@ cleanupOrphanPopupFiles(OPENBOT_APPDATA_DIR);
 
 const rl = createInterface({ input: process.stdin, terminal: false });
 ensureBridgeRunningInBackground().catch(() => {});
+ensureLocalGemmaRunningInBackground().catch(() => {});
 for await (const line of rl) {
   const trimmed = line.trim();
   if (!trimmed) continue;

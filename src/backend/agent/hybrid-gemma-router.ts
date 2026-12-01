@@ -35,7 +35,7 @@ export interface LocalGemmaHealthcheckOptions {
   ttlMs?: number;
 }
 
-export const LOCAL_GEMMA_MODEL = "turbofieldfare/gemma-4-26b-a4b-it";
+export const LOCAL_GEMMA_MODEL = "gemma-4-E2B-it";
 export const LOCAL_GEMMA_ENDPOINT = "http://127.0.0.1:8080/v1";
 export const DEFAULT_CLOUD_MODEL = "claude-sonnet-4-6";
 export const LOCAL_GEMMA_HEALTHCHECK_TIMEOUT_MS = 1_200;
@@ -176,7 +176,7 @@ function normalizeEndpoint(endpoint?: string): string {
 }
 
 /**
- * Fast healthcheck (1,200ms timeout) against `http://127.0.0.1:8080/v1/models` (`TurboFieldfareServer`)
+ * Fast healthcheck (1,200ms timeout) against `http://127.0.0.1:8080/v1/models` (`llama-server` Gemma 4 E2B)
  * with an in-memory 15,000ms TTL cache per baseUrl.
  */
 export async function isLocalGemmaAvailable(
@@ -233,7 +233,7 @@ export async function isLocalGemmaAvailable(
 }
 
 /**
- * Selects between Local Gemma 4 (`turbofieldfare/gemma-4-26b-a4b-it`) and the preferred cloud model.
+ * Selects between Local Gemma 4 (`gemma-4-E2B-it`) and the preferred cloud model.
  * - Lightweight background tasks (`title`, `compaction`, `triage`) route to local Gemma 4 when online.
  * - Offline (`!cloudAvailable`) or rate-limited (`cloudRateLimited`) requests fall back to local Gemma 4 when online.
  * - Heavy `code`, `multimodal`, and normal `chat` tasks route to the preferred cloud model when online.
@@ -305,8 +305,12 @@ export async function completeWithLocalGemma(
       body: JSON.stringify({
         model: LOCAL_GEMMA_MODEL,
         messages,
+        chat_template_kwargs: {
+          enable_thinking: false,
+        },
         max_tokens: options?.maxTokens ?? 512,
         temperature: 0.2,
+        cache_prompt: true,
         stream: false,
       }),
       signal: AbortSignal.timeout(options?.timeoutMs ?? 15_000),

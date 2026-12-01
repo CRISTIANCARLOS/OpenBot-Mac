@@ -58,7 +58,7 @@ if (-not $ModelPath -or -not (Test-Path $ModelPath)) {
 
 $argsList = @(
   "-m", "`"$ModelPath`"",
-  "--alias", "turbofieldfare/gemma-4-26b-a4b-it",
+  "--alias", "gemma-4-E2B-it",
   "-fa", "on",
   "--no-warmup",
   "-c", "$ContextSize",

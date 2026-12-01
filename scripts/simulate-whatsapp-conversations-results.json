@@ -1,0 +1,205 @@
+{
+  "ranAt": "2026-12-01T14:09:47.831Z",
+  "results": [
+    {
+      "id": 1,
+      "category": "Texto · Urgência Operacional SSMA",
+      "prompt": "📱 **Roberto Almeida (Téc. SSMA - Betim)**:\n\"Urgente: identificamos um caminhão-tanque na baia 3 sem o cabo de aterramento conectado. Já paralisei o carregamento, consegue vir aqui na plataforma agora?\"",
+      "ok": true,
+      "elapsedMs": 6407,
+      "promptTokensPerSec": 232,
+      "genTokensPerSec": 15.7,
+      "predictedTokens": 90,
+      "cachedTokens": 0,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Roberto Almeida (Téc. SSMA - Betim)",
+        "incoming": "Urgente: identificamos um caminhão-tanque na baia 3 sem o cabo de aterramento conectado. Já paralisei o carregamento, consegue vir aqui na plataforma agora?",
+        "summary": "Confirmo que estou a caminho para verificar a situação.",
+        "formal": "Roberto, estou me deslocando imediatamente para a baia 3.",
+        "objetiva": "Estou indo agora. Chego em breve para verificar o cabo.",
+        "cordial": "Recebi a mensagem. Estou a caminho para verificar o caminhão."
+      }
+    },
+    {
+      "id": 2,
+      "category": "Texto · Rajada de 3 Mensagens (Burst)",
+      "prompt": "📱 **Juliana Martins (Suprimentos)**:\n\"Oi! Tudo bem? / Preciso do número da requisição SAP dos detectores multigás / O fornecedor está na linha cobrando para faturar ainda hoje até as 17h\"",
+      "ok": true,
+      "elapsedMs": 8776,
+      "promptTokensPerSec": 142.8,
+      "genTokensPerSec": 11.5,
+      "predictedTokens": 94,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Juliana Martins (Suprimentos)",
+        "incoming": "Oi! Tudo bem? / Preciso do número da requisição SAP dos detectores multigás / O fornecedor está na linha cobrando para faturar ainda hoje até as 17h",
+        "summary": "Fornecerei o número da requisição SAP agora.",
+        "formal": "Prezada Juliana Martins, o número da requisição SAP será enviado em breve.",
+        "objetiva": "Número da requisição SAP: [Insira o número]. Aguarde.",
+        "cordial": "Olá, Juliana! Já estou buscando o número da requisição SAP para você."
+      }
+    },
+    {
+      "id": 3,
+      "category": "Texto · Resposta com Citação (ReplyTo)",
+      "prompt": "📱 **Diretor Ricardo (Operações Sul)** *(respondendo a \"Segue apresentação consolidada dos indicadores de SMS do mês\")*:\n\"Excelente material! Só inclui mais um slide com o comparativo de G2G de Esteio e Canoas antes da call das 15h, por favor.\"",
+      "ok": true,
+      "elapsedMs": 10625,
+      "promptTokensPerSec": 108.7,
+      "genTokensPerSec": 12.1,
+      "predictedTokens": 119,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Diretor Ricardo (Operações Sul)",
+        "incoming": "Excelente material! Só inclui mais um slide com o comparativo de G2G de Esteio e Canoas antes da call das 15h, por favor.",
+        "summary": "Confirmo o envio do slide com o comparativo G2G.",
+        "formal": "Diretor Ricardo, o slide com o comparativo G2G de Esteio e Canoas será enviado antes das 15h.",
+        "objetiva": "Slide com comparativo G2G enviado antes das 15h, Ricardo.",
+        "cordial": "Certo, Diretor Ricardo. Envio o slide com o comparativo G2G antes das 15h."
+      }
+    },
+    {
+      "id": 4,
+      "category": "Texto · Informal / Abreviações (TI)",
+      "prompt": "📱 **Thiago (TI / Automação)**:\n\"fala mano blz? vc conseguiu ver pq o fluxo do power automate deu timeout hj cedo as 08h15?\"",
+      "ok": true,
+      "elapsedMs": 9469,
+      "promptTokensPerSec": 109.1,
+      "genTokensPerSec": 13.5,
+      "predictedTokens": 118,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Thiago (TI / Automação)",
+        "incoming": "fala mano blz? vc conseguiu ver pq o fluxo do power automate deu timeout hj cedo as 08h15?",
+        "summary": "Confirmo o problema do timeout no Power Automate às 08h15.",
+        "formal": "Olá Thiago, sim, verifiquei o timeout no fluxo às 08h15.",
+        "objetiva": "Sim, vi o timeout no fluxo às 08h15. Já estou investigando.",
+        "cordial": "E aí, Thiago! Sim, vi o timeout às 08h15. Tudo certo por aí?"
+      }
+    },
+    {
+      "id": 5,
+      "category": "Foto + OCR Local (134ms) · Placa NR-13",
+      "prompt": "📱 **Leandro (Inspetor NR-13)**:\n\"🖼️ (foto/OCR: VASO DE PRESSAO TAG VP-104 - PRESSAO MAX 12,5 KGF/CM2 INSPECAO PERIODICA NR-13 VENCIDA EM 15/11/2026 STATUS: INTERDITADO PARA OPERACAO - ABRIR NOTA SAP) Olha a placa desse vaso de pressão que achei na vistoria, já abro nota de manutenção corretiva no SAP?\"",
+      "ok": true,
+      "elapsedMs": 10762,
+      "promptTokensPerSec": 115.6,
+      "genTokensPerSec": 12.3,
+      "predictedTokens": 117,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Leandro (Inspetor NR-13)",
+        "incoming": "🖼️ (foto/OCR: VASO DE PRESSAO TAG VP-104 - PRESSAO MAX 12,5 KGF/CM2 INSPECAO PERIODICA NR-13 VENCIDA EM 15/11/2026 STATUS: INTERDITADO PARA OPERACAO - ABRIR NOTA SAP) Olha a placa desse vaso de pressão que achei na vistoria, já abro nota de manutenção corretiva no SAP?",
+        "summary": "Confirmar abertura da nota SAP para o vaso VP-104.",
+        "formal": "Leandro, confirmo que a nota de manutenção corretiva para o vaso VP-104 será aberta no SAP.",
+        "objetiva": "Sim, abri a nota SAP para o vaso VP-104, Leandro.",
+        "cordial": "Olá, Leandro. Já abri a nota SAP para o vaso VP-104, conforme solicitado."
+      }
+    },
+    {
+      "id": 6,
+      "category": "Foto + OCR Local (139ms) · Print Erro SISPT",
+      "prompt": "📱 **Camila (Eng. Segurança)**:\n\"🖼️ (foto/OCR: ERRO 504 GATEWAY TIMEOUT - PORTAL SISPTWEB FALHA AO SALVAR MATRIZ DE RISCO ANEXO O #8831 TENTE NOVAMENTE OU RECARREGUE A SESSAO) Estou tentando rodar o preenchimento da AST #8831 no SISPT e está dando essa tela, o que eu faço?\"",
+      "ok": true,
+      "elapsedMs": 8069,
+      "promptTokensPerSec": 141.8,
+      "genTokensPerSec": 13.6,
+      "predictedTokens": 97,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Camila (Eng. Segurança)",
+        "incoming": "🖼️ (foto/OCR: ERRO 504 GATEWAY TIMEOUT - PORTAL SISPTWEB FALHA AO SALVAR MATRIZ DE RISCO ANEXO O #8831 TENTE NOVAMENTE OU RECARREGUE A SESSAO) Estou tentando rodar o preenchimento da AST #8831 no SISPT e está dando essa tela, o que eu faço?",
+        "summary": "Aguardando estabilização do sistema.",
+        "formal": "Camila, peço desculpas pelo erro. Vou verificar o status do portal SISPT.",
+        "objetiva": "Tente recarregar a sessão ou tente novamente mais tarde, Camila.",
+        "cordial": "Oi Camila, entendo a frustração. Vou checar o problema agora."
+      }
+    },
+    {
+      "id": 7,
+      "category": "Áudio · Mudança de Horário por Extenso",
+      "prompt": "📱 **Patrícia (Secretaria Executiva)**:\n\"🎤 (áudio): \\\"Bom dia! A reunião com a gerência executiva mudou das quatorze horas para as dezessete e trinta na sala três. Consegue participar nesse novo horário?\\\"\"",
+      "ok": true,
+      "elapsedMs": 9466,
+      "promptTokensPerSec": 116.6,
+      "genTokensPerSec": 13.1,
+      "predictedTokens": 113,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Patrícia (Secretaria Executiva)",
+        "incoming": "🎤 (áudio): \\\"Bom dia! A reunião com a gerência executiva mudou das quatorze horas para as dezessete e trinta na sala três. Consegue participar nesse novo horário?\\",
+        "summary": "Confirmo a mudança de horário para 17:30 na sala três.",
+        "formal": "Sim, confirmo minha disponibilidade para a reunião às dezessete e trinta na sala três.",
+        "objetiva": "Sim, posso participar às 17:30 na sala três.",
+        "cordial": "Bom dia, Patrícia. Sim, confirmo minha presença às 17:30 na sala três."
+      }
+    },
+    {
+      "id": 8,
+      "category": "Áudio · Liberação de ASO / RHHealth",
+      "prompt": "📱 **André (Frota / Transportadora)**:\n\"🎤 (áudio): \\\"Oi, aqui é o André da transportadora. O motorista João Batista acabou de fazer o exame periódico na clínica, você consegue puxar o ASO dele no portal pra liberar o crachá?\\\"\"",
+      "ok": true,
+      "elapsedMs": 8371,
+      "promptTokensPerSec": 130.1,
+      "genTokensPerSec": 13.4,
+      "predictedTokens": 102,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "André (Frota / Transportadora)",
+        "incoming": "🎤 (áudio): \\\"Oi, aqui é o André da transportadora. O motorista João Batista acabou de fazer o exame periódico na clínica, você consegue puxar o ASO dele no portal pra liberar o crachá?\\",
+        "summary": "Ok, vou verificar o ASO do João Batista no portal agora.",
+        "formal": "Prezado André, farei a verificação do ASO do João Batista no portal imediatamente.",
+        "objetiva": "Verificando o ASO do João Batista no portal agora, André.",
+        "cordial": "Oi André, já estou puxando o ASO do João Batista no portal para você."
+      }
+    },
+    {
+      "id": 9,
+      "category": "Documento PDF · Fechamento PCMSO",
+      "prompt": "📱 **Dra. Helena (Medicina do Trabalho)**:\n\"📄 (PDF: Relatório Consolidado PCMSO Novembro/2026 — 42 exames realizados, 3 pendentes de assinatura médica) Segue o fechamento do mês para validação antes de subirmos no SharePoint.\"",
+      "ok": true,
+      "elapsedMs": 8217,
+      "promptTokensPerSec": 144.1,
+      "genTokensPerSec": 14.5,
+      "predictedTokens": 109,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Dra. Helena (Medicina do Trabalho)",
+        "incoming": "📄 (PDF: Relatório Consolidado PCMSO Novembro/2026 — 42 exames realizados, 3 pendentes de assinatura médica) Segue o fechamento do mês para validação antes de subirmos no SharePoint.",
+        "summary": "Confirmo recebimento do relatório. Vou validar os 3 pendentes e enviar.",
+        "formal": "Dra. Helena, recebi o relatório. Verificarei os pendentes e farei o envio.",
+        "objetiva": "Recebido. Validarei os 3 pendentes e envio para o SharePoint.",
+        "cordial": "Obrigada, Dra. Helena. Vou checar os pendentes e envio em breve."
+      }
+    },
+    {
+      "id": 10,
+      "category": "Mensagem Pessoal / VIP (Família)",
+      "prompt": "📱 **Amor ❤️**:\n\"Oi amor, quando sair da reunião me avisa? Preciso saber se você passa no mercado pra pegar pão e café ou se eu passo na volta.\"",
+      "ok": true,
+      "elapsedMs": 6309,
+      "promptTokensPerSec": 134.8,
+      "genTokensPerSec": 15,
+      "predictedTokens": 87,
+      "cachedTokens": 60,
+      "parsed": {
+        "parsedOk": true,
+        "contact": "Amor ❤️",
+        "incoming": "Oi amor, quando sair da reunião me avisa? Preciso saber se você passa no mercado pra pegar pão e café ou se eu passo na volta.",
+        "summary": "Te aviso assim que sair. Passa na volta.",
+        "formal": "Te informo assim que eu sair da reunião. Passa na volta.",
+        "objetiva": "Te aviso logo que sair. Passa na volta.",
+        "cordial": "Claro, te aviso assim que sair! Passa na volta."
+      }
+    }
+  ]
+}

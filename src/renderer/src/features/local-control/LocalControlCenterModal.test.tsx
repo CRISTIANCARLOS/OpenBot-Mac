@@ -60,9 +60,9 @@ describe("LocalControlCenterModal & ⌘K Super Command Bar Actions (#3, #4, #6)"
       </>
     ));
 
-    const pillButton = screen.getByRole("button", { name: "Abrir Central Local (⌘⇧L)" });
+    const pillButton = screen.getByRole("button", { name: /Abrir Central Local \((?:⌘⇧L|Ctrl\+Shift\+L)\)/ });
     expect(pillButton.textContent).toContain("Central Local • Gemma 4 & SQLite");
-    expect(pillButton.textContent).toContain("⌘⇧L");
+    expect(pillButton.textContent).toMatch(/⌘⇧L|Ctrl\+Shift\+L/);
 
     fireEvent.click(pillButton);
     expect(localControlModalOpen()).toBe(true);
@@ -70,7 +70,7 @@ describe("LocalControlCenterModal & ⌘K Super Command Bar Actions (#3, #4, #6)"
     const dialog = screen.getByRole("dialog", { name: "🎛️ Central de Controle Local • OpenBot v1.5.0" });
     expect(dialog.textContent).toContain("SQLite Local WAL (Ativo)");
     expect(dialog.textContent).toContain("Zero-Telemetry (100% Privado)");
-    expect(dialog.textContent).toContain("Gemma 4 Metal (127.0.0.1:8080)");
+    expect(dialog.textContent).toContain("Gemma 4 E2B Local (127.0.0.1:8080)");
     expect(dialog.textContent).toContain("Backups AES-256-GCM");
 
     // #4 Focus Mode & VIP default "Amor"
@@ -97,14 +97,14 @@ describe("LocalControlCenterModal & ⌘K Super Command Bar Actions (#3, #4, #6)"
 
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain(
-      "🎙👁 Mídia Local Ativa: Apple Vision OCR (196ms) + Apple Speech pt-BR + PDFKit",
+      "🎙👁 Mídia Local Ativa: WinRT OCR 2x + Windows Speech pt-BR + PyPDF",
     );
     expect(dialog.textContent).toContain("⌨ Controle Remoto via Self-Chat (WhatsApp)");
     expect(dialog.textContent).toContain("Voice Notes");
     expect(dialog.textContent).toContain("Quoted messages (arrastar para responder)");
     expect(SELF_CHAT_REMOTE_COMMANDS).toHaveLength(9);
     expect(dialog.textContent).toContain("/status");
-    expect(dialog.textContent).toContain("Saúde do Mac, RAM, Gemma 4 Metal 4, Modo Foco e 13 projetos Supabase");
+    expect(dialog.textContent).toContain("Saúde do Sistema, RAM, Gemma 4 E2B Local, Modo Foco e 13 projetos Supabase");
     expect(dialog.textContent).toContain("/supabase [run|status]");
     expect(dialog.textContent).toContain("Força heartbeat/restore nos 13 projetos Supabase");
     expect(dialog.textContent).toContain("/foco on | off | vip");

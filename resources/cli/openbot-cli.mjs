@@ -1793,7 +1793,7 @@ export async function main(positional, flags) {
     const lightweight = taskKind === "title" || taskKind === "compaction" || taskKind === "triage";
     const route = {
       provider: localOnline ? "local-gemma" : "cloud",
-      model: localOnline ? "turbofieldfare/gemma-4-26b-a4b-it" : "claude-sonnet-4-6",
+      model: localOnline ? "gemma-4-E2B-it" : "claude-sonnet-4-6",
       endpoint: localOnline ? endpoint : null,
       reason: localOnline
         ? lightweight
@@ -1815,7 +1815,7 @@ export async function main(positional, flags) {
       result: {
         ok: true,
         route,
-        model: "turbofieldfare/gemma-4-26b-a4b-it",
+        model: "gemma-4-E2B-it",
         text: completion,
         completion,
         redactedPrompt,
@@ -2873,10 +2873,14 @@ async function completeLocalGemmaDirect(prompt, options = {}) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "turbofieldfare/gemma-4-26b-a4b-it",
+        model: "gemma-4-E2B-it",
         messages,
+        chat_template_kwargs: {
+          enable_thinking: false,
+        },
         max_tokens: options.maxTokens ?? 512,
         temperature: 0.2,
+        cache_prompt: true,
         stream: false,
       }),
       signal: AbortSignal.timeout(15_000),

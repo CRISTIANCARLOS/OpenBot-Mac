@@ -110,12 +110,12 @@ export interface SelfChatRemoteCommandSpec {
 }
 
 export const LOCAL_MEDIA_ENGINE_BADGE_TEXT =
-  "🎙👁 Mídia Local Ativa: Apple Vision OCR (196ms) + Apple Speech pt-BR + PDFKit";
+  "🎙👁 Mídia Local Ativa: WinRT OCR 2x + Windows Speech pt-BR + PyPDF";
 
 export const SELF_CHAT_REMOTE_COMMANDS: readonly SelfChatRemoteCommandSpec[] = [
   {
     command: "/status",
-    description: "Saúde do Mac, RAM, Gemma 4 Metal 4, Modo Foco e 13 projetos Supabase",
+    description: "Saúde do Sistema, RAM, Gemma 4 E2B Local, Modo Foco e 13 projetos Supabase",
   },
   {
     command: "/supabase [run|status]",
@@ -730,12 +730,12 @@ export async function triggerVerifyGemma4Local(): Promise<LocalHealthMetrics> {
   writeStorageJson(LOCAL_CONTROL_STORAGE_KEYS.healthMetrics, updated);
   if (verified) {
     notifyBanner(
-      `⚡ Gemma 4 Metal (${updated.gemma4Endpoint}) verificado • Motor local pronto (${updated.gemma4LatencyMs}ms • Zero custo de API).`,
+      `⚡ Gemma 4 E2B Local (${updated.gemma4Endpoint}) verificado • Motor local pronto (${updated.gemma4LatencyMs}ms • Zero custo de API).`,
       "success",
     );
   } else {
     notifyBanner(
-      `ℹ️ Gemma 4 Metal (${updated.gemma4Endpoint}) em standby (servidor local offline em /v1/models • Fallback cloud ativo).`,
+      `ℹ️ Gemma 4 E2B Local (${updated.gemma4Endpoint}) em standby (servidor local offline em /v1/models • Fallback cloud ativo).`,
       "info",
     );
   }
@@ -888,7 +888,7 @@ export function getLocalControlQuickActions(): GlobalSearchAction[] {
       detail: `${isWin ? "Ctrl+Shift+L" : "⌘⇧L"} • Central Local v1.5.0`,
       group: "actions",
       icon: SlidersHorizontal,
-      keywords: "central local controle modo foco gemma 4 metal backups sqlite memoria whatsapp cmd+shift+l ctrl+shift+l",
+      keywords: "central local controle modo foco gemma 4 local backups sqlite memoria whatsapp cmd+shift+l ctrl+shift+l",
       run: () => executeLocalControlCommand("local-control:open-center"),
     },
     {
@@ -1388,10 +1388,10 @@ export function LocalControlCenterModal(props: LocalControlCenterModalProps) {
                   >
                     <Zap />
                     <div>
-                      <div style={{ "font-weight": "600" }}>Gemma 4 Metal (127.0.0.1:8080)</div>
+                      <div style={{ "font-weight": "600" }}>Gemma 4 E2B Local (127.0.0.1:8080)</div>
                       <div style={{ "font-size": "11px", color: "var(--openbot-text-muted)" }}>
                         {healthMetrics().gemma4Status === "verified"
-                          ? `Verificado (${healthMetrics().gemma4LatencyMs}ms • Metal GPU)`
+                          ? `Verificado (${healthMetrics().gemma4LatencyMs}ms • AVX-VNNI / Vulkan)`
                           : healthMetrics().gemma4Status === "standby"
                             ? "Standby • Fallback Cloud Ativo"
                             : "Pronto • Zero Custo de API"}
@@ -1564,7 +1564,7 @@ export function LocalControlCenterModal(props: LocalControlCenterModalProps) {
                       "font-weight": "500",
                     }}
                   >
-                    Zero Rate-Limit HTTP 429 • openbot-mac-media (#24)
+                    Zero Rate-Limit HTTP 429 • Motor Local Nativo (#24)
                   </span>
                 </div>
 

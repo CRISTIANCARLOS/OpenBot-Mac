@@ -303,7 +303,7 @@ async function callLocalGemmaCopilot(promptText) {
     method: "POST",
     headers: { "Content-Type": "application/json; charset=utf-8" },
     body: JSON.stringify({
-      model: "turbofieldfare/gemma-4-26b-a4b-it",
+      model: "gemma-4-E2B-it",
       messages: [
         { role: "system", content: LOCAL_GEMMA_SYSTEM_PROMPT },
         ...FEW_SHOT_MESSAGES,

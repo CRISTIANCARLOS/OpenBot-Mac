@@ -11,7 +11,8 @@
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import {
   cleanupOrphanPopupFiles,
   logVibraAcp,
@@ -22,6 +23,191 @@ import {
   summarizePromptForLog,
 } from "./logging-and-paths.mjs";
 import { appendSessionHistory, invokeVibraStandardAgent } from "./vibra-bridge.mjs";
+
+const LOCAL_GEMMA_HEALTH_URL = "http://127.0.0.1:8080/health";
+const LOCAL_GEMMA_CHAT_URL = "http://127.0.0.1:8080/v1/chat/completions";
+const LOCAL_GEMMA_MODEL_ALIAS = "gemma-4-E2B-it";
+
+const LOCAL_GEMMA_COPILOT_SYSTEM_PROMPT =
+  "Você redige 3 sugestões curtas de resposta de WhatsApp em 1ª pessoa (eu respondendo ao contato). " +
+  "Preserve horários, números, códigos e nomes exatos. Máximo de 14 palavras por resposta. Nunca repita a pergunta do contato.";
+
+const LOCAL_GEMMA_COPILOT_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    resumo: { type: "string" },
+    formal: { type: "string" },
+    objetiva: { type: "string" },
+    cordial: { type: "string" },
+  },
+  required: ["resumo", "formal", "objetiva", "cordial"],
+  additionalProperties: false,
+};
+
+async function isLocalGemmaServerOnline() {
+  try {
+    const res = await fetch(LOCAL_GEMMA_HEALTH_URL, { signal: AbortSignal.timeout(1_200) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function ensureLocalGemmaRunningInBackground() {
+  if (process.env.OPENBOT_ENABLE_LOCAL_GEMMA === "0") return false;
+  if (await isLocalGemmaServerOnline()) return true;
+
+  const gemmaRoot = join(homedir(), ".openbot", "gemma-vulkan");
+  const serverExe = join(gemmaRoot, "bin", "llama-server.exe");
+  const modelPath = join(gemmaRoot, "models", "gemma-4-E2B-it-Q4_0.gguf");
+  const logFile = join(gemmaRoot, "llama-server.log");
+
+  if (!existsSync(serverExe) || !existsSync(modelPath)) {
+    return false;
+  }
+
+  try {
+    logVibraAcp("INFO", "gemma.spawn_background", { serverExe, modelPath, port: 8080 });
+    const child = spawn(
+      serverExe,
+      [
+        "-m",
+        modelPath,
+        "--alias",
+        LOCAL_GEMMA_MODEL_ALIAS,
+        "-fa",
+        "on",
+        "--no-warmup",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8080",
+        "--log-file",
+        logFile,
+      ],
+      {
+        cwd: dirname(serverExe),
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      }
+    );
+    child.unref();
+  } catch (err) {
+    logVibraAcp("WARN", "gemma.spawn_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
+
+  for (let i = 0; i < 12; i++) {
+    await new Promise((r) => setTimeout(r, 400));
+    if (await isLocalGemmaServerOnline()) {
+      logVibraAcp("INFO", "gemma.ready", { attempt: i + 1 });
+      return true;
+    }
+  }
+  return false;
+}
+
+export async function invokeLocalGemmaWhatsAppCopilot(userInput) {
+  const t0 = Date.now();
+  if (!(await ensureLocalGemmaRunningInBackground())) {
+    return null;
+  }
+
+  let contact = "Contato WhatsApp";
+  const lastPhoneIdx = userInput.lastIndexOf("📱");
+  const targetInput = lastPhoneIdx >= 0 ? userInput.slice(lastPhoneIdx) : userInput;
+  let incoming = targetInput.trim();
+  const stripOuterQuotes = (s) =>
+    String(s || "")
+      .trim()
+      .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
+      .trim();
+
+  const waTwoLine = targetInput.match(/📱\s*\*\*([^*]+)\*\*[^\r\n]*:\s*\r?\n([\s\S]+)$/);
+  const waSingleLine =
+    !waTwoLine && targetInput.match(/📱\s*\*\*([^*]+)\*\*(?:\s*\*\([^)]*\)\*)?\s*:\s*([\s\S]+)$/);
+  if (waTwoLine) {
+    contact = waTwoLine[1].trim();
+    incoming = stripOuterQuotes(waTwoLine[2]);
+  } else if (waSingleLine) {
+    contact = waSingleLine[1].trim();
+    incoming = stripOuterQuotes(waSingleLine[2]);
+  }
+
+  const structuredPrompt = [
+    `Contato: ${contact}`,
+    `Mensagem recebida: "${incoming.slice(0, 420)}"`,
+    `Responda em JSON (resumo, formal, objetiva, cordial) como eu respondendo para ${contact}:`,
+  ].join("\n");
+
+  try {
+    const res = await fetch(LOCAL_GEMMA_CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        model: LOCAL_GEMMA_MODEL_ALIAS,
+        messages: [
+          { role: "system", content: LOCAL_GEMMA_COPILOT_SYSTEM_PROMPT },
+          { role: "user", content: structuredPrompt },
+        ],
+        response_format: {
+          type: "json_object",
+          schema: LOCAL_GEMMA_COPILOT_JSON_SCHEMA,
+        },
+        chat_template_kwargs: {
+          enable_thinking: false,
+        },
+        max_tokens: 200,
+        temperature: 0.2,
+        cache_prompt: true,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(25_000),
+    });
+
+    if (!res.ok) {
+      logVibraAcp("WARN", "gemma.http_error", { status: res.status, elapsedMs: Date.now() - t0 });
+      return null;
+    }
+
+    const data = await res.json();
+    const rawContent = String(data?.choices?.[0]?.message?.content || "").trim();
+    const obj = JSON.parse(rawContent);
+    if (!obj || !obj.formal || !obj.objetiva || !obj.cordial) {
+      return null;
+    }
+
+    const formatted = [
+      `Resumo: ${String(obj.resumo || "").trim()}`,
+      `1. Formal: ${String(obj.formal).trim()}`,
+      `2. Objetiva: ${String(obj.objetiva).trim()}`,
+      `3. Cordial: ${String(obj.cordial).trim()}`,
+    ].join("\n");
+
+    logVibraAcp("INFO", "gemma.copilot_ok", {
+      contact,
+      elapsedMs: Date.now() - t0,
+      tokens: data?.timings?.predicted_n ?? null,
+      genTokPerSec: data?.timings?.predicted_per_second
+        ? Number(data.timings.predicted_per_second.toFixed(1))
+        : null,
+    });
+    return formatted;
+  } catch (err) {
+    logVibraAcp("WARN", "gemma.copilot_exception", {
+      error: err instanceof Error ? err.message : String(err),
+      elapsedMs: Date.now() - t0,
+    });
+    return null;
+  }
+}
 
 export async function runOpenBotFocusCli(args) {
   const nodeBin = resolveStandaloneNodeExecutable();
@@ -358,7 +544,7 @@ export async function handleWhatsAppCopilotTurn(state, lastUserText, fullPromptT
     return "";
   }
 
-  // 4. Fluxo normal do Copiloto WhatsApp via Power Automate (Sonnet 4.6)
+  // 4. Fluxo do Copiloto WhatsApp: Gemma 4 E2B Local primeiro (http://127.0.0.1:8080), fallback Power Automate Cloud
   const isIncomingWhatsAppPrompt =
     /📱\s*\*\*[^*]+\*\*/i.test(lastUserText) ||
     /📱\s*\*\*[^*]+\*\*/i.test(fullPromptText);
@@ -369,16 +555,22 @@ export async function handleWhatsAppCopilotTurn(state, lastUserText, fullPromptT
     promptPreview: summarizePromptForLog(lastUserText),
   });
 
-  const aiReply = await invokeVibraStandardAgent(
-    "vibra-standard/new_CopilotoWhatsApp",
-    lastUserText,
-    state?.history
-  );
+  let aiReply = await invokeLocalGemmaWhatsAppCopilot(lastUserText);
+  let providerLabel = "Gemma 4 E2B Local";
+  if (!aiReply) {
+    providerLabel = "Sonnet 4.6 Cloud (Fallback)";
+    aiReply = await invokeVibraStandardAgent(
+      "vibra-standard/new_CopilotoWhatsApp",
+      lastUserText,
+      state?.history
+    );
+  }
   appendSessionHistory(state, lastUserText, aiReply);
 
   const parsed = parseCopilotWhatsAppReply(lastUserText, aiReply);
   if (!parsed) {
     logVibraAcp("WARN", "popup.parse_empty", {
+      providerLabel,
       promptPreview: summarizePromptForLog(lastUserText),
       aiReplyPreview: summarizePromptForLog(aiReply, 240),
     });
@@ -387,7 +579,7 @@ export async function handleWhatsAppCopilotTurn(state, lastUserText, fullPromptT
 
   const launched = await launchWhatsAppCopilotPopup(parsed, 30);
   if (launched) {
-    return `${aiReply}\n\n🪟 *Popup OpenBot nativo aberto na tela (30s · pausa se você digitar · ignora sozinho ao zerar).*`;
+    return `${aiReply}\n\n🪟 *Popup OpenBot nativo aberto na tela (${providerLabel} · 30s · pausa se você digitar · ignora sozinho ao zerar).*`;
   }
   return aiReply;
 }

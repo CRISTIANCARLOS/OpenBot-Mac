@@ -36,7 +36,7 @@ export function LocalFlowBotBanner(props: { visible?: () => boolean }) {
       >
         <div class="flex flex-wrap items-center gap-2 font-medium">
           <span>
-            🟢 MODELO LOCAL PRÉ-CONFIGURADO (Gemma 4 Metal 127.0.0.1:8080) • Agente Único: Arquiteto de Fluxos Azure • 40
+            🟢 MODELO LOCAL PRÉ-CONFIGURADO (Gemma 4 E2B Local 127.0.0.1:8080) • Agente Único: Arquiteto de Fluxos Azure • 40
             Fluxos em Grafo SQLite • 18 Skills Sob Demanda
           </span>
         </div>

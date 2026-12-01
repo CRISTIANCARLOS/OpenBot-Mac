@@ -111,6 +111,7 @@ function resolveFfmpegBinary(): string {
 
 const WINRT_OCR_SCRIPT_CONTENT = `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
+Add-Type -AssemblyName System.Drawing
 $null = [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime]
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1' })[0]
@@ -120,16 +121,52 @@ function Await($WinRtTask, $ResultType) {
   $netTask.Wait(-1) | Out-Null
   $netTask.Result
 }
-$fs = [System.IO.File]::OpenRead($args[0])
+function Run-OcrOnFile($PathToRead) {
+  $fs = [System.IO.File]::OpenRead($PathToRead)
+  try {
+    $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($fs)
+    $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+    $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Media.Ocr.OcrEngine] | Out-Null; [Windows.Graphics.Imaging.SoftwareBitmap])
+    $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+    if (-not $engine) {
+      $langs = [Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages
+      if ($langs.Count -gt 0) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage($langs[0]) }
+    }
+    $res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+    return $res.Text
+  } finally {
+    $fs.Dispose()
+  }
+}
+$text1x = Run-OcrOnFile $args[0]
+$text2x = ""
 try {
-  $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($fs)
-  $decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-  $bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-  $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-  $res = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-  Write-Output $res.Text
-} finally {
-  $fs.Dispose()
+  $src = [System.Drawing.Image]::FromFile($args[0])
+  if ($src.Width -le 2200 -and $src.Height -le 2200) {
+    $w = $src.Width * 2
+    $h = $src.Height * 2
+    $bmp = New-Object System.Drawing.Bitmap($w, $h)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.DrawImage($src, 0, 0, $w, $h)
+    $g.Dispose()
+    $src.Dispose()
+    $tmpUp = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "openbot-ocr-2x-" + [Guid]::NewGuid().ToString("N") + ".png")
+    $bmp.Save($tmpUp, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+    try {
+      $text2x = Run-OcrOnFile $tmpUp
+    } finally {
+      Remove-Item -Force $tmpUp -ErrorAction SilentlyContinue
+    }
+  } else {
+    $src.Dispose()
+  }
+} catch {}
+if ($text2x -and $text2x.Length -gt $text1x.Length) {
+  Write-Output $text2x
+} else {
+  Write-Output $text1x
 }
 `;
 
@@ -141,7 +178,7 @@ function ensureWinRtOcrScriptFile(): string {
   if (cachedWinRtOcrScriptPath && existsSync(cachedWinRtOcrScriptPath)) {
     return cachedWinRtOcrScriptPath;
   }
-  const scriptPath = join(tmpdir(), "openbot-winrt-ocr-v1.ps1");
+  const scriptPath = join(tmpdir(), "openbot-winrt-ocr-v2.ps1");
   try {
     writeFileSync(scriptPath, WINRT_OCR_SCRIPT_CONTENT, "utf8");
     cachedWinRtOcrScriptPath = scriptPath;
@@ -515,14 +552,17 @@ async function callLocalGemma4(params: {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "gemma-4-26b-a4b-it",
+        model: "gemma-4-E2B-it",
         messages: [
           {
             role: "user",
             content,
           },
         ],
-        max_tokens: 60,
+        chat_template_kwargs: {
+          enable_thinking: false,
+        },
+        max_tokens: 80,
         temperature: 0.1,
       }),
       signal: AbortSignal.timeout(timeoutMs),

@@ -925,7 +925,7 @@ function buildPopupHtml(): string {
             <svg class="claude-icon" viewBox="0 0 248 248" aria-hidden="true">
               <path d="${claudePath}" />
             </svg>
-            <span>Copiloto WhatsApp · Sonnet 4.6</span>
+            <span>Copiloto WhatsApp · Gemma 4</span>
           </div>
         </div>
         <div class="timer-pill">

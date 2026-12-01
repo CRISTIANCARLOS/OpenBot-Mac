@@ -344,7 +344,7 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
     const statusRes = await handleWhatsAppOwnerSelfCommand("/status", deps);
     expect(statusRes.replyText).toContain(OPENBOT_REMOTE_PREFIX);
     expect(statusRes.replyText).toContain("Painel de Saúde do OpenBot");
-    expect(statusRes.replyText).toContain("Gemma 4 26B (Metal 4)");
+    expect(statusRes.replyText).toContain("Gemma 4 E2B (Local)");
     expect(statusRes.replyText).toContain("🟢 Online");
     expect(statusRes.replyText).toContain("12/13 ACTIVE_HEALTHY");
     expect(statusRes.replyText).toContain("SSBA (PAUSING)");
