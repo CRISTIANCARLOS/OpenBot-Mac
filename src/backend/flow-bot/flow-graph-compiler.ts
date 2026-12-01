@@ -159,7 +159,7 @@ export function getFlowTopologyCompact(
       `SELECT edge_id, flow_id, source_node_id, target_node_id, run_after_status, branch_label
        FROM az_flow_edges WHERE flow_id = ?`
     )
-    .all(flowRow.flow_id) as AzFlowEdgeRow[];
+    .all(flowRow.flow_id) as unknown as AzFlowEdgeRow[];
 
   const compactEdges = allEdges
     .filter(
@@ -363,7 +363,7 @@ export function composeCommonFlowFromBlocks(
   }));
 
   const edges = nodes.slice(1).map((targetNode, idx) => {
-    const sourceNode = nodes[idx];
+    const sourceNode = nodes[idx]!;
     return {
       edge_id: `edge_${idx + 1}_${sourceNode.node_id}_to_${targetNode.node_id}`,
       source_node_id: sourceNode.node_id,
@@ -583,7 +583,7 @@ export function compileGraphToPowerAutomateWdl(
 
   const rawNodes = db
     .prepare(`SELECT * FROM az_flow_nodes WHERE flow_id = ?`)
-    .all(flowRow.flow_id) as AzFlowNodeRow[];
+    .all(flowRow.flow_id) as unknown as AzFlowNodeRow[];
 
   const nodes = rawNodes.map((n) => ({
     ...n,
@@ -595,7 +595,7 @@ export function compileGraphToPowerAutomateWdl(
 
   const edges = db
     .prepare(`SELECT * FROM az_flow_edges WHERE flow_id = ?`)
-    .all(flowRow.flow_id) as AzFlowEdgeRow[];
+    .all(flowRow.flow_id) as unknown as AzFlowEdgeRow[];
 
   const triggers: Record<string, unknown> = {};
   const triggerNodeIds = new Set<string>();
@@ -695,14 +695,11 @@ export function simulateFlowDryRun(
 
   const nodes = db
     .prepare(`SELECT * FROM az_flow_nodes WHERE flow_id = ?`)
-    .all(flowRow.flow_id) as AzFlowNodeRow[];
+    .all(flowRow.flow_id) as unknown as AzFlowNodeRow[];
 
   const sender = sampleInput.senderEmail || "solicitante@empresa.com.br";
   const subject =
     sampleInput.subject || "Solicitação Urgente de Aprovação e Prazo";
-  const bodyText =
-    sampleInput.messageText ||
-    "Bom dia, precisamos priorizar a revisão dos itens da semana e notificar o time no Teams.";
 
   const copilotReply = `Resumo Executivo (Agente IA Local): Solicitação recebida de ${sender} sobre "${subject}". Ação recomendada: notificar equipe no Teams e registrar acompanhamento.`;
 

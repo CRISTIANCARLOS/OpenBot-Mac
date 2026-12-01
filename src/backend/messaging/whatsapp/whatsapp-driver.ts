@@ -42,7 +42,7 @@ import {
 import { downloadWhatsAppMedia } from "./whatsapp-media";
 import { whatsAppChunks, whatsAppText } from "./whatsapp-render";
 import type { WhatsAppConnectionHandle, WhatsAppRuntime } from "./whatsapp-runtime";
-import { allowsContact, isReadOnlyChat, whatsAppNumberForms } from "./whatsapp-senders";
+import { isReadOnlyChat, whatsAppNumberForms } from "./whatsapp-senders";
 import type { WhatsAppSocket } from "./whatsapp-session";
 import { WhatsAppTransport } from "./whatsapp-transport";
 

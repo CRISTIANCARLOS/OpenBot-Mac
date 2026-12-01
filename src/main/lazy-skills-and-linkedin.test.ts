@@ -20,8 +20,10 @@ process.env.OPENBOT_SKILLS_LIBRARY_DIR = SKILLS_LIBRARY_DIR;
 process.env.OPENBOT_SKILLS_DIR = ACTIVE_SKILLS_DIR;
 process.env.OPENBOT_AUTOMATION_DIR = "/tmp/nonexistent-openbot-automation-lazy-test";
 
-const openbotCli = await import("../../resources/cli/openbot-cli.mjs");
-const linkedinCli = await import("../../resources/cli/linkedin-cli.mjs");
+// @ts-expect-error untyped mjs CLI module
+const openbotCli: any = await import("../../resources/cli/openbot-cli.mjs");
+// @ts-expect-error untyped mjs CLI module
+const linkedinCli: any = await import("../../resources/cli/linkedin-cli.mjs");
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 const LINKEDIN_CLI_PATH = resolve(REPO_ROOT, "resources/cli/linkedin-cli.mjs");

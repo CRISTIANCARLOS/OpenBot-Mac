@@ -2456,7 +2456,7 @@ export async function createApplicationServices({
     sharedRoot: store.sharedRoot,
     mainDatabasePath: store.database.path,
     listAgents: () => service.listAgents(),
-    agentStatus: (agentId) => (service.workingAgents().includes(agentId) ? "working" : "idle"),
+    agentStatus: (agentId) => (service.workingAgents().some((agent) => agent.id === agentId) ? "working" : "idle"),
     agentDefaults: () => agentDefaults.get(),
     listModels: () => service.listModels(),
     providerStatuses: () => service.getStatus().providers ?? [],
@@ -2581,7 +2581,7 @@ export async function createApplicationServices({
       );
     },
     removeCustomProvider: (id) => customProviderChanges.remove(id).pipe(Effect.map((res) => res.providers)),
-    createRoutine: (input) => Effect.try(() => service.createRoutine(input)),
+    createRoutine: (input) => service.createRoutine(input),
     deleteRoutine: (input) => service.deleteRoutine(input),
     listChannels: () => host.listChannels(),
     createChannel: (input) => {
@@ -2650,9 +2650,30 @@ export async function createApplicationServices({
         delayMs?: number;
         sendAt?: string;
         connectionId?: string;
-      }) => messaging.scheduleWhatsAppMessage(input),
-      listScheduledWhatsAppMessages: () => messaging.listScheduledWhatsAppMessages(),
-      cancelScheduledWhatsAppMessage: (id: string) => messaging.cancelScheduledWhatsAppMessage(id),
+      }) => {
+        const entry = messaging.scheduleWhatsAppMessage(input);
+        return {
+          ...entry,
+          scheduleId: entry.id,
+          status: entry.status === "pending" ? ("scheduled" as const) : entry.status === "failed" ? ("cancelled" as const) : entry.status,
+        };
+      },
+      listScheduledWhatsAppMessages: () =>
+        messaging.listScheduledWhatsAppMessages().map((entry) => ({
+          id: entry.id,
+          scheduleId: entry.id,
+          contact: entry.contact,
+          text: entry.text,
+          delayMs: 0,
+          sendAt: entry.sendAt,
+          connectionId: entry.connectionId ?? "default",
+          status: entry.status === "pending" ? ("scheduled" as const) : entry.status === "failed" ? ("cancelled" as const) : entry.status,
+          createdAt: entry.sendAt,
+        })),
+      cancelScheduledWhatsAppMessage: (id: string) => {
+        const res = messaging.cancelScheduledWhatsAppMessage(id);
+        return { cancelled: res.ok };
+      },
     },
   });
   await Effect.runPromise(automation.removeStaleFiles());

@@ -18,7 +18,7 @@ export function getBootSkillState(): BootSkillState {
   return Object.freeze({
     preloadOnBoot: false,
     loadedSkillsCount: 0,
-    loadedSkillIds: Object.freeze([]),
+    loadedSkillIds: Object.freeze([] as const),
     lazyDiscoveryPointer:
       "Nenhuma skill carregada no acionamento inicial (0 skills em memória). Quando precisar de uma skill de fluxo, localize-a com `azflow-cli skill locate <termo>` e execute-a com `azflow-cli skill execute <skillId> --retrigger` para ser reacionado automaticamente após a execução."
   });
@@ -40,7 +40,7 @@ export function locateFlowSkill(
   const clean = query.trim().toLowerCase();
   const rows = db
     .prepare(`SELECT * FROM az_flow_skills ORDER BY skill_id ASC`)
-    .all() as AzFlowSkillRow[];
+    .all() as unknown as AzFlowSkillRow[];
 
   const matched = rows.filter((row) => {
     if (row.skill_id.toLowerCase() === clean) return true;

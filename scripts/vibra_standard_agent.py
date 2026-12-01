@@ -30,6 +30,7 @@ from vibra_common import (  # noqa: E402
     ensure_safe_stdio as _ensure_safe_stdio,
     get_az_access_token as get_token,
     get_netskope_ca_bundle,
+    get_vibra_config,
     hidden_subprocess_kwargs as _hidden_subprocess_kwargs,
     resolve_az_python as _resolve_az_python,
 )
@@ -54,9 +55,14 @@ SISSO_MANIFEST_PATH = os.environ.get("SISSO_MANIFEST_PATH") or os.path.join(
 # Universal Standard Agent HTTP Bridge (SSMA_Assistente_IA_Standard_Bridge - workflow a1cfd4d6-43d9-f111-84e8-00224826e826)
 # Aceita {"agentId": "<schema_do_bot_standard>", "prompt": "<prompt>"} para qualquer um dos 24 bots Standard em org165415fc
 DEFAULT_CALLBACK_URL = (
-    "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/"
-    "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/"
-    "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
+    os.environ.get("VIBRA_STANDARD_BRIDGE_URL")
+    or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+    or os.environ.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+    or str(
+        get_vibra_config().get("directWebhookUrl")
+        or get_vibra_config().get("sharepoint_bridge_url")
+        or ""
+    ).strip()
 )
 
 STANDARD_BOT_MODELS = [
@@ -294,21 +300,18 @@ def provision_standard_bot(schema_name: str, display_name: str, description: str
 def resolve_webhook_url(explicit_url: str | None = None) -> str:
     if explicit_url and explicit_url.strip():
         return explicit_url.strip()
-    env_url = os.environ.get("VIBRA_STANDARD_BRIDGE_URL") or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+    env_url = (
+        os.environ.get("VIBRA_STANDARD_BRIDGE_URL")
+        or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+        or os.environ.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+    )
     if env_url and env_url.strip():
         return env_url.strip()
-    appdata = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
-    cfg_path = os.path.join(appdata, "OpenBot", "vibra-config.json")
-    if os.path.isfile(cfg_path):
-        try:
-            with open(cfg_path, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            if isinstance(cfg, dict):
-                direct_url = cfg.get("directWebhookUrl")
-                if isinstance(direct_url, str) and direct_url.strip():
-                    return direct_url.strip()
-        except Exception:
-            pass
+    cfg = get_vibra_config()
+    if isinstance(cfg, dict):
+        direct_url = cfg.get("directWebhookUrl") or cfg.get("sharepoint_bridge_url")
+        if isinstance(direct_url, str) and direct_url.strip():
+            return direct_url.strip()
     return DEFAULT_CALLBACK_URL
 
 

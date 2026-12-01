@@ -13,7 +13,6 @@ import type * as Koffi from "koffi";
 const logger = createOpenBotLogger("claude-stored-sign-in");
 
 const KEYCHAIN_TIMEOUT_MS = 3_000;
-const KEYCHAIN_ITEM_NOT_FOUND = 44;
 const CREDENTIAL_MANAGER_NAME = "claude-code-user";
 const CRED_TYPE_GENERIC = 1;
 const CREDENTIAL_MANAGER_MAX_PARTS = 256;

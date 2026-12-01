@@ -32,20 +32,10 @@ import {
   handleDomainBotsTurn,
 } from "./vibra-acp/domain-bots.mjs";
 
-// Suprime aviso de NODE_TLS_REJECT_UNAUTHORIZED
-const _origEmitWarning = process.emitWarning;
-process.emitWarning = (warning, ...args) => {
-  if (typeof warning === "string" && warning.includes("NODE_TLS_REJECT_UNAUTHORIZED")) return;
-  if (warning && typeof warning === "object" && warning.message?.includes("NODE_TLS_REJECT_UNAUTHORIZED")) return;
-  return _origEmitWarning.call(process, warning, ...args);
-};
-
-const defaultCaBundle = join(homedir(), ".azure", "ca-bundle.pem");
+const defaultCaBundle = process.env.NETSKOPE_CA_BUNDLE || join(homedir(), ".azure", "ca-bundle.pem");
 if (!process.env.NODE_EXTRA_CA_CERTS && existsSync(defaultCaBundle)) {
   process.env.NODE_EXTRA_CA_CERTS = defaultCaBundle;
 }
-
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
 const VERSION = "99.0.0";
 const argv = process.argv.slice(2);

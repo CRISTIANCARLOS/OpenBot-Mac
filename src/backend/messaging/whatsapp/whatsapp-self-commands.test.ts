@@ -423,9 +423,9 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
 
   it("integrates with MessagingService end-to-end: executes self-chat commands and delivers async /ask agent answers back to self-chat", async () => {
     let capturedSink: TransportSink | null = null;
-    let agentEventListener: ((event: any) => void) | null = null;
+    let agentEventListener: any = null;
     const postAnswerSpy = vi.fn(() => Effect.succeed("msg-self-reply-1"));
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
 
     const connectionRecord: MessagingConnectionRecord = {
       connectionId: "conn-wa-self-cmd",
@@ -437,8 +437,6 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-copilot",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const adapter: MessagingAdapter = {
@@ -517,7 +515,7 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
             preview: "",
             updatedAt: new Date().toISOString(),
             avatarSeed: "finpoint",
-            avatarHue: 120,
+            avatarHue: 150,
             avatarUrl: null,
           },
         ],
@@ -846,10 +844,10 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
 
   it("ignores old assistant messages before the user prompt in /ask and delivers reply even if turn-completed fires before final conversation snapshot", async () => {
     let capturedSink: TransportSink | null = null;
-    let agentEventListener: ((event: any) => void) | null = null;
+    let agentEventListener: any = null;
     const postAnswerSpy = vi.fn(() => Effect.succeed("msg-self-reply-race"));
     const reactSpy = vi.fn(() => Effect.void);
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
     const workspaceDir = "/tmp/openbot-test-self-cmd-race";
     rmSync(workspaceDir, { recursive: true, force: true });
     mkdirSync(workspaceDir, { recursive: true });
@@ -864,8 +862,6 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-copilot",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const adapter: MessagingAdapter = {
@@ -928,7 +924,7 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
             preview: "Resposta antiga do turno anterior",
             updatedAt: new Date().toISOString(),
             avatarSeed: "finpoint",
-            avatarHue: 120,
+            avatarHue: 150,
             avatarUrl: null,
           },
         ],
@@ -1098,9 +1094,9 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
 
   it("wires /pendente, /1, /regra, and /memoria end-to-end in MessagingService", async () => {
     let capturedSink: TransportSink | null = null;
-    let agentEventListener: ((event: any) => void) | null = null;
+    let agentEventListener: any = null;
     const postAnswerSpy = vi.fn(() => Effect.succeed("msg-copilot-wire"));
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
     const workspaceDir = "/tmp/openbot-test-self-copilot-wire";
     rmSync(workspaceDir, { recursive: true, force: true });
     mkdirSync(workspaceDir, { recursive: true });
@@ -1115,8 +1111,6 @@ describe("WhatsApp Self-Chat Remote Control (#17)", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-copilot-wire",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const service = new MessagingService({

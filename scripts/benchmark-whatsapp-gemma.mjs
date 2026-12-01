@@ -3,25 +3,51 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import https from "node:https";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import tls from "node:tls";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-const defaultCaBundle = join(homedir(), ".azure", "ca-bundle.pem");
+const defaultCaBundle = process.env.NETSKOPE_CA_BUNDLE || join(homedir(), ".azure", "ca-bundle.pem");
 if (!process.env.NODE_EXTRA_CA_CERTS && existsSync(defaultCaBundle)) {
   process.env.NODE_EXTRA_CA_CERTS = defaultCaBundle;
 }
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+
+const corporateCaList = (() => {
+  const certs = [...tls.rootCertificates];
+  if (existsSync(defaultCaBundle)) {
+    try {
+      certs.push(readFileSync(defaultCaBundle, "utf8"));
+    } catch {}
+  }
+  return certs;
+})();
 
 const httpsKeepAliveAgent = new https.Agent({
   keepAlive: true,
-  rejectUnauthorized: false,
+  rejectUnauthorized: true,
+  ca: corporateCaList,
 });
 
-const DEFAULT_DIRECT_WEBHOOK_URL =
-  "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/" +
-  "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/" +
-  "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo";
+function resolveDirectWebhookUrl() {
+  const envUrl =
+    process.env.VIBRA_STANDARD_BRIDGE_URL ||
+    process.env.OPENBOT_VIBRA_WEBHOOK_URL ||
+    process.env.VIBRA_SHAREPOINT_BRIDGE_URL;
+  if (envUrl && envUrl.trim()) return envUrl.trim();
+  const appDataDir = process.env.APPDATA || join(homedir(), "AppData", "Roaming");
+  const cfgPath = join(appDataDir, "OpenBot", "vibra-config.json");
+  try {
+    if (existsSync(cfgPath)) {
+      const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
+      const url = cfg?.directWebhookUrl || cfg?.sharepoint_bridge_url;
+      if (typeof url === "string" && url.trim()) return url.trim();
+    }
+  } catch {}
+  return "";
+}
+
+const DEFAULT_DIRECT_WEBHOOK_URL = resolveDirectWebhookUrl();
 
 function parseCopilotWhatsAppReply(userInput, aiReply) {
   let contact = "Contato WhatsApp";
@@ -185,7 +211,8 @@ $t1 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 function callCloudCopilot(promptText, timeoutMs = 45_000) {
   const t0 = Date.now();
   return new Promise((resolve) => {
-    const parsedUrl = new URL(DEFAULT_DIRECT_WEBHOOK_URL);
+    const webhookUrl = resolveDirectWebhookUrl() || DEFAULT_DIRECT_WEBHOOK_URL;
+    const parsedUrl = new URL(webhookUrl);
     const bodyStr = JSON.stringify({
       agentId: "new_CopilotoWhatsApp",
       prompt: promptText,
@@ -202,7 +229,7 @@ function callCloudCopilot(promptText, timeoutMs = 45_000) {
           "Content-Length": Buffer.byteLength(bodyStr, "utf8"),
         },
         agent: httpsKeepAliveAgent,
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
       },
       (res) => {
         const chunks = [];

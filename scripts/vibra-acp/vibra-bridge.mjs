@@ -7,9 +7,12 @@
  * 3. Fallback CLI Python (vibra_standard_agent.py invoke)
  */
 import { execFile, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import tls from "node:tls";
 import {
   BRIDGE_CHAT_URL,
   logVibraAcp,
@@ -23,9 +26,25 @@ import {
 export const MAX_SESSION_HISTORY_ITEMS = 6;
 export const MAX_HISTORY_PROMPT_CHARS = 3500;
 
+const netskopeCaBundlePath = process.env.NETSKOPE_CA_BUNDLE || join(homedir(), ".azure", "ca-bundle.pem");
+if (!process.env.NODE_EXTRA_CA_CERTS && existsSync(netskopeCaBundlePath)) {
+  process.env.NODE_EXTRA_CA_CERTS = netskopeCaBundlePath;
+}
+
+const corporateCaList = (() => {
+  const certs = [...tls.rootCertificates];
+  if (existsSync(netskopeCaBundlePath)) {
+    try {
+      certs.push(readFileSync(netskopeCaBundlePath, "utf8"));
+    } catch {}
+  }
+  return certs;
+})();
+
 const httpsKeepAliveAgent = new https.Agent({
   keepAlive: true,
-  rejectUnauthorized: false,
+  rejectUnauthorized: true,
+  ca: corporateCaList,
 });
 
 export function buildPromptWithHistory(userText, history = []) {
@@ -92,7 +111,7 @@ export function postJsonViaNodeHttp(urlStr, payload, timeoutMs = 95_000) {
           "Content-Type": "application/json; charset=utf-8",
           "Content-Length": Buffer.byteLength(bodyStr, "utf8"),
         },
-        ...(isHttps ? { agent: httpsKeepAliveAgent, rejectUnauthorized: false } : {}),
+        ...(isHttps ? { agent: httpsKeepAliveAgent, rejectUnauthorized: true } : {}),
       },
       (res) => {
         const chunks = [];

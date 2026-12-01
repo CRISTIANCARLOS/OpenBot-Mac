@@ -73,8 +73,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-copilot-test",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const postAnswerSpy = vi.fn(() => Effect.succeed("msg-ans-1"));
@@ -123,7 +121,7 @@ describe("WhatsApp Copilot anti-loop protection", () => {
     const threadsReceive = vi.fn(() =>
       Effect.die(new Error("threads.receive should NEVER be called for WhatsApp")),
     );
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
 
     const storePartial: Partial<MessagingStore> = {
       connections: () => [connectionRecord],
@@ -149,7 +147,7 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       receive: threadsReceive as unknown as MessagingThreads["receive"],
     };
 
-    let agentEventListener: ((event: any) => void) | null = null;
+    let agentEventListener: any = null;
     const service = new MessagingService({
       threads: threadsPartial as MessagingThreads,
       agents: {
@@ -398,7 +396,7 @@ describe("WhatsApp Copilot anti-loop protection", () => {
     );
 
     let capturedSink: TransportSink | null = null;
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
     const connectionRecord: MessagingConnectionRecord = {
       connectionId: "conn-wa-pdf",
       platform: "whatsapp",
@@ -409,8 +407,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-copilot-pdf",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const service = new MessagingService({
@@ -551,8 +547,8 @@ describe("WhatsApp Copilot anti-loop protection", () => {
 
   it("supports WhatsApp Focus/VIP Mode (non-VIP queued in digest with optional auto-reply while VIP Amor goes through immediately) and quick emoji reactions", async () => {
     let capturedSink: TransportSink | null = null;
-    let agentEventListener: ((event: any) => void) | null = null;
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    let agentEventListener: any = null;
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
     const postAnswerSpy = vi.fn(() => Effect.succeed("msg-ans-focus"));
     const addEmojiSpy = vi.fn(() => Effect.void);
 
@@ -566,8 +562,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-focus",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const service = new MessagingService({
@@ -782,8 +776,8 @@ describe("WhatsApp Copilot anti-loop protection", () => {
 
   it("saves manual reply (_text) with corrected: true and rejectedOptions, and formats [Correção manual prioritária] in .whatsapp-context.txt", async () => {
     let capturedSink: TransportSink | null = null;
-    let agentEventListener: ((event: any) => void) | null = null;
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    let agentEventListener: any = null;
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
     const postAnswerSpy = vi.fn(() => Effect.succeed("msg-ans-manual"));
     const workspacePath = "/tmp/openbot-test-wa-pinned-style";
     rmSync(workspacePath, { recursive: true, force: true });
@@ -798,8 +792,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-style",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const service = new MessagingService({
@@ -1025,8 +1017,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-proactive",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const service = new MessagingService({
@@ -1193,8 +1183,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
         enabled: true,
         lastErrorCode: null,
         orchestratorAgentId: "agent-whatsapp-persist",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
 
       const makeService = () =>
@@ -1445,7 +1433,7 @@ describe("WhatsApp Copilot anti-loop protection", () => {
     expect(messagingServiceSrc).toContain("const WHATSAPP_COPILOT_DEBOUNCE_MS = 4000;");
 
     let capturedSink: TransportSink | null = null;
-    const sendLocalMessage = vi.fn(() => Effect.succeed({}));
+    const sendLocalMessage = vi.fn((_input?: any) => Effect.succeed({}));
     const connectionRecord: MessagingConnectionRecord = {
       connectionId: "conn-wa-empty-test",
       platform: "whatsapp",
@@ -1456,8 +1444,6 @@ describe("WhatsApp Copilot anti-loop protection", () => {
       enabled: true,
       lastErrorCode: null,
       orchestratorAgentId: "agent-whatsapp-empty-test",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     };
 
     const service = new MessagingService({

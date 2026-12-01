@@ -413,7 +413,7 @@ export class AutomationServer {
   readonly #fallbackRoutines = new Map<string, Routine[]>();
   readonly #deletedRoutineIds = new Set<string>();
   readonly #fallbackCustomProviders = new Map<string, CustomProviderSummary>();
-  readonly #fallbackChannels = new Map<string, DynamicRecord>();
+  readonly #fallbackChannels = new Map<string, Record<string, unknown>>();
   readonly #fallbackMcpServers = new Map<string, McpServerConfig>();
   readonly #fallbackWhatsAppSentMessages: ProactiveWhatsAppMessageResult[] = [];
   readonly #fallbackWhatsAppSchedules = new Map<string, ScheduledWhatsAppMessage>();
@@ -1575,7 +1575,7 @@ export class AutomationServer {
       return send(response, 201, { ...record, channel: record });
     }
 
-    const fallbackChannel: DynamicRecord = {
+    const fallbackChannel: Record<string, unknown> = {
       id: channelId,
       name,
       title,
@@ -2588,7 +2588,7 @@ export class AutomationServer {
           ...(connectionId ? { connectionId } : {}),
         }),
       );
-      const record = isDynamicRecord(remote) ? remote : {};
+      const record: DynamicRecord = isDynamicRecord(remote) ? remote : {};
       if (record.ok === false) {
         const errorMessage = isString(record.error)
           ? record.error

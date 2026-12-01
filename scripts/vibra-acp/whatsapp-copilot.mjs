@@ -10,7 +10,7 @@
  */
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -25,8 +25,15 @@ import {
 import { appendSessionHistory, invokeVibraStandardAgent } from "./vibra-bridge.mjs";
 
 const LOCAL_GEMMA_HEALTH_URL = "http://127.0.0.1:8080/health";
+const LOCAL_GEMMA_MODELS_URL = "http://127.0.0.1:8080/v1/models";
 const LOCAL_GEMMA_CHAT_URL = "http://127.0.0.1:8080/v1/chat/completions";
 const LOCAL_GEMMA_MODEL_ALIAS = "gemma-4-E2B-it";
+const GEMMA_LOCK_FILE = join(OPENBOT_APPDATA_DIR, "gemma-llama-server.lock");
+const LAST_SUGGESTION_FILE = join(OPENBOT_APPDATA_DIR, "whatsapp-copilot-last-suggestion.json");
+const LAST_SUGGESTION_TTL_MS = 30 * 60 * 1000;
+
+let _gemmaSpawnPromise = null;
+let lastParsedSuggestion = null;
 
 const LOCAL_GEMMA_COPILOT_SYSTEM_PROMPT =
   "Você redige 3 sugestões curtas de resposta de WhatsApp em 1ª pessoa (eu respondendo ao contato). " +
@@ -47,71 +54,205 @@ const LOCAL_GEMMA_COPILOT_JSON_SCHEMA = {
 async function isLocalGemmaServerOnline() {
   try {
     const res = await fetch(LOCAL_GEMMA_HEALTH_URL, { signal: AbortSignal.timeout(1_200) });
-    return res.ok;
+    if (res.ok) return true;
+  } catch {
+  }
+  try {
+    const resModels = await fetch(LOCAL_GEMMA_MODELS_URL, { signal: AbortSignal.timeout(1_200) });
+    return resModels.ok;
   } catch {
     return false;
   }
 }
 
-export async function ensureLocalGemmaRunningInBackground() {
-  if (process.env.OPENBOT_ENABLE_LOCAL_GEMMA === "0") return false;
-  if (await isLocalGemmaServerOnline()) return true;
-
-  const gemmaRoot = join(homedir(), ".openbot", "gemma-vulkan");
-  const serverExe = join(gemmaRoot, "bin", "llama-server.exe");
-  const modelPath = join(gemmaRoot, "models", "gemma-4-E2B-it-Q4_0.gguf");
-  const logFile = join(gemmaRoot, "llama-server.log");
-
-  if (!existsSync(serverExe) || !existsSync(modelPath)) {
-    return false;
-  }
-
+function isProcessAlive(pid) {
+  const numPid = Number(pid);
+  if (!Number.isInteger(numPid) || numPid <= 0) return false;
   try {
-    logVibraAcp("INFO", "gemma.spawn_background", { serverExe, modelPath, port: 8080 });
-    const child = spawn(
-      serverExe,
-      [
-        "-m",
-        modelPath,
-        "--alias",
-        LOCAL_GEMMA_MODEL_ALIAS,
-        "-fa",
-        "on",
-        "--no-warmup",
-        "-c",
-        "4096",
-        "-t",
-        "6",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8080",
-        "--log-file",
-        logFile,
-      ],
-      {
-        cwd: dirname(serverExe),
-        detached: true,
-        stdio: "ignore",
-        windowsHide: true,
-      }
-    );
-    child.unref();
-  } catch (err) {
-    logVibraAcp("WARN", "gemma.spawn_failed", {
-      error: err instanceof Error ? err.message : String(err),
-    });
+    process.kill(numPid, 0);
+    return true;
+  } catch {
     return false;
   }
+}
 
-  for (let i = 0; i < 12; i++) {
-    await new Promise((r) => setTimeout(r, 400));
+function isGemmaLockActive() {
+  try {
+    if (!existsSync(GEMMA_LOCK_FILE)) return false;
+    const raw = readFileSync(GEMMA_LOCK_FILE, "utf8");
+    const data = JSON.parse(raw);
+    const startedAtMs =
+      typeof data?.startedAt === "number"
+        ? data.startedAt
+        : Date.parse(String(data?.startedAt || ""));
+    const isRecent = Number.isFinite(startedAtMs) && Date.now() - startedAtMs < 45_000;
+    const pidAlive = isProcessAlive(data?.pid);
+    return isRecent || pidAlive;
+  } catch {
+    return false;
+  }
+}
+
+function writeGemmaLock(pid) {
+  try {
+    mkdirSync(OPENBOT_APPDATA_DIR, { recursive: true });
+    writeFileSync(
+      GEMMA_LOCK_FILE,
+      JSON.stringify({ pid: Number(pid) || process.pid, startedAt: Date.now() }, null, 2),
+      "utf8"
+    );
+  } catch {}
+}
+
+async function pollLocalGemmaReady(maxAttempts = 25, delayMs = 400) {
+  for (let i = 0; i < maxAttempts; i++) {
+    await new Promise((r) => setTimeout(r, delayMs));
     if (await isLocalGemmaServerOnline()) {
       logVibraAcp("INFO", "gemma.ready", { attempt: i + 1 });
       return true;
     }
   }
   return false;
+}
+
+export async function ensureLocalGemmaRunningInBackground() {
+  if (process.env.OPENBOT_ENABLE_LOCAL_GEMMA === "0") return false;
+  if (await isLocalGemmaServerOnline()) return true;
+  if (_gemmaSpawnPromise) return await _gemmaSpawnPromise;
+
+  _gemmaSpawnPromise = (async () => {
+    try {
+      if (await isLocalGemmaServerOnline()) return true;
+
+      if (isGemmaLockActive()) {
+        logVibraAcp("INFO", "gemma.lock_active_waiting", { lockFile: GEMMA_LOCK_FILE });
+        return await pollLocalGemmaReady(30, 500);
+      }
+
+      const gemmaRoot = join(homedir(), ".openbot", "gemma-vulkan");
+      const serverExe = join(gemmaRoot, "bin", "llama-server.exe");
+      const modelPath = join(gemmaRoot, "models", "gemma-4-E2B-it-Q4_0.gguf");
+      const logFile = join(gemmaRoot, "llama-server.log");
+
+      if (!existsSync(serverExe) || !existsSync(modelPath)) {
+        return false;
+      }
+
+      try {
+        logVibraAcp("INFO", "gemma.spawn_background", { serverExe, modelPath, port: 8080 });
+        const child = spawn(
+          serverExe,
+          [
+            "-m",
+            modelPath,
+            "--alias",
+            LOCAL_GEMMA_MODEL_ALIAS,
+            "-fa",
+            "on",
+            "--no-warmup",
+            "-c",
+            "4096",
+            "-t",
+            "6",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8080",
+            "--log-file",
+            logFile,
+          ],
+          {
+            cwd: dirname(serverExe),
+            detached: true,
+            stdio: "ignore",
+            windowsHide: true,
+          }
+        );
+        writeGemmaLock(child.pid);
+        child.unref();
+      } catch (err) {
+        logVibraAcp("WARN", "gemma.spawn_failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return false;
+      }
+
+      return await pollLocalGemmaReady(20, 400);
+    } finally {
+      _gemmaSpawnPromise = null;
+    }
+  })();
+
+  return await _gemmaSpawnPromise;
+}
+
+function saveLastParsedSuggestion(parsed) {
+  if (!parsed || typeof parsed !== "object") return;
+  const record = {
+    contact: String(parsed.contact || "Contato WhatsApp"),
+    incoming: String(parsed.incoming || ""),
+    summary: String(parsed.summary || ""),
+    formal: String(parsed.formal || ""),
+    objetiva: String(parsed.objetiva || ""),
+    cordial: String(parsed.cordial || ""),
+    timestamp: Date.now(),
+  };
+  lastParsedSuggestion = record;
+  try {
+    mkdirSync(OPENBOT_APPDATA_DIR, { recursive: true });
+    writeFileSync(LAST_SUGGESTION_FILE, JSON.stringify(record, null, 2), "utf8");
+  } catch {}
+}
+
+function loadRecentParsedSuggestion() {
+  let candidate = lastParsedSuggestion;
+  if (!candidate) {
+    try {
+      if (existsSync(LAST_SUGGESTION_FILE)) {
+        candidate = JSON.parse(readFileSync(LAST_SUGGESTION_FILE, "utf8"));
+      }
+    } catch {}
+  }
+  if (!candidate || typeof candidate !== "object") return null;
+  const ts = Number(candidate.timestamp || 0);
+  if (!ts || Date.now() - ts > LAST_SUGGESTION_TTL_MS) {
+    clearLastParsedSuggestion();
+    return null;
+  }
+  lastParsedSuggestion = candidate;
+  return candidate;
+}
+
+function clearLastParsedSuggestion() {
+  lastParsedSuggestion = null;
+  try {
+    if (existsSync(LAST_SUGGESTION_FILE)) {
+      unlinkSync(LAST_SUGGESTION_FILE);
+    }
+  } catch {}
+}
+
+export async function runOpenBotWhatsAppSendCli(contact, text) {
+  const nodeBin = resolveStandaloneNodeExecutable();
+  const cliScript = resolveOpenBotCliMjs();
+  return await new Promise((resolve, reject) => {
+    execFile(
+      nodeBin,
+      [cliScript, "whatsapp", "send", contact, text, "--json"],
+      { timeout: 30_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
+          return;
+        }
+        try {
+          resolve(JSON.parse(stdout));
+        } catch {
+          resolve({ ok: true, raw: stdout });
+        }
+      }
+    );
+  });
 }
 
 export async function invokeLocalGemmaWhatsAppCopilot(userInput) {
@@ -555,6 +696,56 @@ export async function handleWhatsAppCopilotTurn(state, lastUserText, fullPromptT
     promptPreview: summarizePromptForLog(lastUserText),
   });
 
+  if (!isIncomingWhatsAppPrompt) {
+    const normalizedInput = trimmedUser
+      .toLowerCase()
+      .replace(/^[*"'“”‘’`]+|[*"'“”‘’`.!]+$/g, "")
+      .trim();
+
+    if (/^(ignorar|pular|skip|cancelar|n[aã]o)$/i.test(normalizedInput)) {
+      clearLastParsedSuggestion();
+      return "👍 Sugestão ignorada.";
+    }
+
+    const choiceMap = {
+      "1": { key: "formal", label: "1 (Formal)" },
+      formal: { key: "formal", label: "1 (Formal)" },
+      "opção 1": { key: "formal", label: "1 (Formal)" },
+      "opcao 1": { key: "formal", label: "1 (Formal)" },
+      "2": { key: "objetiva", label: "2 (Objetiva)" },
+      objetiva: { key: "objetiva", label: "2 (Objetiva)" },
+      "opção 2": { key: "objetiva", label: "2 (Objetiva)" },
+      "opcao 2": { key: "objetiva", label: "2 (Objetiva)" },
+      "3": { key: "cordial", label: "3 (Cordial)" },
+      cordial: { key: "cordial", label: "3 (Cordial)" },
+      "opção 3": { key: "cordial", label: "3 (Cordial)" },
+      "opcao 3": { key: "cordial", label: "3 (Cordial)" },
+    };
+    const matchedChoice = choiceMap[normalizedInput];
+    if (matchedChoice) {
+      const recent = loadRecentParsedSuggestion();
+      if (
+        recent &&
+        recent.contact &&
+        recent.contact !== "Contato WhatsApp" &&
+        recent[matchedChoice.key]
+      ) {
+        const chosenText = String(recent[matchedChoice.key]).trim();
+        const targetContact = String(recent.contact).trim();
+        try {
+          await runOpenBotWhatsAppSendCli(targetContact, chosenText);
+          clearLastParsedSuggestion();
+          const confirmMsg = `✅ Opção ${matchedChoice.label} enviada para **${targetContact}**: "${chosenText}"`;
+          appendSessionHistory(state, lastUserText, confirmMsg);
+          return confirmMsg;
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          return `❌ Falha ao enviar a Opção ${matchedChoice.label} para **${targetContact}**: ${errMsg}`;
+        }
+      }
+    }
+  }
+
   let aiReply = await invokeLocalGemmaWhatsAppCopilot(lastUserText);
   let providerLabel = "Gemma 4 E2B Local";
   if (!aiReply) {
@@ -567,6 +758,10 @@ export async function handleWhatsAppCopilotTurn(state, lastUserText, fullPromptT
   }
   appendSessionHistory(state, lastUserText, aiReply);
 
+  if (!isIncomingWhatsAppPrompt) {
+    return aiReply;
+  }
+
   const parsed = parseCopilotWhatsAppReply(lastUserText, aiReply);
   if (!parsed) {
     logVibraAcp("WARN", "popup.parse_empty", {
@@ -576,6 +771,8 @@ export async function handleWhatsAppCopilotTurn(state, lastUserText, fullPromptT
     });
     return aiReply;
   }
+
+  saveLastParsedSuggestion(parsed);
 
   const launched = await launchWhatsAppCopilotPopup(parsed, 30);
   if (launched) {

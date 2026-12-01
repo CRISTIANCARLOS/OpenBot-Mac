@@ -11,7 +11,6 @@ const CURSOR_API_ENDPOINT = "https://api2.cursor.sh";
 const CURRENT_PERIOD_USAGE_PATH = "/aiserver.v1.DashboardService/GetCurrentPeriodUsage";
 const PLAN_INFO_PATH = "/aiserver.v1.DashboardService/GetPlanInfo";
 const CURSOR_USAGE_TIMEOUT_MS = 10_000;
-const KEYCHAIN_TIMEOUT_MS = 3_000;
 const SECRET_TOOL_PATHS = ["/usr/bin/secret-tool", "/usr/local/bin/secret-tool"];
 const SECRET_SERVICE_ATTRIBUTES = ["service", "cursor-credentials", "account", "cursor-user"];
 const SECRET_SERVICE_MISS_REUSE_MS = 30 * 60_000;

@@ -35,10 +35,26 @@ export const FLOW_WATCHDOG_PENDING_FILE = join(OPENBOT_APPDATA_DIR, "flow-watchd
 export const VIBRA_CONFIG_FILE = join(OPENBOT_APPDATA_DIR, "vibra-config.json");
 
 export const BRIDGE_CHAT_URL = "http://127.0.0.1:18789/v1/chat/completions";
-export const DEFAULT_DIRECT_WEBHOOK_URL =
-  "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/" +
-  "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/" +
-  "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo";
+
+export function resolveDirectWebhookUrl() {
+  const envUrl =
+    process.env.VIBRA_STANDARD_BRIDGE_URL ||
+    process.env.OPENBOT_VIBRA_WEBHOOK_URL ||
+    process.env.VIBRA_SHAREPOINT_BRIDGE_URL;
+  if (envUrl && envUrl.trim()) return envUrl.trim();
+  try {
+    if (existsSync(VIBRA_CONFIG_FILE)) {
+      const cfg = JSON.parse(readFileSync(VIBRA_CONFIG_FILE, "utf8"));
+      const cfgUrl = cfg?.directWebhookUrl || cfg?.sharepoint_bridge_url;
+      if (typeof cfgUrl === "string" && cfgUrl.trim()) {
+        return cfgUrl.trim();
+      }
+    }
+  } catch {}
+  return "";
+}
+
+export const DEFAULT_DIRECT_WEBHOOK_URL = resolveDirectWebhookUrl();
 
 export function logVibraAcp(level, event, details = {}) {
   try {
@@ -123,20 +139,6 @@ export function resolveAutoSigsPipelineScript() {
     if (candidate && existsSync(candidate)) return candidate;
   }
   return candidates[1];
-}
-
-export function resolveDirectWebhookUrl() {
-  const envUrl = process.env.VIBRA_STANDARD_BRIDGE_URL || process.env.OPENBOT_VIBRA_WEBHOOK_URL;
-  if (envUrl && envUrl.trim()) return envUrl.trim();
-  try {
-    if (existsSync(VIBRA_CONFIG_FILE)) {
-      const cfg = JSON.parse(readFileSync(VIBRA_CONFIG_FILE, "utf8"));
-      if (typeof cfg?.directWebhookUrl === "string" && cfg.directWebhookUrl.trim()) {
-        return cfg.directWebhookUrl.trim();
-      }
-    }
-  } catch {}
-  return DEFAULT_DIRECT_WEBHOOK_URL;
 }
 
 export function isPendingTimestampFresh(filePath, isoTimestamp) {

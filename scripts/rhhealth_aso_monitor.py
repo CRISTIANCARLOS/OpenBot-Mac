@@ -60,20 +60,20 @@ SKILL_DATA_CSV = os.environ.get("REHEALTH_SKILL_DATA_CSV") or os.path.join(_SKIL
 LEGACY_OUTPUT_DIR = os.environ.get("REHEALTH_LEGACY_OUTPUT_DIR") or os.path.join(_HOME_DIR, "Downloads", "ASOs")
 
 DEFAULT_VIBRA_CONFIG = {
-    "rhhealth_user": "CRISTIAN.CARLOS",
-    "rhhealth_pass": "188228",
+    "rhhealth_user": os.environ.get("RHHEALTH_USER", ""),
+    "rhhealth_pass": os.environ.get("RHHEALTH_PASS", ""),
     "rhhealth_url": "https://portal.rhhealth.com.br/portal/",
     "sharepoint_bridge_url": (
-        "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/"
-        "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/"
-        "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
-        "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
+        os.environ.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+        or os.environ.get("VIBRA_STANDARD_BRIDGE_URL")
+        or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+        or ""
     ),
     "directWebhookUrl": (
-        "https://898c553e12ffe6c68b11bc7586165a.03.environment.api.powerplatform.com:443/"
-        "powerautomate/automations/direct/cu/28/workflows/3c7ce468c44a4eebb01cf7437864ed53/"
-        "triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0"
-        "&sig=E4VML_xpraG7Gt-1jW5hR7p0Vy5bzCndJWRyifPnbNo"
+        os.environ.get("VIBRA_STANDARD_BRIDGE_URL")
+        or os.environ.get("OPENBOT_VIBRA_WEBHOOK_URL")
+        or os.environ.get("VIBRA_SHAREPOINT_BRIDGE_URL")
+        or ""
     ),
     "sharepoint_site_url": "https://vibraenergia.sharepoint.com/teams/SSMAS-InspeeseRequisitosLegaisBAERI",
     "sharepoint_folder_path": "/SST_Entrada_Documentos/Recebidos",

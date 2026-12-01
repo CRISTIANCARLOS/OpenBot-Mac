@@ -83,7 +83,9 @@ describe("Zero-Telemetry guarantees", () => {
         );
       }
 
-      const resolved = Effect.isEffect(rawResult) ? await Effect.runPromise(rawResult) : await rawResult;
+      const resolved = Effect.isEffect(rawResult)
+        ? await Effect.runPromise(rawResult as Effect.Effect<unknown, unknown, never>)
+        : await rawResult;
       const normalized = resolved === true ? { status: "delivered" } : resolved;
       expect(normalized).toEqual({ status: "delivered" });
       expect(send).not.toHaveBeenCalled();
@@ -96,7 +98,9 @@ describe("Zero-Telemetry guarantees", () => {
         fetch: send as unknown as typeof fetch,
       });
       const rawResult: unknown = transport(SAMPLE_REPORT, new AbortController().signal);
-      const resolved = Effect.isEffect(rawResult) ? await Effect.runPromise(rawResult) : await rawResult;
+      const resolved = Effect.isEffect(rawResult)
+        ? await Effect.runPromise(rawResult as Effect.Effect<unknown, unknown, never>)
+        : await rawResult;
       const normalized = resolved === true ? { status: "delivered" } : resolved;
 
       expect(normalized).toEqual({ status: "delivered" });
@@ -136,13 +140,14 @@ describe("Zero-Telemetry guarantees", () => {
         services_ready_ms: 40,
         renderer_loaded_ms: 55,
         workspace_ready_ms: 70,
-        slowest_service_step: "database",
+        slowest_service_step: "preferences",
         slowest_service_step_ms: 15,
       });
 
       analytics.handleAgentEvent({
         type: "turn-started",
         agentId: "agent-1",
+        threadId: "thread-1",
         turnId: "turn-1",
         origin: "user",
       });
@@ -150,6 +155,7 @@ describe("Zero-Telemetry guarantees", () => {
       analytics.handleAgentEvent({
         type: "turn-completed",
         agentId: "agent-1",
+        threadId: "thread-1",
         turnId: "turn-1",
         status: "completed",
         origin: "user",

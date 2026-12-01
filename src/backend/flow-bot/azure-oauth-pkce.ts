@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import http from "node:http";
 import os from "node:os";
-import path from "node:path";
 
 /**
  * Microsoft Power Platform / Azure Logic Apps Public Multi-Tenant Client ID

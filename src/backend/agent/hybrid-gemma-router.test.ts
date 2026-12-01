@@ -30,8 +30,10 @@ import { runHybridFinishCheck } from "./finish-check";
 process.env.OPENBOT_CLI_LIBRARY_MODE = "1";
 process.env.LINKEDIN_CLI_LIBRARY_MODE = "1";
 
-const openbotCli = await import("../../../resources/cli/openbot-cli.mjs");
-const linkedinCli = await import("../../../resources/cli/linkedin-cli.mjs");
+// @ts-expect-error untyped mjs CLI module
+const openbotCli: any = await import("../../../resources/cli/openbot-cli.mjs");
+// @ts-expect-error untyped mjs CLI module
+const linkedinCli: any = await import("../../../resources/cli/linkedin-cli.mjs");
 
 const servers: Server[] = [];
 const automationServers: AutomationServer[] = [];

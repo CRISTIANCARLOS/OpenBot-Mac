@@ -20,7 +20,8 @@ import { AUTOMATION_TOKEN_FILE, AUTOMATION_URL_FILE } from "../backend/automatio
 import { AutomationServer, type AutomationServerOptions } from "./automation-server";
 
 process.env.OPENBOT_CLI_LIBRARY_MODE = "1";
-const cliModule = await import("../../resources/cli/openbot-cli.mjs");
+// @ts-expect-error untyped mjs CLI module
+const cliModule: any = await import("../../resources/cli/openbot-cli.mjs");
 
 async function runCli(argv: string[]): Promise<{ result: any; exitCode: number; text: string }> {
   const { positional, flags } = cliModule.parse(argv);
@@ -142,6 +143,7 @@ describe("openbot-cli & AutomationServer Full Admin API", () => {
       {
         provider: "claude",
         id: "claude/claude-sonnet-4-5",
+        name: "Claude Sonnet 4.5",
         label: "Claude Sonnet 4.5",
         description: "Fast and capable",
         defaultReasoningEffort: "medium",
@@ -150,6 +152,7 @@ describe("openbot-cli & AutomationServer Full Admin API", () => {
       {
         provider: "claude",
         id: "claude/claude-opus-4-6",
+        name: "Claude Opus 4.6",
         label: "Claude Opus 4.6",
         description: "Deep reasoning",
         defaultReasoningEffort: "high",
@@ -185,7 +188,7 @@ describe("openbot-cli & AutomationServer Full Admin API", () => {
         const stmt = db.prepare(sql);
         const rows = stmt.all() as Record<string, unknown>[];
         const columns = rows.length > 0 && rows[0] ? Object.keys(rows[0]) : [];
-        return { columns, rows };
+        return { columns, rows, rowCount: rows.length };
       } finally {
         db.close();
       }
@@ -288,7 +291,7 @@ describe("openbot-cli & AutomationServer Full Admin API", () => {
             preview: "",
             updatedAt: new Date().toISOString(),
             avatarSeed: id,
-            avatarHue: 180,
+            avatarHue: 185,
             avatarUrl: null,
           };
           agents.set(id, created);
@@ -424,9 +427,9 @@ describe("openbot-cli & AutomationServer Full Admin API", () => {
         }),
       listSkills: () => skills,
       queryDatabase: ({ sql, target }: { sql: string; target?: "main" | "shared" }) =>
-        Effect.sync(() => runSqlite(sql, target === "main" ? "main" : "shared", "query")),
+        Effect.sync(() => runSqlite(sql, target === "main" ? "main" : "shared", "query") as any),
       execDatabase: ({ sql, target }: { sql: string; target?: "main" | "shared" }) =>
-        Effect.sync(() => runSqlite(sql, target === "main" ? "main" : "shared", "exec")),
+        Effect.sync(() => runSqlite(sql, target === "main" ? "main" : "shared", "exec") as any),
     };
 
     const server = new AutomationServer(options);
