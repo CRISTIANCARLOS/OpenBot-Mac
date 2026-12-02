@@ -15,6 +15,7 @@ import { join } from "node:path";
 import tls from "node:tls";
 import {
   BRIDGE_CHAT_URL,
+  getAgentRuntimeConfig,
   logVibraAcp,
   resolveDirectWebhookUrl,
   resolveProjectScript,
@@ -220,9 +221,20 @@ export async function invokeViaPythonCliFallback(agentSchema, promptPayload) {
 }
 
 export async function invokeVibraStandardAgent(modelId, userText, history = []) {
-  const agentSchema = (modelId.includes("/") ? modelId.split("/").pop() : modelId) || "new_bot_Construtor_Anexo_O";
-  const promptPayload = buildPromptWithHistory(userText, history);
-  const webhookUrl = resolveDirectWebhookUrl();
+  const runtimeCfg = getAgentRuntimeConfig(modelId);
+  const rawSchema = runtimeCfg?.targetSchema || runtimeCfg?.schema || (modelId.includes("/") ? modelId.split("/").pop() : modelId);
+  const agentSchema = rawSchema || "new_bot_Construtor_Anexo_O";
+  const systemPromptPrefix =
+    typeof runtimeCfg?.systemPrompt === "string" && runtimeCfg.systemPrompt.trim()
+      ? `[INSTRUÇÕES DO AGENTE]:\n${runtimeCfg.systemPrompt.trim()}\n\n`
+      : typeof runtimeCfg?.instructions === "string" && runtimeCfg.instructions.trim()
+        ? `[INSTRUÇÕES DO AGENTE]:\n${runtimeCfg.instructions.trim()}\n\n`
+        : "";
+  const effectiveUserText = systemPromptPrefix ? `${systemPromptPrefix}${userText}` : userText;
+  const promptPayload = buildPromptWithHistory(effectiveUserText, history);
+  const webhookUrl =
+    (typeof runtimeCfg?.webhookUrl === "string" && runtimeCfg.webhookUrl.trim()) ||
+    resolveDirectWebhookUrl();
   const webhookHost = (() => {
     try {
       return new URL(webhookUrl).host;

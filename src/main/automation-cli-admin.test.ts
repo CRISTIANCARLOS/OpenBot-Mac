@@ -42,6 +42,8 @@ afterEach(async () => {
   delete process.env.OPENBOT_SHARED_DB_PATH;
   delete process.env.OPENBOT_MAIN_DB_PATH;
   delete process.env.OPENBOT_NO_AUTO_START;
+  delete process.env.OPENBOT_USER_DATA_DIR;
+  delete process.env.OPENBOT_VIBRA_CONFIG_FILE;
   for (const server of activeServers.splice(0)) {
     await Effect.runPromise(server.stop());
   }
@@ -1318,5 +1320,144 @@ describe("openbot-cli & AutomationServer Full Admin API", () => {
     });
     expect(trustedOriginHealth.status).toBe(200);
     expect(trustedOriginHealth.headers.get("access-control-allow-origin")).toBe("openbot-app://renderer");
+  });
+
+  it("supports zero-recompile MCP agent creation, dynamic ACP models, domain routes, and runtime configs", async () => {
+    const root = await makeTempDir("openbot-mcp-dynamic-");
+    process.env.OPENBOT_AUTOMATION_DIR = root;
+    process.env.OPENBOT_USER_DATA_DIR = root;
+    process.env.OPENBOT_MAIN_DB_PATH = join(root, "openbot.db");
+    process.env.OPENBOT_SHARED_DB_PATH = join(root, "agent-data.db");
+    process.env.OPENBOT_VIBRA_CONFIG_FILE = join(root, "vibra-config.json");
+    process.env.OPENBOT_NO_AUTO_START = "1";
+
+    const server = new AutomationServer({
+      root,
+      mainDatabasePath: join(root, "openbot.db"),
+      listAgents: () => [],
+      agentDefaults: () => ({ ...DEFAULT_AGENT_DEFAULTS, allowAutomation: true }),
+      listModels: () => [],
+      providerStatuses: () => [],
+      listRoutines: () => [],
+      runRoutine: () => Effect.succeed({ id: "run-1", deliveryId: "del-1" }),
+      sendMessage: () =>
+        Effect.succeed({
+          messageId: "msg-mcp-1",
+          deliveryId: "del-mcp-1",
+          status: "queued" as const,
+          queuedAhead: 0,
+          deliveries: [],
+        }),
+      getLocalAttention: () => ({ prompts: [], approvals: [], browserTakeovers: [] }),
+      respondToLocalAttention: () => Effect.void,
+      delivery: () => ({ recipientAgentId: "agent-1", status: "completed", turnId: "t-1", error: null }),
+      turnAnswer: () => "Done via MCP",
+      updateAgent: (input) =>
+        Effect.succeed({
+          id: input.agentId,
+          name: input.name ?? "Updated Agent",
+          provider: input.provider ?? "opencode",
+          model: input.model ?? "vibra-standard/new_AgenteJuridico",
+          reasoningEffort: input.reasoningEffort ?? "high",
+          providerAccountId: undefined,
+        }),
+      clearAgentContext: () => Effect.void,
+    });
+    activeServers.push(server);
+    await Effect.runPromise(server.sync());
+
+    // 1. Create an agent via MCP tool using provider: "vibra-standard" and a brand-new model schema + dynamic config
+    const createdRes = await cliModule.dispatchOpenBotMcpTool("openbot_agent_create", {
+      name: "Agente Jurídico Contratos",
+      provider: "vibra-standard",
+      model: "new_AgenteJuridicoContratos",
+      description: "Especialista em análise de cláusulas contratuais sem recompilar",
+      instructions: "Analise minutas com foco em SLA e LGPD.",
+      webhookUrl: "https://example.vibra.local/webhook/juridico",
+      triggerKeywords: ["[JURIDICO_CHECK]", "analisar minuta"],
+      handlerType: "webhook",
+    });
+    expect(createdRes.agent.name).toBe("Agente Jurídico Contratos");
+    expect(createdRes.agent.provider).toBe("opencode");
+    expect(createdRes.agent.model).toBe("vibra-standard/new_AgenteJuridicoContratos");
+    expect(createdRes.agent.dynamicConfig?.webhookUrl).toBe("https://example.vibra.local/webhook/juridico");
+
+    // 2. Verify dynamic ACP model was registered in vibra-config.json & visible to getDynamicStandardModels()
+    // @ts-expect-error untyped mjs module
+    const acpPaths: any = await import("../../scripts/vibra-acp/logging-and-paths.mjs");
+    const dynamicModels = acpPaths.getDynamicStandardModels();
+    const foundDynamicModel = dynamicModels.find(
+      (m: any) => m.id === "vibra-standard/new_AgenteJuridicoContratos",
+    );
+    expect(foundDynamicModel).toBeDefined();
+    expect(foundDynamicModel.webhookUrl).toBe("https://example.vibra.local/webhook/juridico");
+
+    // 3. Register a dynamic script route via MCP and execute it through handleDynamicDomainRoutes()
+    const customScriptPath = join(root, "custom_bot_script.mjs");
+    await writeFile(
+      customScriptPath,
+      `const prompt = process.argv.slice(2).join(" "); console.log(JSON.stringify({ reply: "Dynamic Script Bot processed: " + prompt }));\n`,
+      "utf8",
+    );
+    const routeUpsert = await cliModule.dispatchOpenBotMcpTool("openbot_domain_route_upsert", {
+      id: "route-custom-script",
+      name: "Bot Script Dinâmico",
+      keywords: ["[RUN_CUSTOM_SCRIPT]"],
+      handlerType: "script",
+      scriptPath: customScriptPath,
+      runtime: "node",
+    });
+    expect(routeUpsert.ok).toBe(true);
+    expect(routeUpsert.route.id).toBe("route-custom-script");
+
+    // @ts-expect-error untyped mjs module
+    const domainBots: any = await import("../../scripts/vibra-acp/domain-bots.mjs");
+    const sessionState = { id: "ses_test", model: "vibra-standard/new_AgenteJuridicoContratos", history: [] };
+    const scriptReply = await domainBots.handleDynamicDomainRoutes(
+      sessionState,
+      "[RUN_CUSTOM_SCRIPT] lote 42",
+      "[RUN_CUSTOM_SCRIPT] lote 42",
+    );
+    expect(scriptReply).toContain("Dynamic Script Bot processed: [RUN_CUSTOM_SCRIPT] lote 42");
+
+    // 4. Update runtime config via MCP (openbot_config_set & openbot_config_get)
+    const cfgSet = await cliModule.dispatchOpenBotMcpTool("openbot_config_set", {
+      vibraConfig: {
+        sharepoint_site_url: "https://vibra.sharepoint.com/sites/SSMA-Novo",
+        custom_flag: "active-via-mcp",
+      },
+      glassmorphism: true,
+    });
+    expect(cfgSet.ok).toBe(true);
+
+    const cfgGet = await cliModule.dispatchOpenBotMcpTool("openbot_config_get", {});
+    expect(cfgGet.vibraConfig.sharepoint_site_url).toBe("https://vibra.sharepoint.com/sites/SSMA-Novo");
+    expect(cfgGet.vibraConfig.custom_flag).toBe("active-via-mcp");
+
+    // 5. Verify HTTP JSON-RPC 2.0 MCP endpoint (/v1/mcp/rpc) on AutomationServer
+    const serverUrl = (await readFile(join(root, AUTOMATION_URL_FILE), "utf8")).trim();
+    const serverToken = (await readFile(join(root, AUTOMATION_TOKEN_FILE), "utf8")).trim();
+    const rpcRes = await fetch(`${serverUrl}/v1/mcp/rpc`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${serverToken}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "openbot_agent_list",
+          arguments: {},
+        },
+      }),
+    });
+    expect(rpcRes.status).toBe(200);
+    const rpcJson = (await rpcRes.json()) as any;
+    expect(rpcJson.result.isError).toBe(false);
+    const listedPayload = JSON.parse(rpcJson.result.content[0].text);
+    expect(listedPayload.agents).toHaveLength(1);
+    expect(listedPayload.agents[0].name).toBe("Agente Jurídico Contratos");
   });
 });

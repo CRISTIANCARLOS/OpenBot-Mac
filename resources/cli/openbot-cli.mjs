@@ -32,13 +32,22 @@ export const USAGE = `Usage:
   openbot-cli health [--free-ram] [--json]
 
   openbot-cli agent list [--json]
-  openbot-cli agent create <name> [--provider <p>] [--model <m>] [--effort <e>] [--title <t>] [--description <d>] [--instructions <text>] [--access full|workspace|ask] [--computer-use on|off] [--task <initialTask>] [--account <id|default>] [--json]
+  openbot-cli agent create <name> [--provider <p>] [--model <m>] [--effort <e>] [--title <t>] [--description <d>] [--instructions <text>] [--access full|workspace|ask] [--computer-use on|off] [--task <initialTask>] [--account <id|default>] [--webhook <url>] [--system-prompt <text>] [--keywords <k1,k2>] [--handler-type <standard_agent|webhook|script|local_gemma>] [--script <path>] [--runtime <python|node|powershell>] [--target-schema <schema>] [--json]
   openbot-cli agent get <agent> [--json]
-  openbot-cli agent update <agent> [--name <n>] [--title <t>] [--description <d>] [--provider <p>] [--model <m>] [--effort <e>] [--account <id|default>] [--access full|workspace|ask] [--computer-use on|off] [--instructions <text>] [--json]
+  openbot-cli agent update <agent> [--name <n>] [--title <t>] [--description <d>] [--provider <p>] [--model <m>] [--effort <e>] [--account <id|default>] [--access full|workspace|ask] [--computer-use on|off] [--instructions <text>] [--webhook <url>] [--system-prompt <text>] [--keywords <k1,k2>] [--handler-type <t>] [--script <path>] [--runtime <r>] [--target-schema <schema>] [--json]
   openbot-cli agent delete <agent> [--json]
   openbot-cli agent set-account <agent> <accountId|default> [--json]
   openbot-cli agent set-model <agent> <model> [--effort <effort>] [--provider <provider>] [--json]
   openbot-cli agent new-chat <agent> [--json]
+
+  openbot-cli config get [key] [--reveal-secrets] [--json]
+  openbot-cli config set [key=value ...] [--json-patch '{"..."}'] [--webhook <url>] [--glassmorphism on|off] [--json]
+  openbot-cli config model-list [--json]
+  openbot-cli config model-add <id> [name] [--description <d>] [--webhook <url>] [--system-prompt <text>] [--target-schema <schema>] [--json]
+  openbot-cli config model-remove <id> [--json]
+  openbot-cli config route-list [--json]
+  openbot-cli config route-add <id> [name] [--keywords <k1,k2>] [--model-match <m>] [--type <webhook|script|standard_agent|local_gemma>] [--webhook <url>] [--script <path>] [--runtime <python|node|powershell>] [--system-prompt <text>] [--target-schema <schema>] [--json]
+  openbot-cli config route-remove <id> [--json]
 
   openbot-cli models [--provider <p>] [--json]
   openbot-cli defaults set [--provider <p>] [--model <m>] [--effort <e>] [--access full|workspace|ask] [--allow-automation on|off] [--allow-new-chat on|off] [--runs-per-hour <n>] [--json]
@@ -55,6 +64,8 @@ export const USAGE = `Usage:
   openbot-cli channel create <name> [--members <a1,a2>] [--lead <agent>] [--instructions <text>] [--title <t>] [--json]
   openbot-cli channel send <channelIdOrName> <text> [--recipient <agent>] [--json]
 
+  openbot-cli mcp serve
+  openbot-cli mcp install-client [--codex] [--claude] [--json]
   openbot-cli mcp list [--json]
   openbot-cli mcp add <name> [--command <cmd>] [--args <a1,a2>] [--url <url>] [--env <K=V,K2=V2>] [--cwd <dir>] [--id <id>] [--json]
   openbot-cli mcp remove <idOrName> [--json]
@@ -522,6 +533,25 @@ const VALUED_FLAGS = new Set([
   "--contact",
   "--index",
   "--reply",
+  "--webhook",
+  "--webhook-url",
+  "--system-prompt",
+  "--keywords",
+  "--trigger-keywords",
+  "--handler-type",
+  "--type",
+  "--script",
+  "--script-path",
+  "--script-args",
+  "--runtime",
+  "--target-schema",
+  "--schema",
+  "--model-match",
+  "--json-patch",
+  "--key",
+  "--value",
+  "--glassmorphism",
+  "--theme",
 ]);
 
 const BOOLEAN_FLAGS = new Set([
@@ -533,6 +563,11 @@ const BOOLEAN_FLAGS = new Set([
   "--route-only",
   "--clear-digest",
   "--free-ram",
+  "--reveal-secrets",
+  "--codex",
+  "--claude",
+  "--register-in-openbot",
+  "--create-local-agent",
 ]);
 
 /**
@@ -851,8 +886,11 @@ export async function main(positional, flags) {
       if (!reference || rest.length > 2) throw new CliError(USAGE, EXIT.usage);
       const name = reference.trim();
       if (!name) throw new CliError("Agent name cannot be empty.", EXIT.usage);
-      const provider = flags.get("--provider");
-      const model = flags.get("--model");
+      const rawProvider = flags.get("--provider");
+      const rawModel = flags.get("--model");
+      const normalized = await normalizeCliProviderAndModel(rawProvider, rawModel, name, flags);
+      const provider = normalized.provider;
+      const model = normalized.model;
       const effort = flags.get("--effort");
       const title = flags.get("--title");
       const description = flags.get("--description");
@@ -862,6 +900,7 @@ export async function main(positional, flags) {
       const allowAutomation = parseBooleanOption(flags.get("--allow-automation"), "--allow-automation");
       const initialTask = flags.get("--task");
       const account = flags.get("--account");
+      const dynamicFields = extractDynamicAgentFlags(flags);
 
       if (typeof access === "string" && !["full", "workspace", "ask"].includes(access)) {
         throw new CliError(`Invalid --access "${access}". Expected full, workspace, or ask.`, EXIT.usage);
@@ -886,11 +925,19 @@ export async function main(positional, flags) {
         ...(computerUse !== undefined ? { computerUse } : {}),
         ...(allowAutomation !== undefined ? { allowAutomation } : {}),
         ...(typeof initialTask === "string" ? { initialTask, initialMessage: initialTask } : {}),
+        ...dynamicFields,
       };
 
       const target = await connection();
       const res = await request(target, "POST", "/v1/agents", body);
       const created = res?.agent ?? res;
+      await persistDynamicAgentConfigDirect({
+        agentId: created.id,
+        agentName: created.name ?? name,
+        model: created.model ?? model,
+        instructions: typeof instructions === "string" ? instructions : undefined,
+        ...dynamicFields,
+      });
       return {
         result: { agent: created },
         exitCode: EXIT.done,
@@ -916,14 +963,18 @@ export async function main(positional, flags) {
       const name = flags.get("--name");
       const title = flags.get("--title");
       const description = flags.get("--description");
-      const provider = flags.get("--provider");
-      const model = flags.get("--model");
+      const rawProvider = flags.get("--provider");
+      const rawModel = flags.get("--model");
+      const normalized = await normalizeCliProviderAndModel(rawProvider, rawModel, typeof name === "string" ? name : undefined, flags);
+      const provider = normalized.provider;
+      const model = normalized.model;
       const effort = flags.get("--effort");
       const account = flags.get("--account");
       const access = flags.get("--access");
       const computerUse = parseBooleanOption(flags.get("--computer-use"), "--computer-use");
       const allowAutomation = parseBooleanOption(flags.get("--allow-automation"), "--allow-automation");
       const instructions = flags.get("--instructions");
+      const dynamicFields = extractDynamicAgentFlags(flags);
 
       if (typeof access === "string" && !["full", "workspace", "ask"].includes(access)) {
         throw new CliError(`Invalid --access "${access}". Expected full, workspace, or ask.`, EXIT.usage);
@@ -947,6 +998,7 @@ export async function main(positional, flags) {
         ...(computerUse !== undefined ? { computerUse } : {}),
         ...(allowAutomation !== undefined ? { allowAutomation } : {}),
         ...(typeof instructions === "string" ? { instructions } : {}),
+        ...dynamicFields,
       };
 
       if (Object.keys(body).length === 0) {
@@ -957,6 +1009,13 @@ export async function main(positional, flags) {
       const agent = await findAgent(target, reference);
       const res = await request(target, "PATCH", `/v1/agents/${encodeURIComponent(agent.id)}`, body);
       const updated = res?.agent ?? res;
+      await persistDynamicAgentConfigDirect({
+        agentId: updated.id ?? agent.id,
+        agentName: updated.name ?? agent.name,
+        model: updated.model ?? model ?? agent.model,
+        instructions: typeof instructions === "string" ? instructions : undefined,
+        ...dynamicFields,
+      });
       return {
         result: { agent: updated },
         exitCode: EXIT.done,
@@ -1377,12 +1436,15 @@ export async function main(positional, flags) {
     throw new CliError(USAGE, EXIT.usage);
   }
 
-  // 10. openbot-cli mcp [serve|list|add|remove] ...
+  // 10. openbot-cli mcp [serve|install-client|list|add|remove] ...
   if (command === "mcp" || command === "mcp-server") {
     const [action, arg1] = rest;
     if (command === "mcp-server" || !action || action === "serve" || action === "stdio") {
       await runOpenBotMcpStdioServer();
       return { result: { ok: true, mcpStdio: true }, exitCode: EXIT.done, text: "" };
+    }
+    if (action === "install-client" || action === "install" || action === "setup") {
+      return await installOpenBotMcpClientConfigs(flags);
     }
     const target = await connection();
 
@@ -2499,6 +2561,11 @@ export async function main(positional, flags) {
     return await executeHealthCommandDirect({ freeRam });
   }
 
+  // 25. openbot-cli config <get|set|model-list|model-add|model-remove|route-list|route-add|route-remove> ...
+  if (command === "config" || command === "cfg") {
+    return await executeConfigCommand(rest, flags);
+  }
+
   throw new CliError(USAGE, EXIT.usage);
 }
 
@@ -2522,6 +2589,15 @@ function skillsLibraryDir() {
     return process.env.OPENBOT_SKILLS_LIBRARY_DIR.trim();
   }
   const primary = join(homedir(), ".agents", "skills-library");
+  if (existsSync(primary)) return primary;
+  const dotSkillsLib = join(homedir(), ".skills-library");
+  if (existsSync(dotSkillsLib)) return dotSkillsLib;
+  if (process.platform === "win32" && process.env.USERNAME) {
+    const winUserDotLib = join("C:\\Users", process.env.USERNAME, ".skills-library");
+    if (existsSync(winUserDotLib)) return winUserDotLib;
+    const winUserAgentsLib = join("C:\\Users", process.env.USERNAME, ".agents", "skills-library");
+    if (existsSync(winUserAgentsLib)) return winUserAgentsLib;
+  }
   if (!existsSync(primary) && process.platform === "darwin" && process.env.USER) {
     const userPath = join("/Users", process.env.USER, ".agents", "skills-library");
     if (existsSync(userPath)) return userPath;
@@ -2653,6 +2729,26 @@ async function loadLocalSkillsCatalog() {
     }
   } catch {
     try {
+      const rawTsv = await readFile(join(libDir, "index.tsv"), "utf8");
+      for (const line of rawTsv.split(/\r?\n/)) {
+        if (!line.trim() || line.startsWith("name\t")) continue;
+        const [rawName, rawFolder, rawDesc, rawPath] = line.split("\t");
+        const id = (rawFolder?.trim() || rawName?.trim() || "");
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        results.push({
+          id,
+          skillId: id,
+          slug: id,
+          name: rawName?.trim() || id,
+          description: rawDesc?.trim() || "",
+          path: rawPath?.trim() || join(libDir, "skills", id, "SKILL.md"),
+          origin: "skills-library",
+        });
+      }
+    } catch {}
+    if (results.filter((r) => r.origin === "skills-library").length === 0) {
+    try {
       const libEntries = await readdir(libDir, { withFileTypes: true });
       for (const entry of libEntries) {
         if (entry.name.startsWith(".") || entry.name === "index.json" || seen.has(entry.name)) continue;
@@ -2673,6 +2769,7 @@ async function loadLocalSkillsCatalog() {
         } catch {}
       }
     } catch {}
+    }
   }
 
   cachedCliSkillsCatalog = results;
@@ -2781,6 +2878,7 @@ async function readLocalSkillOnDemand(skillId) {
   const candidates = [
     join(activeDir, normalized, "SKILL.md"),
     join(libDir, normalized, "SKILL.md"),
+    join(libDir, "skills", normalized, "SKILL.md"),
     join(libDir, normalized, "README.md"),
   ];
 
@@ -3870,44 +3968,637 @@ async function executeWhatsAppContactMemoryDirect(input) {
   };
 }
 
-const OPENBOT_MCP_TOOLS = [
+function resolveVibraConfigFilePath() {
+  if (process.env.OPENBOT_VIBRA_CONFIG_FILE && process.env.OPENBOT_VIBRA_CONFIG_FILE.trim()) {
+    return process.env.OPENBOT_VIBRA_CONFIG_FILE.trim();
+  }
+  return join(userDataDir(), "vibra-config.json");
+}
+
+function resolveCustomProvidersFilePath() {
+  return join(userDataDir(), "openbot-custom-providers-v1.json");
+}
+
+async function readVibraConfigDirect() {
+  const filePath = resolveVibraConfigFilePath();
+  try {
+    const raw = (await readFile(filePath, "utf8")).replace(/^\uFEFF/, "");
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return { filePath, config: parsed };
+    }
+  } catch {}
+  return { filePath, config: {} };
+}
+
+async function writeVibraConfigDirect(configObj) {
+  const filePath = resolveVibraConfigFilePath();
+  await mkdir(dirname(filePath), { recursive: true, mode: 0o700 });
+  const tmpPath = `${filePath}.${randomUUID()}.tmp`;
+  await writeFile(tmpPath, `${JSON.stringify(configObj, null, 2)}\n`, "utf8");
+  try {
+    await copyFile(tmpPath, filePath);
+  } finally {
+    await rm(tmpPath, { force: true });
+  }
+  return filePath;
+}
+
+async function ensureCustomProviderModelDirect(shortSchema, displayName) {
+  const filePath = resolveCustomProvidersFilePath();
+  let data = { version: 1, providers: [] };
+  try {
+    if (existsSync(filePath)) {
+      const raw = (await readFile(filePath, "utf8")).replace(/^\uFEFF/, "");
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") data = parsed;
+    }
+  } catch {}
+  if (!Array.isArray(data.providers)) data.providers = [];
+  let vibra = data.providers.find((p) => p && p.id === "vibra-standard");
+  if (!vibra) {
+    vibra = {
+      id: "vibra-standard",
+      name: "Vibra Standard Agent (Power Automate)",
+      baseUrl: "http://127.0.0.1:18789/v1",
+      models: [],
+      secret: null,
+    };
+    data.providers.push(vibra);
+  }
+  if (!Array.isArray(vibra.models)) vibra.models = [];
+  const existingIdx = vibra.models.findIndex((m) => (typeof m === "string" ? m : m?.id) === shortSchema);
+  if (existingIdx >= 0) {
+    if (displayName && typeof vibra.models[existingIdx] === "object") {
+      vibra.models[existingIdx].name = displayName;
+    }
+  } else {
+    vibra.models.push({ id: shortSchema, name: displayName || shortSchema });
+  }
+  await mkdir(dirname(filePath), { recursive: true, mode: 0o700 });
+  await writeFile(filePath, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+}
+
+function extractDynamicAgentFlags(flags) {
+  /** @type {Record<string, any>} */
+  const out = {};
+  const webhookUrl = flags.get("--webhook") ?? flags.get("--webhook-url");
+  if (typeof webhookUrl === "string" && webhookUrl.trim()) out.webhookUrl = webhookUrl.trim();
+  const systemPrompt = flags.get("--system-prompt");
+  if (typeof systemPrompt === "string" && systemPrompt.trim()) out.systemPrompt = systemPrompt.trim();
+  const rawKeywords = flags.get("--keywords") ?? flags.get("--trigger-keywords");
+  if (typeof rawKeywords === "string" && rawKeywords.trim()) {
+    const kw = rawKeywords.split(",").map((k) => k.trim()).filter(Boolean);
+    out.triggerKeywords = kw;
+    out.keywords = kw;
+  }
+  const handlerType = flags.get("--handler-type") ?? flags.get("--type");
+  if (typeof handlerType === "string" && handlerType.trim()) out.handlerType = handlerType.trim();
+  const scriptPath = flags.get("--script") ?? flags.get("--script-path");
+  if (typeof scriptPath === "string" && scriptPath.trim()) out.scriptPath = scriptPath.trim();
+  const scriptArgs = flags.get("--script-args");
+  if (typeof scriptArgs === "string" && scriptArgs.trim()) {
+    out.scriptArgs = scriptArgs.split(",").map((a) => a.trim()).filter(Boolean);
+  }
+  const runtime = flags.get("--runtime");
+  if (typeof runtime === "string" && runtime.trim()) out.runtime = runtime.trim();
+  const targetSchema = flags.get("--target-schema") ?? flags.get("--schema");
+  if (typeof targetSchema === "string" && targetSchema.trim()) out.targetSchema = targetSchema.trim();
+  return out;
+}
+
+async function normalizeCliProviderAndModel(rawProvider, rawModel, agentName, flags) {
+  let provider = typeof rawProvider === "string" ? rawProvider.trim() : undefined;
+  let model = typeof rawModel === "string" ? rawModel.trim() : undefined;
+  if (provider === "vibra-standard") {
+    provider = "opencode";
+    if (model && !model.includes("/")) {
+      model = `vibra-standard/${model}`;
+    }
+  }
+  if (model && model.startsWith("new_") && !model.includes("/") && (!provider || provider === "opencode")) {
+    model = `vibra-standard/${model}`;
+    if (!provider) provider = "opencode";
+  }
+  if (model && model.startsWith("vibra-standard/") && !provider) {
+    provider = "opencode";
+  }
+  if (model && model.startsWith("vibra-standard/")) {
+    const shortSchema = model.split("/").pop() || model;
+    const dynamicFields = flags ? extractDynamicAgentFlags(flags) : {};
+    await upsertDynamicAcpModelDirect({
+      id: model,
+      schema: shortSchema,
+      name: agentName || shortSchema,
+      ...dynamicFields,
+    });
+  }
+  return { provider, model };
+}
+
+async function upsertDynamicAcpModelDirect(input) {
+  const rawId = String(input.id || input.model || input.schema || "").trim();
+  if (!rawId) throw new CliError("Model id or schema is required.", EXIT.usage);
+  const fullId = rawId.includes("/") ? rawId : `vibra-standard/${rawId}`;
+  const shortSchema = fullId.split("/").pop() || fullId;
+  const name = String(input.name || shortSchema).trim();
+  const { config } = await readVibraConfigDirect();
+  const customModels = Array.isArray(config.customModels) ? [...config.customModels] : [];
+  const idx = customModels.findIndex(
+    (m) => m && typeof m === "object" && (m.id === fullId || m.schema === shortSchema),
+  );
+  const entry = {
+    ...(idx >= 0 ? customModels[idx] : {}),
+    ...input,
+    id: fullId,
+    schema: shortSchema,
+    name,
+    updatedAt: new Date().toISOString(),
+  };
+  if (idx >= 0) customModels[idx] = entry;
+  else customModels.push(entry);
+  config.customModels = customModels;
+  const filePath = await writeVibraConfigDirect(config);
+  await ensureCustomProviderModelDirect(shortSchema, name);
+  return { filePath, model: entry, customModels };
+}
+
+async function removeDynamicAcpModelDirect(idOrSchema) {
+  const fullId = idOrSchema.includes("/") ? idOrSchema : `vibra-standard/${idOrSchema}`;
+  const shortSchema = fullId.split("/").pop() || fullId;
+  const { config } = await readVibraConfigDirect();
+  const before = Array.isArray(config.customModels) ? config.customModels : [];
+  const after = before.filter(
+    (m) => !m || (m.id !== fullId && m.id !== idOrSchema && m.schema !== shortSchema),
+  );
+  config.customModels = after;
+  const filePath = await writeVibraConfigDirect(config);
+  return { filePath, id: fullId, deleted: after.length < before.length, customModels: after };
+}
+
+async function upsertDynamicDomainRouteDirect(input) {
+  const rawId = String(input.id || input.name || "").trim();
+  if (!rawId) throw new CliError("Route id or name is required.", EXIT.usage);
+  const id = String(input.id || `route-${rawId.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")}`).trim();
+  const name = String(input.name || id).trim();
+  const keywords = Array.isArray(input.keywords)
+    ? input.keywords.map((k) => String(k).trim()).filter(Boolean)
+    : Array.isArray(input.triggerKeywords)
+      ? input.triggerKeywords.map((k) => String(k).trim()).filter(Boolean)
+      : typeof input.keywords === "string"
+        ? input.keywords.split(",").map((k) => k.trim()).filter(Boolean)
+        : [];
+  const handlerType = String(
+    input.handlerType || input.type || (input.scriptPath ? "script" : input.webhookUrl ? "webhook" : "standard_agent"),
+  ).trim();
+  const { config } = await readVibraConfigDirect();
+  const domainRoutes = Array.isArray(config.domainRoutes) ? [...config.domainRoutes] : [];
+  const idx = domainRoutes.findIndex((r) => r && typeof r === "object" && r.id === id);
+  const entry = {
+    ...(idx >= 0 ? domainRoutes[idx] : {}),
+    ...input,
+    id,
+    name,
+    enabled: input.enabled !== false,
+    handlerType,
+    keywords,
+    triggerKeywords: keywords,
+    updatedAt: new Date().toISOString(),
+  };
+  if (idx >= 0) domainRoutes[idx] = entry;
+  else domainRoutes.push(entry);
+  config.domainRoutes = domainRoutes;
+  const filePath = await writeVibraConfigDirect(config);
+  return { filePath, route: entry, domainRoutes };
+}
+
+async function removeDynamicDomainRouteDirect(routeId) {
+  const { config } = await readVibraConfigDirect();
+  const before = Array.isArray(config.domainRoutes) ? config.domainRoutes : [];
+  const after = before.filter(
+    (r) => !r || (r.id !== routeId && String(r.name || "").toLowerCase() !== routeId.toLowerCase()),
+  );
+  config.domainRoutes = after;
+  const filePath = await writeVibraConfigDirect(config);
+  return { filePath, id: routeId, deleted: after.length < before.length, domainRoutes: after };
+}
+
+async function persistDynamicAgentConfigDirect(input) {
+  const hasExtra =
+    input.webhookUrl !== undefined ||
+    input.systemPrompt !== undefined ||
+    input.triggerKeywords !== undefined ||
+    input.handlerType !== undefined ||
+    input.scriptPath !== undefined ||
+    input.runtime !== undefined ||
+    input.targetSchema !== undefined;
+  const modelStr = String(input.model || "").trim();
+  if (!hasExtra && !modelStr.startsWith("vibra-standard/")) return;
+
+  const { config } = await readVibraConfigDirect();
+  if (!config.agentConfigs || typeof config.agentConfigs !== "object") {
+    config.agentConfigs = {};
+  }
+  const shortSchema = modelStr.includes("/") ? modelStr.split("/").pop() || modelStr : modelStr;
+  const baseEntry = {
+    ...(config.agentConfigs[modelStr] || config.agentConfigs[shortSchema] || {}),
+    ...(input.agentId ? { agentId: input.agentId } : {}),
+    ...(input.agentName ? { agentName: input.agentName } : {}),
+    ...(modelStr ? { model: modelStr, schema: shortSchema } : {}),
+    ...(input.webhookUrl ? { webhookUrl: input.webhookUrl } : {}),
+    ...(input.systemPrompt
+      ? { systemPrompt: input.systemPrompt }
+      : input.instructions
+        ? { systemPrompt: input.instructions }
+        : {}),
+    ...(input.triggerKeywords ? { triggerKeywords: input.triggerKeywords, keywords: input.triggerKeywords } : {}),
+    ...(input.handlerType ? { handlerType: input.handlerType } : {}),
+    ...(input.scriptPath ? { scriptPath: input.scriptPath } : {}),
+    ...(input.scriptArgs ? { scriptArgs: input.scriptArgs } : {}),
+    ...(input.runtime ? { runtime: input.runtime } : {}),
+    ...(input.targetSchema ? { targetSchema: input.targetSchema } : {}),
+    updatedAt: new Date().toISOString(),
+  };
+  if (modelStr) {
+    config.agentConfigs[modelStr] = baseEntry;
+    config.agentConfigs[shortSchema] = baseEntry;
+  }
+  if (input.agentId) {
+    config.agentConfigs[input.agentId] = baseEntry;
+  }
+  await writeVibraConfigDirect(config);
+
+  if (hasExtra && (input.triggerKeywords?.length || input.handlerType || input.scriptPath || input.webhookUrl)) {
+    await upsertDynamicDomainRouteDirect({
+      id: `route-${shortSchema || input.agentId || "custom"}`,
+      name: input.agentName || shortSchema || "Custom Route",
+      modelMatch: shortSchema || undefined,
+      ...baseEntry,
+    });
+  }
+}
+
+async function executeConfigCommand(rest, flags) {
+  const [action = "get", arg1, arg2] = rest;
+  const revealSecrets = flags.has("--reveal-secrets");
+  const runningTarget = await readConnectionFiles();
+  const isOnline = runningTarget ? await isTargetReachable(runningTarget) : false;
+
+  if (action === "get" || action === "show" || action === "list") {
+    if (isOnline && runningTarget) {
+      try {
+        const qs = revealSecrets ? "?revealSecrets=1" : "";
+        const res = await requestOnce(runningTarget, "GET", `/v1/config${qs}`);
+        if (arg1 && res?.vibraConfig && Object.prototype.hasOwnProperty.call(res.vibraConfig, arg1)) {
+          return {
+            result: { ok: true, mode: "api", key: arg1, value: res.vibraConfig[arg1] },
+            exitCode: EXIT.done,
+            text: JSON.stringify(res.vibraConfig[arg1], null, 2),
+          };
+        }
+        return {
+          result: { ok: true, mode: "api", ...res },
+          exitCode: EXIT.done,
+          text: JSON.stringify(res, null, 2),
+        };
+      } catch {}
+    }
+    const { filePath, config } = await readVibraConfigDirect();
+    const masked = { ...config };
+    if (!revealSecrets) {
+      for (const k of ["rhhealth_pass", "RHHEALTH_PASS", "apiKey", "api_key"]) {
+        if (typeof masked[k] === "string" && masked[k]) masked[k] = "***REDACTED***";
+      }
+    }
+    if (arg1) {
+      return {
+        result: { ok: true, mode: "direct-file", configPath: filePath, key: arg1, value: masked[arg1] ?? null },
+        exitCode: EXIT.done,
+        text: JSON.stringify(masked[arg1] ?? null, null, 2),
+      };
+    }
+    return {
+      result: {
+        ok: true,
+        mode: "direct-file",
+        configPath: filePath,
+        vibraConfig: masked,
+        acpModels: Array.isArray(config.customModels) ? config.customModels : [],
+        domainRoutes: Array.isArray(config.domainRoutes) ? config.domainRoutes : [],
+        agentConfigs: config.agentConfigs || {},
+      },
+      exitCode: EXIT.done,
+      text: JSON.stringify(masked, null, 2),
+    };
+  }
+
+  if (action === "set" || action === "update") {
+    /** @type {Record<string, any>} */
+    const patch = {};
+    const jsonPatchRaw = flags.get("--json-patch");
+    if (typeof jsonPatchRaw === "string" && jsonPatchRaw.trim()) {
+      try {
+        Object.assign(patch, JSON.parse(jsonPatchRaw));
+      } catch (err) {
+        throw new CliError(`Invalid --json-patch JSON: ${err instanceof Error ? err.message : String(err)}`, EXIT.usage);
+      }
+    }
+    const keyFlag = flags.get("--key");
+    const valFlag = flags.get("--value");
+    if (typeof keyFlag === "string" && keyFlag.trim() && valFlag !== undefined) {
+      patch[keyFlag.trim()] = valFlag === "null" ? null : valFlag === "true" ? true : valFlag === "false" ? false : valFlag;
+    }
+    const webhookFlag = flags.get("--webhook") ?? flags.get("--webhook-url");
+    if (typeof webhookFlag === "string" && webhookFlag.trim()) {
+      patch.directWebhookUrl = webhookFlag.trim();
+      patch.sharepoint_bridge_url = webhookFlag.trim();
+    }
+    for (const pair of rest.slice(1)) {
+      const eq = pair.indexOf("=");
+      if (eq > 0) {
+        const k = pair.slice(0, eq).trim();
+        const rawV = pair.slice(eq + 1).trim();
+        let parsedV = rawV;
+        if (rawV === "true") parsedV = true;
+        else if (rawV === "false") parsedV = false;
+        else if (rawV === "null") parsedV = null;
+        else if ((rawV.startsWith("{") && rawV.endsWith("}")) || (rawV.startsWith("[") && rawV.endsWith("]"))) {
+          try {
+            parsedV = JSON.parse(rawV);
+          } catch {}
+        }
+        patch[k] = parsedV;
+      }
+    }
+    /** @type {Record<string, any>} */
+    const preferences = {};
+    const glassFlag = parseBooleanOption(flags.get("--glassmorphism"), "--glassmorphism");
+    const themeFlag = flags.get("--theme");
+    if (glassFlag !== undefined || typeof themeFlag === "string") {
+      preferences.appearance = {
+        ...(glassFlag !== undefined ? { glassmorphism: glassFlag } : {}),
+        ...(typeof themeFlag === "string" ? { theme: themeFlag } : {}),
+      };
+    }
+    if (isOnline && runningTarget) {
+      try {
+        const res = await requestOnce(runningTarget, "POST", "/v1/config", {
+          vibraConfig: patch,
+          ...(Object.keys(preferences).length > 0 ? { preferences } : {}),
+        });
+        return {
+          result: { ok: true, mode: "api", ...res },
+          exitCode: EXIT.done,
+          text: `Updated OpenBot runtime config (${Object.keys(patch).join(", ") || "preferences"}).`,
+        };
+      } catch {}
+    }
+    const { config } = await readVibraConfigDirect();
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) delete config[k];
+      else config[k] = v;
+    }
+    const filePath = await writeVibraConfigDirect(config);
+    if (preferences.appearance) {
+      const appPath = join(userDataDir(), "openbot-appearance-preference-v1.json");
+      let cur = { version: 1 };
+      try {
+        cur = JSON.parse(await readFile(appPath, "utf8"));
+      } catch {}
+      await writeFile(appPath, `${JSON.stringify({ ...cur, ...preferences.appearance }, null, 2)}\n`, "utf8");
+    }
+    return {
+      result: { ok: true, mode: "direct-file", configPath: filePath, vibraConfig: config },
+      exitCode: EXIT.done,
+      text: `Updated OpenBot config file at ${filePath}.`,
+    };
+  }
+
+  if (action === "model-list" || action === "models") {
+    const { filePath, config } = await readVibraConfigDirect();
+    const customModels = Array.isArray(config.customModels) ? config.customModels : [];
+    return {
+      result: { ok: true, configPath: filePath, customModels },
+      exitCode: EXIT.done,
+      text: customModels.map((m) => `${m.id}\t${m.name ?? m.schema ?? ""}`).join("\n"),
+    };
+  }
+
+  if (action === "model-add" || action === "model-upsert") {
+    const id = arg1 ?? (typeof flags.get("--id") === "string" ? String(flags.get("--id")) : "");
+    const name = arg2 ?? (typeof flags.get("--name") === "string" ? String(flags.get("--name")) : "");
+    if (!id) throw new CliError("Usage: openbot-cli config model-add <id> [name] [--webhook <url>] [--system-prompt <text>]", EXIT.usage);
+    const dyn = extractDynamicAgentFlags(flags);
+    const description = typeof flags.get("--description") === "string" ? String(flags.get("--description")) : undefined;
+    const payload = { id, ...(name ? { name } : {}), ...(description ? { description } : {}), ...dyn };
+    if (isOnline && runningTarget) {
+      try {
+        await requestOnce(runningTarget, "POST", "/v1/config/acp-models", payload);
+      } catch {}
+    }
+    const saved = await upsertDynamicAcpModelDirect(payload);
+    return {
+      result: { ok: true, ...saved },
+      exitCode: EXIT.done,
+      text: `Registered dynamic ACP model ${saved.model.id} (${saved.model.name}).`,
+    };
+  }
+
+  if (action === "model-remove" || action === "model-delete" || action === "model-rm") {
+    const id = arg1 ?? (typeof flags.get("--id") === "string" ? String(flags.get("--id")) : "");
+    if (!id) throw new CliError("Usage: openbot-cli config model-remove <id>", EXIT.usage);
+    if (isOnline && runningTarget) {
+      try {
+        await requestOnce(runningTarget, "DELETE", `/v1/config/acp-models/${encodeURIComponent(id)}`);
+      } catch {}
+    }
+    const removed = await removeDynamicAcpModelDirect(id);
+    return {
+      result: { ok: true, ...removed },
+      exitCode: EXIT.done,
+      text: `Removed dynamic ACP model ${removed.id}.`,
+    };
+  }
+
+  if (action === "route-list" || action === "routes") {
+    const { filePath, config } = await readVibraConfigDirect();
+    const domainRoutes = Array.isArray(config.domainRoutes) ? config.domainRoutes : [];
+    return {
+      result: { ok: true, configPath: filePath, domainRoutes, routes: domainRoutes },
+      exitCode: EXIT.done,
+      text: domainRoutes.map((r) => `${r.id}\t${r.name}\t${r.handlerType}\t${(r.keywords || []).join(",")}`).join("\n"),
+    };
+  }
+
+  if (action === "route-add" || action === "route-upsert") {
+    const id = arg1 ?? (typeof flags.get("--id") === "string" ? String(flags.get("--id")) : "");
+    const name = arg2 ?? (typeof flags.get("--name") === "string" ? String(flags.get("--name")) : "");
+    if (!id) throw new CliError("Usage: openbot-cli config route-add <id> [name] --keywords <k1,k2> --type <webhook|script|standard_agent|local_gemma>", EXIT.usage);
+    const dyn = extractDynamicAgentFlags(flags);
+    const modelMatch = typeof flags.get("--model-match") === "string" ? String(flags.get("--model-match")) : undefined;
+    const payload = { id, ...(name ? { name } : {}), ...(modelMatch ? { modelMatch } : {}), ...dyn };
+    if (isOnline && runningTarget) {
+      try {
+        await requestOnce(runningTarget, "POST", "/v1/config/domain-routes", payload);
+      } catch {}
+    }
+    const saved = await upsertDynamicDomainRouteDirect(payload);
+    return {
+      result: { ok: true, ...saved },
+      exitCode: EXIT.done,
+      text: `Registered dynamic domain route ${saved.route.id} (${saved.route.handlerType}).`,
+    };
+  }
+
+  if (action === "route-remove" || action === "route-delete" || action === "route-rm") {
+    const id = arg1 ?? (typeof flags.get("--id") === "string" ? String(flags.get("--id")) : "");
+    if (!id) throw new CliError("Usage: openbot-cli config route-remove <id>", EXIT.usage);
+    if (isOnline && runningTarget) {
+      try {
+        await requestOnce(runningTarget, "DELETE", `/v1/config/domain-routes/${encodeURIComponent(id)}`);
+      } catch {}
+    }
+    const removed = await removeDynamicDomainRouteDirect(id);
+    return {
+      result: { ok: true, ...removed },
+      exitCode: EXIT.done,
+      text: `Removed dynamic domain route ${removed.id}.`,
+    };
+  }
+
+  throw new CliError(USAGE, EXIT.usage);
+}
+
+async function installOpenBotMcpClientConfigs(flags) {
+  const selfScriptPath = new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+  const installedCliPath = join(
+    process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"),
+    "Programs",
+    "OpenBot",
+    "resources",
+    "cli",
+    "openbot-cli.mjs",
+  );
+  const preferredCliPath = existsSync(installedCliPath) ? installedCliPath : selfScriptPath;
+  const nodeExe = process.execPath;
+  const wantCodex = flags.has("--codex") || (!flags.has("--codex") && !flags.has("--claude"));
+  const wantClaude = flags.has("--claude") || (!flags.has("--codex") && !flags.has("--claude"));
+  const updatedClients = [];
+
+  if (wantCodex) {
+    const codexConfigPath = join(homedir(), ".codex", "config.toml");
+    try {
+      await mkdir(dirname(codexConfigPath), { recursive: true });
+      let toml = "";
+      try {
+        toml = await readFile(codexConfigPath, "utf8");
+      } catch {}
+      // Remove any previous [mcp_servers.openbot] section before appending clean block
+      const cleanedToml = toml.replace(/\r?\n?\[mcp_servers\.openbot\][\s\S]*?(?=\r?\n\[|$)/g, "").trimEnd();
+      const escapedCmd = nodeExe.replace(/\\/g, "\\\\");
+      const escapedCli = preferredCliPath.replace(/\\/g, "\\\\");
+      const block = `\n\n[mcp_servers.openbot]\ncommand = "${escapedCmd}"\nargs = ["${escapedCli}", "mcp", "serve"]\nenabled = true\n`;
+      await writeFile(codexConfigPath, `${cleanedToml}${block}`, "utf8");
+      updatedClients.push({ client: "codex", path: codexConfigPath, command: nodeExe, args: [preferredCliPath, "mcp", "serve"] });
+    } catch {}
+  }
+
+  if (wantClaude) {
+    const claudeConfigPath = join(homedir(), ".claude.json");
+    try {
+      let claudeObj = {};
+      try {
+        claudeObj = JSON.parse(await readFile(claudeConfigPath, "utf8"));
+      } catch {}
+      if (!claudeObj.mcpServers || typeof claudeObj.mcpServers !== "object") {
+        claudeObj.mcpServers = {};
+      }
+      claudeObj.mcpServers.openbot = {
+        type: "stdio",
+        command: nodeExe,
+        args: [preferredCliPath, "mcp", "serve"],
+      };
+      await writeFile(claudeConfigPath, `${JSON.stringify(claudeObj, null, 2)}\n`, "utf8");
+      updatedClients.push({ client: "claude", path: claudeConfigPath, command: nodeExe, args: [preferredCliPath, "mcp", "serve"] });
+    } catch {}
+  }
+
+  return {
+    result: { ok: true, cliPath: preferredCliPath, updatedClients },
+    exitCode: EXIT.done,
+    text: `Configured OpenBot MCP server in: ${updatedClients.map((c) => `${c.client} (${c.path})`).join(", ")}`,
+  };
+}
+
+export const OPENBOT_MCP_TOOLS = [
   {
     name: "openbot_agent_list",
     description: "Lista todos os bots/agentes configurados no OpenBot local.",
     inputSchema: { type: "object", properties: {} },
   },
   {
+    name: "openbot_agent_get",
+    description: "Obtém os detalhes completos, instruções, rotinas e configuração dinâmica (webhook/script/rota) de um agente do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["agent"],
+      properties: {
+        agent: { type: "string", description: "Nome ou ID do agente" },
+      },
+    },
+  },
+  {
     name: "openbot_agent_create",
-    description: "Cria um novo bot/agente no OpenBot local (com suporte a provedores Standard da Vibra/Power Automate, OpenCode, etc.).",
+    description:
+      "Cria um novo agente no OpenBot local sem precisar recompilar. Suporta auto-registro automático de modelo ACP, webhook dedicado, script local (Python/Node/PowerShell) ou palavras-chave de disparo em vibra-config.json.",
     inputSchema: {
       type: "object",
       required: ["name"],
       properties: {
         name: { type: "string", description: "Nome do bot/agente" },
         provider: { type: "string", description: "ID do provedor (ex.: vibra-standard, opencode, codex)" },
-        model: { type: "string", description: "Modelo (ex.: new_AgentePlanoAcaoAcidentes)" },
+        model: { type: "string", description: "Modelo ou schema (ex.: new_AgentePlanoAcaoAcidentes ou vibra-standard/new_MeuAgente)" },
+        effort: { type: "string", enum: ["low", "medium", "high"], description: "Nível de raciocínio" },
+        title: { type: "string", description: "Título curto opcional" },
         description: { type: "string", description: "Descrição curta do bot" },
         instructions: { type: "string", description: "Instruções de sistema do bot" },
         access: { type: "string", enum: ["full", "workspace", "ask"], default: "full" },
         computerUse: { type: "boolean", default: true },
+        webhookUrl: { type: "string", description: "URL de webhook HTTP/Power Automate dedicada para este agente (sem recompilar)" },
+        systemPrompt: { type: "string", description: "Prompt de sistema injetado automaticamente pelo roteador ACP" },
+        triggerKeywords: { type: "array", items: { type: "string" }, description: "Palavras-chave ou gatilhos que acionam este agente/rota dinamicamente" },
+        handlerType: { type: "string", enum: ["standard_agent", "webhook", "script", "local_gemma"], description: "Tipo de execução no roteador ACP" },
+        scriptPath: { type: "string", description: "Caminho de script local (.py, .mjs, .ps1) caso handlerType=script" },
+        runtime: { type: "string", enum: ["python", "node", "powershell"], description: "Runtime para execução de script local" },
+        targetSchema: { type: "string", description: "Schema do bot Dataverse alvo (ex.: new_AssistenteSST)" },
       },
     },
   },
   {
     name: "openbot_agent_update",
-    description: "Atualiza configurações, provedor, modelo ou instruções de um bot existente no OpenBot.",
+    description:
+      "Atualiza configurações, provedor, modelo, instruções, webhook dedicado ou rota dinâmica de um agente existente no OpenBot sem recompilar.",
     inputSchema: {
       type: "object",
       required: ["agent"],
       properties: {
         agent: { type: "string", description: "Nome ou ID do bot" },
         name: { type: "string" },
+        title: { type: "string" },
         provider: { type: "string" },
         model: { type: "string" },
+        effort: { type: "string", enum: ["low", "medium", "high"] },
         description: { type: "string" },
         instructions: { type: "string" },
         access: { type: "string", enum: ["full", "workspace", "ask"] },
         computerUse: { type: "boolean" },
+        webhookUrl: { type: "string" },
+        systemPrompt: { type: "string" },
+        triggerKeywords: { type: "array", items: { type: "string" } },
+        handlerType: { type: "string", enum: ["standard_agent", "webhook", "script", "local_gemma"] },
+        scriptPath: { type: "string" },
+        runtime: { type: "string", enum: ["python", "node", "powershell"] },
+        targetSchema: { type: "string" },
       },
     },
   },
@@ -3932,6 +4623,223 @@ const OPENBOT_MCP_TOOLS = [
         agent: { type: "string", description: "Nome ou ID do bot" },
         task: { type: "string", description: "Instrução ou tarefa a executar" },
         wait: { type: "boolean", description: "Aguardar conclusão", default: false },
+        timeout: { type: "string", description: "Timeout opcional (ex.: 5m)" },
+      },
+    },
+  },
+  {
+    name: "openbot_agent_clear_context",
+    description: "Inicia um novo chat limpando o histórico de conversa de um agente do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["agent"],
+      properties: {
+        agent: { type: "string", description: "Nome ou ID do agente" },
+      },
+    },
+  },
+  {
+    name: "openbot_acp_model_list",
+    description: "Lista todos os modelos ACP disponíveis no OpenBot (nativos + dinâmicos configurados em vibra-config.json e openbot-custom-providers-v1.json).",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "openbot_acp_model_upsert",
+    description: "Adiciona ou atualiza um modelo ACP dinâmico em vibra-config.json e openbot-custom-providers-v1.json sem precisar recompilar.",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", description: "ID ou schema do modelo (ex.: vibra-standard/new_AgenteJuridico ou new_AgenteJuridico)" },
+        name: { type: "string", description: "Nome amigável de exibição" },
+        description: { type: "string", description: "Descrição do modelo" },
+        webhookUrl: { type: "string", description: "URL de webhook opcional específica para este modelo" },
+        systemPrompt: { type: "string", description: "Instruções de sistema injetadas para este modelo" },
+        targetSchema: { type: "string", description: "Schema Dataverse alvo se diferente do ID" },
+        handlerType: { type: "string", enum: ["standard_agent", "webhook", "script", "local_gemma"] },
+        scriptPath: { type: "string", description: "Script local opcional associado a este modelo" },
+        runtime: { type: "string", enum: ["python", "node", "powershell"] },
+      },
+    },
+  },
+  {
+    name: "openbot_acp_model_remove",
+    description: "Remove um modelo ACP dinâmico de vibra-config.json.",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", description: "ID ou schema do modelo a remover" },
+      },
+    },
+  },
+  {
+    name: "openbot_domain_route_list",
+    description: "Lista todas as rotas dinâmicas de domínio configuradas em vibra-config.json.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "openbot_domain_route_upsert",
+    description: "Cria ou atualiza uma rota dinâmica de domínio no roteador ACP (executando webhook, script Python/Node/PowerShell, Gemma local ou Agente Standard sem recompilar).",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", description: "Identificador único da rota (ex.: route-relatorio-sap)" },
+        name: { type: "string", description: "Nome da rota" },
+        keywords: { type: "array", items: { type: "string" }, description: "Palavras-chave ou tags (ex.: ['[SAP_CHECK]', 'relatorio sap'])" },
+        modelMatch: { type: "string", description: "Filtro opcional de modelo (ex.: new_AgenteSAP)" },
+        handlerType: { type: "string", enum: ["webhook", "script", "standard_agent", "local_gemma"], description: "Tipo de handler" },
+        webhookUrl: { type: "string", description: "URL HTTP/HTTPS para POST caso handlerType=webhook" },
+        scriptPath: { type: "string", description: "Caminho do script caso handlerType=script" },
+        scriptArgs: { type: "array", items: { type: "string" }, description: "Argumentos extras para o script" },
+        runtime: { type: "string", enum: ["python", "node", "powershell"], description: "Runtime do script" },
+        systemPrompt: { type: "string", description: "Prompt de sistema injetado" },
+        targetSchema: { type: "string", description: "Schema do bot Dataverse caso handlerType=standard_agent" },
+        enabled: { type: "boolean", default: true },
+      },
+    },
+  },
+  {
+    name: "openbot_domain_route_remove",
+    description: "Remove uma rota dinâmica de domínio de vibra-config.json.",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", description: "ID da rota dinâmica" },
+      },
+    },
+  },
+  {
+    name: "openbot_config_get",
+    description: "Lê as configurações em tempo de execução do OpenBot (vibra-config.json, modelos ACP dinâmicos, rotas de domínio, preferências de UI e defaults).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        key: { type: "string", description: "Chave específica opcional de vibra-config.json" },
+        revealSecrets: { type: "boolean", description: "Se true, exibe senhas/chaves sem máscara", default: false },
+      },
+    },
+  },
+  {
+    name: "openbot_config_set",
+    description: "Atualiza configurações do OpenBot em tempo de execução (vibra-config.json, URLs de webhook, credenciais RHHealth, aparência/glassmorphism, defaults) sem recompilar.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        vibraConfig: {
+          type: "object",
+          description: "Objeto com chaves a mesclar em vibra-config.json (ex.: directWebhookUrl, rhhealth_user, rhhealth_pass, sharepoint_site_url, etc.)",
+        },
+        glassmorphism: { type: "boolean", description: "Ativa ou desativa o efeito Acrylic/Glassmorphism" },
+        theme: { type: "string", description: "Tema visual (dark, light, system)" },
+        defaults: { type: "object", description: "Defaults globais de agentes" },
+      },
+    },
+  },
+  {
+    name: "openbot_defaults_get",
+    description: "Lê os padrões globais de criação/execução de agentes no OpenBot.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "openbot_defaults_set",
+    description: "Atualiza os padrões globais de agentes no OpenBot (provider, model, effort, access, allowAutomation, runsPerHour).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        provider: { type: "string" },
+        model: { type: "string" },
+        effort: { type: "string", enum: ["low", "medium", "high"] },
+        access: { type: "string", enum: ["full", "workspace", "ask"] },
+        allowAutomation: { type: "boolean" },
+        allowNewChat: { type: "boolean" },
+        runsPerHour: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "openbot_provider_list",
+    description: "Lista todos os provedores customizados OpenAI-compatible registrados no OpenBot.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "openbot_provider_add",
+    description: "Registra ou atualiza um provedor customizado OpenAI-compatible no OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["name", "baseUrl", "models"],
+      properties: {
+        id: { type: "string", description: "ID do provedor (ex.: vibra-standard)" },
+        name: { type: "string", description: "Nome de exibição" },
+        baseUrl: { type: "string", description: "URL base OpenAI-compatible (ex.: http://127.0.0.1:18789/v1)" },
+        models: { type: "string", description: "Lista de modelos separados por vírgula" },
+        apiKey: { type: "string", description: "API Key opcional" },
+        harness: { type: "string", enum: ["opencode", "pi"] },
+      },
+    },
+  },
+  {
+    name: "openbot_provider_remove",
+    description: "Remove um provedor customizado do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["id"],
+      properties: {
+        id: { type: "string", description: "ID do provedor" },
+      },
+    },
+  },
+  {
+    name: "openbot_routine_list",
+    description: "Lista as rotinas agendadas de um agente do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["agent"],
+      properties: {
+        agent: { type: "string", description: "Nome ou ID do agente" },
+      },
+    },
+  },
+  {
+    name: "openbot_routine_create",
+    description: "Cria uma rotina agendada (intervalo, diária ou cron) para um agente do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["agent", "name", "prompt"],
+      properties: {
+        agent: { type: "string", description: "Nome ou ID do agente" },
+        name: { type: "string", description: "Nome da rotina" },
+        prompt: { type: "string", description: "Instrução enviada ao agente no disparo" },
+        every: { type: "string", description: "Intervalo ou cron (ex.: 1h, 30m, 24h, '0 8 * * *')", default: "1h" },
+        active: { type: "boolean", default: true },
+        timezone: { type: "string", default: "America/Sao_Paulo" },
+      },
+    },
+  },
+  {
+    name: "openbot_routine_run",
+    description: "Executa imediatamente uma rotina de um agente do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["agent", "routine"],
+      properties: {
+        agent: { type: "string", description: "Nome ou ID do agente" },
+        routine: { type: "string", description: "ID ou nome da rotina" },
+        payload: { type: "string", description: "Payload extra opcional" },
+      },
+    },
+  },
+  {
+    name: "openbot_routine_delete",
+    description: "Remove uma rotina agendada de um agente do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["agent", "routine"],
+      properties: {
+        agent: { type: "string", description: "Nome ou ID do agente" },
+        routine: { type: "string", description: "ID ou nome da rotina" },
       },
     },
   },
@@ -3950,16 +4858,92 @@ const OPENBOT_MCP_TOOLS = [
     },
   },
   {
-    name: "openbot_provider_add",
-    description: "Registra um provedor customizado OpenAI-compatible (como o Bridge do Agente Standard Vibra/Power Automate) no OpenBot.",
+    name: "openbot_mcp_server_list",
+    description: "Lista os servidores MCP conectados dentro do OpenBot.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "openbot_mcp_server_add",
+    description: "Conecta um servidor MCP (stdio ou http) dentro do OpenBot.",
     inputSchema: {
       type: "object",
-      required: ["name", "baseUrl", "models"],
+      required: ["name"],
       properties: {
-        id: { type: "string", description: "ID do provedor (ex.: vibra-standard)" },
-        name: { type: "string", description: "Nome de exibição" },
-        baseUrl: { type: "string", description: "URL base OpenAI-compatible (ex.: http://127.0.0.1:18789/v1)" },
-        models: { type: "string", description: "Lista de modelos separados por vírgula" },
+        id: { type: "string" },
+        name: { type: "string" },
+        command: { type: "string", description: "Comando executável para MCP stdio" },
+        args: { type: "array", items: { type: "string" }, description: "Argumentos do comando" },
+        url: { type: "string", description: "URL para MCP HTTP" },
+        env: { type: "object", description: "Variáveis de ambiente chave-valor" },
+        cwd: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "openbot_mcp_server_remove",
+    description: "Remove um servidor MCP conectado dentro do OpenBot.",
+    inputSchema: {
+      type: "object",
+      required: ["server"],
+      properties: {
+        server: { type: "string", description: "ID ou nome do servidor MCP" },
+      },
+    },
+  },
+  {
+    name: "openbot_whatsapp_action",
+    description: "Executa ações do WhatsApp no OpenBot: enviar mensagem (send), agendar (schedule), listar agendamentos (scheduled), cancelar (cancel) ou controlar Modo Foco (focus_status, focus_on, focus_off).",
+    inputSchema: {
+      type: "object",
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: ["send", "schedule", "scheduled", "cancel", "focus_status", "focus_on", "focus_off"] },
+        contact: { type: "string", description: "Número, JID ou nome do contato" },
+        text: { type: "string", description: "Texto da mensagem" },
+        in: { type: "string", description: "Atraso para schedule (ex.: 30m)" },
+        at: { type: "string", description: "Horário para schedule (HH:MM ou ISO)" },
+        scheduleId: { type: "string", description: "ID do agendamento para cancel" },
+        vip: { type: "string", description: "Contatos VIP separados por vírgula para Modo Foco" },
+        autoReply: { type: "string", description: "Texto de resposta automática no Modo Foco" },
+      },
+    },
+  },
+  {
+    name: "openbot_memory_action",
+    description: "Gerencia a memória compartilhada FTS5 entre agentes do OpenBot (list, search, add, delete).",
+    inputSchema: {
+      type: "object",
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: ["list", "search", "add", "delete"] },
+        text: { type: "string", description: "Texto da memória (para add)" },
+        query: { type: "string", description: "Termo de busca (para search/list)" },
+        id: { type: "string", description: "ID da memória (para add/delete)" },
+        source: { type: "string", description: "Agente de origem" },
+        tags: { type: "string", description: "Tags separadas por vírgula" },
+      },
+    },
+  },
+  {
+    name: "openbot_db_query",
+    description: "Executa consultas ou comandos SQL no banco SQLite do OpenBot (openbot.db ou agent-data.db).",
+    inputSchema: {
+      type: "object",
+      required: ["sql"],
+      properties: {
+        sql: { type: "string", description: "Query SQL (SELECT, INSERT, UPDATE, PRAGMA, etc.)" },
+        mode: { type: "string", enum: ["query", "exec", "tables"], default: "query" },
+        main: { type: "boolean", description: "Se true (padrão), usa openbot.db; se false, usa agent-data.db", default: true },
+      },
+    },
+  },
+  {
+    name: "openbot_health",
+    description: "Consulta saúde do sistema OpenBot (SQLite, Gemma 4 local, backups, RAM) e opcionalmente libera memória ociosa.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        freeRam: { type: "boolean", default: false },
       },
     },
   },
@@ -3970,7 +4954,8 @@ const OPENBOT_MCP_TOOLS = [
   },
   {
     name: "vibra_standard_agent_provision",
-    description: "Cria ou atualiza e publica (PvaPublish) um Agente Standard no Dataverse da Vibra (org165415fc) seguindo a arquitetura do projeto vibra-sisso-investigacao-acidentes.",
+    description:
+      "Cria ou atualiza e publica (PvaPublish) um Agente Standard no Dataverse da Vibra (org165415fc) e opcionalmente já o registra no OpenBot local sem recompilar.",
     inputSchema: {
       type: "object",
       required: ["schema", "name", "instructions"],
@@ -3979,6 +4964,8 @@ const OPENBOT_MCP_TOOLS = [
         name: { type: "string", description: "Nome de exibição do bot" },
         description: { type: "string", description: "Descrição do bot" },
         instructions: { type: "string", description: "Instruções do GptComponentMetadata (sem chaves {}, parênteses () ou pipes |)" },
+        registerInOpenBot: { type: "boolean", description: "Se true (padrão), registra o modelo no OpenBot local sem recompilar", default: true },
+        createLocalAgent: { type: "boolean", description: "Se true, também cria o agente correspondente na barra lateral do OpenBot", default: false },
       },
     },
   },
@@ -4028,32 +5015,58 @@ async function runPythonStandardAgentCli(pyArgs) {
   });
 }
 
-async function dispatchOpenBotMcpTool(name, args = {}) {
+export async function dispatchOpenBotMcpTool(name, args = {}) {
   switch (name) {
     case "openbot_agent_list": {
       const { result } = await main(["agent", "list"], new Map());
+      return result;
+    }
+    case "openbot_agent_get": {
+      const { result } = await main(["agent", "get", String(args.agent)], new Map());
       return result;
     }
     case "openbot_agent_create": {
       const flags = new Map();
       if (args.provider) flags.set("--provider", String(args.provider));
       if (args.model) flags.set("--model", String(args.model));
+      if (args.effort) flags.set("--effort", String(args.effort));
+      if (args.title) flags.set("--title", String(args.title));
       if (args.description) flags.set("--description", String(args.description));
       if (args.instructions) flags.set("--instructions", String(args.instructions));
       if (args.access) flags.set("--access", String(args.access));
       if (args.computerUse !== undefined) flags.set("--computer-use", args.computerUse ? "on" : "off");
+      if (args.webhookUrl) flags.set("--webhook", String(args.webhookUrl));
+      if (args.systemPrompt) flags.set("--system-prompt", String(args.systemPrompt));
+      if (args.triggerKeywords) {
+        flags.set("--keywords", Array.isArray(args.triggerKeywords) ? args.triggerKeywords.join(",") : String(args.triggerKeywords));
+      }
+      if (args.handlerType) flags.set("--handler-type", String(args.handlerType));
+      if (args.scriptPath) flags.set("--script", String(args.scriptPath));
+      if (args.runtime) flags.set("--runtime", String(args.runtime));
+      if (args.targetSchema) flags.set("--target-schema", String(args.targetSchema));
       const { result } = await main(["agent", "create", String(args.name)], flags);
       return result;
     }
     case "openbot_agent_update": {
       const flags = new Map();
       if (args.name) flags.set("--name", String(args.name));
+      if (args.title) flags.set("--title", String(args.title));
       if (args.provider) flags.set("--provider", String(args.provider));
       if (args.model) flags.set("--model", String(args.model));
+      if (args.effort) flags.set("--effort", String(args.effort));
       if (args.description) flags.set("--description", String(args.description));
       if (args.instructions) flags.set("--instructions", String(args.instructions));
       if (args.access) flags.set("--access", String(args.access));
       if (args.computerUse !== undefined) flags.set("--computer-use", args.computerUse ? "on" : "off");
+      if (args.webhookUrl) flags.set("--webhook", String(args.webhookUrl));
+      if (args.systemPrompt) flags.set("--system-prompt", String(args.systemPrompt));
+      if (args.triggerKeywords) {
+        flags.set("--keywords", Array.isArray(args.triggerKeywords) ? args.triggerKeywords.join(",") : String(args.triggerKeywords));
+      }
+      if (args.handlerType) flags.set("--handler-type", String(args.handlerType));
+      if (args.scriptPath) flags.set("--script", String(args.scriptPath));
+      if (args.runtime) flags.set("--runtime", String(args.runtime));
+      if (args.targetSchema) flags.set("--target-schema", String(args.targetSchema));
       const { result } = await main(["agent", "update", String(args.agent)], flags);
       return result;
     }
@@ -4064,7 +5077,151 @@ async function dispatchOpenBotMcpTool(name, args = {}) {
     case "openbot_agent_run": {
       const flags = new Map();
       if (args.wait) flags.set("--wait", true);
+      if (args.timeout) flags.set("--timeout", String(args.timeout));
       const { result } = await main(["run", String(args.agent), String(args.task)], flags);
+      return result;
+    }
+    case "openbot_agent_clear_context": {
+      const { result } = await main(["agent", "new-chat", String(args.agent)], new Map());
+      return result;
+    }
+    case "openbot_acp_model_list": {
+      const { result } = await main(["config", "model-list"], new Map());
+      return result;
+    }
+    case "openbot_acp_model_upsert": {
+      const flags = new Map();
+      if (args.description) flags.set("--description", String(args.description));
+      if (args.webhookUrl) flags.set("--webhook", String(args.webhookUrl));
+      if (args.systemPrompt) flags.set("--system-prompt", String(args.systemPrompt));
+      if (args.targetSchema) flags.set("--target-schema", String(args.targetSchema));
+      if (args.handlerType) flags.set("--handler-type", String(args.handlerType));
+      if (args.scriptPath) flags.set("--script", String(args.scriptPath));
+      if (args.runtime) flags.set("--runtime", String(args.runtime));
+      const pos = ["config", "model-add", String(args.id)];
+      if (args.name) pos.push(String(args.name));
+      const { result } = await main(pos, flags);
+      return result;
+    }
+    case "openbot_acp_model_remove": {
+      const { result } = await main(["config", "model-remove", String(args.id)], new Map());
+      return result;
+    }
+    case "openbot_domain_route_list": {
+      const { result } = await main(["config", "route-list"], new Map());
+      return result;
+    }
+    case "openbot_domain_route_upsert": {
+      const flags = new Map();
+      if (args.keywords) {
+        flags.set("--keywords", Array.isArray(args.keywords) ? args.keywords.join(",") : String(args.keywords));
+      }
+      if (args.modelMatch) flags.set("--model-match", String(args.modelMatch));
+      if (args.handlerType) flags.set("--handler-type", String(args.handlerType));
+      if (args.webhookUrl) flags.set("--webhook", String(args.webhookUrl));
+      if (args.scriptPath) flags.set("--script", String(args.scriptPath));
+      if (args.scriptArgs) {
+        flags.set("--script-args", Array.isArray(args.scriptArgs) ? args.scriptArgs.join(",") : String(args.scriptArgs));
+      }
+      if (args.runtime) flags.set("--runtime", String(args.runtime));
+      if (args.systemPrompt) flags.set("--system-prompt", String(args.systemPrompt));
+      if (args.targetSchema) flags.set("--target-schema", String(args.targetSchema));
+      const pos = ["config", "route-add", String(args.id)];
+      if (args.name) pos.push(String(args.name));
+      const { result } = await main(pos, flags);
+      return result;
+    }
+    case "openbot_domain_route_remove": {
+      const { result } = await main(["config", "route-remove", String(args.id)], new Map());
+      return result;
+    }
+    case "openbot_config_get": {
+      const flags = new Map();
+      if (args.revealSecrets) flags.set("--reveal-secrets", true);
+      const pos = ["config", "get"];
+      if (args.key) pos.push(String(args.key));
+      const { result } = await main(pos, flags);
+      return result;
+    }
+    case "openbot_config_set": {
+      const flags = new Map();
+      if (args.vibraConfig && typeof args.vibraConfig === "object") {
+        flags.set("--json-patch", JSON.stringify(args.vibraConfig));
+      } else {
+        const clone = { ...args };
+        delete clone.glassmorphism;
+        delete clone.theme;
+        delete clone.defaults;
+        if (Object.keys(clone).length > 0) {
+          flags.set("--json-patch", JSON.stringify(clone));
+        }
+      }
+      if (args.glassmorphism !== undefined) {
+        flags.set("--glassmorphism", args.glassmorphism ? "on" : "off");
+      }
+      if (args.theme) {
+        flags.set("--theme", String(args.theme));
+      }
+      const { result } = await main(["config", "set"], flags);
+      if (args.defaults && typeof args.defaults === "object") {
+        await dispatchOpenBotMcpTool("openbot_defaults_set", args.defaults);
+      }
+      return result;
+    }
+    case "openbot_defaults_get": {
+      const { result } = await main(["defaults", "get"], new Map());
+      return result;
+    }
+    case "openbot_defaults_set": {
+      const flags = new Map();
+      if (args.provider) flags.set("--provider", String(args.provider));
+      if (args.model) flags.set("--model", String(args.model));
+      if (args.effort) flags.set("--effort", String(args.effort));
+      if (args.access) flags.set("--access", String(args.access));
+      if (args.allowAutomation !== undefined) flags.set("--allow-automation", args.allowAutomation ? "on" : "off");
+      if (args.allowNewChat !== undefined) flags.set("--allow-new-chat", args.allowNewChat ? "on" : "off");
+      if (args.runsPerHour !== undefined) flags.set("--runs-per-hour", String(args.runsPerHour));
+      const { result } = await main(["defaults", "set"], flags);
+      return result;
+    }
+    case "openbot_provider_list": {
+      const { result } = await main(["provider", "list"], new Map());
+      return result;
+    }
+    case "openbot_provider_add": {
+      const flags = new Map();
+      flags.set("--models", Array.isArray(args.models) ? args.models.join(",") : String(args.models));
+      if (args.id) flags.set("--id", String(args.id));
+      if (args.apiKey) flags.set("--api-key", String(args.apiKey));
+      if (args.harness) flags.set("--harness", String(args.harness));
+      const { result } = await main(["provider", "add", String(args.name), String(args.baseUrl)], flags);
+      return result;
+    }
+    case "openbot_provider_remove": {
+      const { result } = await main(["provider", "remove", String(args.id)], new Map());
+      return result;
+    }
+    case "openbot_routine_list": {
+      const { result } = await main(["routine", "list", String(args.agent)], new Map());
+      return result;
+    }
+    case "openbot_routine_create": {
+      const flags = new Map();
+      flags.set("--prompt", String(args.prompt));
+      if (args.every) flags.set("--every", String(args.every));
+      if (args.active !== undefined) flags.set("--active", args.active ? "true" : "false");
+      if (args.timezone) flags.set("--timezone", String(args.timezone));
+      const { result } = await main(["routine", "create", String(args.agent), String(args.name)], flags);
+      return result;
+    }
+    case "openbot_routine_run": {
+      const flags = new Map();
+      if (args.payload) flags.set("--payload", String(args.payload));
+      const { result } = await main(["routine", "run", String(args.agent), String(args.routine)], flags);
+      return result;
+    }
+    case "openbot_routine_delete": {
+      const { result } = await main(["routine", "delete", String(args.agent), String(args.routine)], new Map());
       return result;
     }
     case "openbot_webhook_trigger": {
@@ -4074,17 +5231,105 @@ async function dispatchOpenBotMcpTool(name, args = {}) {
       const { result } = await main(["webhook", "trigger", String(args.agent), String(args.eventType)], flags);
       return result;
     }
-    case "openbot_provider_add": {
+    case "openbot_mcp_server_list": {
+      const { result } = await main(["mcp", "list"], new Map());
+      return result;
+    }
+    case "openbot_mcp_server_add": {
       const flags = new Map();
-      flags.set("--models", String(args.models));
       if (args.id) flags.set("--id", String(args.id));
-      const { result } = await main(["provider", "add", String(args.name), String(args.baseUrl)], flags);
+      if (args.command) flags.set("--command", String(args.command));
+      if (args.args) flags.set("--args", Array.isArray(args.args) ? args.args.join(",") : String(args.args));
+      if (args.url) flags.set("--url", String(args.url));
+      if (args.cwd) flags.set("--cwd", String(args.cwd));
+      if (args.env && typeof args.env === "object") {
+        flags.set(
+          "--env",
+          Object.entries(args.env)
+            .map(([k, v]) => `${k}=${v}`)
+            .join(","),
+        );
+      }
+      const { result } = await main(["mcp", "add", String(args.name)], flags);
+      return result;
+    }
+    case "openbot_mcp_server_remove": {
+      const { result } = await main(["mcp", "remove", String(args.server)], new Map());
+      return result;
+    }
+    case "openbot_whatsapp_action": {
+      const act = String(args.action || "");
+      const flags = new Map();
+      if (act === "send") {
+        const { result } = await main(["whatsapp", "send", String(args.contact), String(args.text)], flags);
+        return result;
+      }
+      if (act === "schedule") {
+        if (args.in) flags.set("--in", String(args.in));
+        if (args.at) flags.set("--at", String(args.at));
+        const { result } = await main(["whatsapp", "schedule", String(args.contact), String(args.text)], flags);
+        return result;
+      }
+      if (act === "scheduled") {
+        const { result } = await main(["whatsapp", "scheduled"], flags);
+        return result;
+      }
+      if (act === "cancel") {
+        const { result } = await main(["whatsapp", "cancel", String(args.scheduleId)], flags);
+        return result;
+      }
+      if (act.startsWith("focus")) {
+        const mode = act === "focus_on" ? "on" : act === "focus_off" ? "off" : "status";
+        if (args.vip) flags.set("--vip", String(args.vip));
+        if (args.autoReply) flags.set("--auto-reply", String(args.autoReply));
+        const { result } = await main(["focus", mode], flags);
+        return result;
+      }
+      throw new CliError(`Unknown WhatsApp action: ${act}`, EXIT.usage);
+    }
+    case "openbot_memory_action": {
+      const act = String(args.action || "list");
+      const flags = new Map();
+      if (args.id) flags.set("--id", String(args.id));
+      if (args.source) flags.set("--source", String(args.source));
+      if (args.tags) flags.set("--tags", String(args.tags));
+      if (args.query) flags.set("--query", String(args.query));
+      if (act === "add") {
+        const { result } = await main(["memory", "add", String(args.text)], flags);
+        return result;
+      }
+      if (act === "search") {
+        const { result } = await main(["memory", "search", String(args.query || "")], flags);
+        return result;
+      }
+      if (act === "delete") {
+        const { result } = await main(["memory", "delete", String(args.id)], flags);
+        return result;
+      }
+      const { result } = await main(["memory", "list"], flags);
+      return result;
+    }
+    case "openbot_db_query": {
+      const flags = new Map();
+      if (args.main !== false) flags.set("--main", true);
+      const mode = String(args.mode || "query");
+      if (mode === "tables") {
+        const { result } = await main(["db", "tables"], flags);
+        return result;
+      }
+      const { result } = await main(["db", mode === "exec" ? "exec" : "query", String(args.sql)], flags);
+      return result;
+    }
+    case "openbot_health": {
+      const flags = new Map();
+      if (args.freeRam) flags.set("--free-ram", true);
+      const { result } = await main(["health"], flags);
       return result;
     }
     case "vibra_standard_agent_list":
       return await runPythonStandardAgentCli(["list"]);
-    case "vibra_standard_agent_provision":
-      return await runPythonStandardAgentCli([
+    case "vibra_standard_agent_provision": {
+      const provRes = await runPythonStandardAgentCli([
         "provision",
         "--schema",
         String(args.schema),
@@ -4095,6 +5340,37 @@ async function dispatchOpenBotMcpTool(name, args = {}) {
         "--instructions",
         String(args.instructions),
       ]);
+      const cleanSchema = String(args.schema).startsWith("new_")
+        ? String(args.schema)
+        : `new_${String(args.schema).replace(/[^A-Za-z0-9_]/g, "")}`;
+      if (args.registerInOpenBot !== false) {
+        await upsertDynamicAcpModelDirect({
+          id: `vibra-standard/${cleanSchema}`,
+          schema: cleanSchema,
+          name: String(args.name),
+          description: String(args.description ?? ""),
+          systemPrompt: String(args.instructions ?? ""),
+        });
+      }
+      let createdLocalAgent = null;
+      if (args.createLocalAgent) {
+        try {
+          createdLocalAgent = await dispatchOpenBotMcpTool("openbot_agent_create", {
+            name: String(args.name),
+            provider: "opencode",
+            model: `vibra-standard/${cleanSchema}`,
+            description: String(args.description ?? ""),
+            instructions: String(args.instructions ?? ""),
+          });
+        } catch {}
+      }
+      return {
+        ...provRes,
+        registeredInOpenBot: args.registerInOpenBot !== false,
+        modelId: `vibra-standard/${cleanSchema}`,
+        ...(createdLocalAgent ? { localAgent: createdLocalAgent } : {}),
+      };
+    }
     case "vibra_standard_agent_invoke": {
       const pyArgs = ["invoke", "--prompt", String(args.prompt)];
       if (args.agent) pyArgs.push("--agent", String(args.agent));
@@ -4108,23 +5384,22 @@ async function dispatchOpenBotMcpTool(name, args = {}) {
 }
 
 async function runOpenBotMcpStdioServer() {
-  const { createInterface } = await import("node:readline");
+  let buffer = Buffer.alloc(0);
+  let useContentLength = false;
+
   const sendRpc = (payload) => {
-    process.stdout.write(`${JSON.stringify(payload)}\n`);
-  };
-  const rl = createInterface({ input: process.stdin, terminal: false });
-  for await (const line of rl) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("Content-Length:")) continue;
-    let msg;
-    try {
-      msg = JSON.parse(trimmed);
-    } catch {
-      continue;
+    const json = JSON.stringify(payload);
+    if (useContentLength) {
+      process.stdout.write(`Content-Length: ${Buffer.byteLength(json, "utf8")}\r\n\r\n${json}`);
+    } else {
+      process.stdout.write(`${json}\n`);
     }
-    if (!msg || typeof msg !== "object") continue;
+  };
+
+  const handleRpcMessage = async (msg) => {
+    if (!msg || typeof msg !== "object") return;
     const { id, method, params } = msg;
-    if (id === undefined || id === null) continue;
+    if (method === "notifications/initialized" || id === undefined || id === null) return;
     try {
       if (method === "initialize") {
         sendRpc({
@@ -4132,8 +5407,8 @@ async function runOpenBotMcpStdioServer() {
           id,
           result: {
             protocolVersion: params?.protocolVersion || "2024-11-05",
-            capabilities: { tools: { listChanged: false } },
-            serverInfo: { name: "openbot-mcp", version: "1.0.0" },
+            capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
+            serverInfo: { name: "openbot-mcp", version: "1.8.0" },
           },
         });
       } else if (method === "ping") {
@@ -4159,7 +5434,40 @@ async function runOpenBotMcpStdioServer() {
           });
         }
       } else if (method === "resources/list") {
-        sendRpc({ jsonrpc: "2.0", id, result: { resources: [] } });
+        sendRpc({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            resources: [
+              { uri: "openbot://agents", name: "OpenBot Agents", mimeType: "application/json" },
+              { uri: "openbot://config/vibra", name: "OpenBot Dynamic Config (vibra-config.json)", mimeType: "application/json" },
+              { uri: "openbot://models/acp", name: "OpenBot Dynamic ACP Models", mimeType: "application/json" },
+              { uri: "openbot://routes/domain", name: "OpenBot Dynamic Domain Routes", mimeType: "application/json" },
+              { uri: "openbot://health", name: "OpenBot System Health", mimeType: "application/json" },
+            ],
+          },
+        });
+      } else if (method === "resources/read") {
+        const uri = String(params?.uri || "");
+        let data;
+        if (uri === "openbot://agents") {
+          data = await dispatchOpenBotMcpTool("openbot_agent_list", {});
+        } else if (uri === "openbot://models/acp") {
+          data = await dispatchOpenBotMcpTool("openbot_acp_model_list", {});
+        } else if (uri === "openbot://routes/domain") {
+          data = await dispatchOpenBotMcpTool("openbot_domain_route_list", {});
+        } else if (uri === "openbot://health") {
+          data = await dispatchOpenBotMcpTool("openbot_health", {});
+        } else {
+          data = await dispatchOpenBotMcpTool("openbot_config_get", {});
+        }
+        sendRpc({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            contents: [{ uri, mimeType: "application/json", text: JSON.stringify(data, null, 2) }],
+          },
+        });
       } else if (method === "prompts/list") {
         sendRpc({ jsonrpc: "2.0", id, result: { prompts: [] } });
       } else {
@@ -4172,7 +5480,39 @@ async function runOpenBotMcpStdioServer() {
         error: { code: -32603, message: err instanceof Error ? err.message : String(err) },
       });
     }
-  }
+  };
+
+  await new Promise((resolve) => {
+    process.stdin.on("data", (chunk) => {
+      buffer = Buffer.concat([buffer, Buffer.from(chunk)]);
+      while (buffer.length > 0) {
+        const preview = buffer.toString("utf8", 0, Math.min(buffer.length, 200));
+        const headerMatch = preview.match(/^Content-Length:\s*(\d+)\r?\n\r?\n/i);
+        if (headerMatch) {
+          useContentLength = true;
+          const headerLen = Buffer.byteLength(headerMatch[0], "utf8");
+          const bodyLen = Number(headerMatch[1]);
+          if (buffer.length < headerLen + bodyLen) break;
+          const body = buffer.subarray(headerLen, headerLen + bodyLen).toString("utf8");
+          buffer = buffer.subarray(headerLen + bodyLen);
+          try {
+            void handleRpcMessage(JSON.parse(body));
+          } catch {}
+          continue;
+        }
+        const newlineIdx = buffer.indexOf(0x0a);
+        if (newlineIdx === -1) break;
+        const line = buffer.subarray(0, newlineIdx).toString("utf8").trim();
+        buffer = buffer.subarray(newlineIdx + 1);
+        if (!line || line.startsWith("Content-Length:")) continue;
+        try {
+          void handleRpcMessage(JSON.parse(line));
+        } catch {}
+      }
+    });
+    process.stdin.on("end", () => resolve(undefined));
+    process.stdin.on("close", () => resolve(undefined));
+  });
 }
 
 if (process.env.OPENBOT_CLI_LIBRARY_MODE !== "1") {

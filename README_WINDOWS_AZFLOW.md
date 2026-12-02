@@ -211,6 +211,11 @@ A versão mais recente do OpenBot para Windows incorpora as seguintes melhorias 
    - Destruição automática da janela após 5 minutos de ociosidade, liberando buffers de GPU e processos de renderização do Chromium.
    - Modo backgroundThrottling: true ativado enquanto oculta.
 
+7. **Plano de Controle MCP Zero-Recompile (v1.8.0)**:
+   - Servidor MCP completo via Stdio (`node resources/cli/openbot-cli.mjs mcp serve`) e HTTP JSON-RPC 2.0 (`POST /v1/mcp/rpc`) com 28 ferramentas para criar/atualizar agentes, registrar novos modelos ACP, criar rotas dinâmicas de domínio (webhooks, scripts Python/Node/PowerShell, Gemma 4 local ou Agentes Standard do Dataverse) e alterar configurações (`%APPDATA%\OpenBot\vibra-config.json`, aparência, defaults e provedores) em tempo real sem recompilar o aplicativo.
+   - Auto-instalação nos clientes MCP locais (Codex CLI e Claude Code) com `node resources/cli/openbot-cli.mjs mcp install-client`.
+   - Consulte a documentação detalhada em [`docs/architecture/mcp-dynamic-agents.md`](./docs/architecture/mcp-dynamic-agents.md).
+
 ## 📜 Licença Open Source
 
 Este projeto é distribuído sob a licença **Apache License, Version 2.0**. Consulte o arquivo [`LICENSE`](./LICENSE) para o texto legal completo.

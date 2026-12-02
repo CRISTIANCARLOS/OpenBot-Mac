@@ -15,6 +15,8 @@ import { createInterface } from "node:readline";
 
 import {
   cleanupOrphanPopupFiles,
+  DEFAULT_STANDARD_MODELS,
+  getDynamicStandardModels,
   logVibraAcp,
   OPENBOT_APPDATA_DIR,
 } from "./vibra-acp/logging-and-paths.mjs";
@@ -45,21 +47,20 @@ if (argv.includes("--version") || argv.includes("-v")) {
   process.exit(0);
 }
 
-const STANDARD_MODELS = [
-  { id: "vibra-standard/new_bot_Construtor_Anexo_O", name: "Agente SSMA 4 - Construtor AST e AutoSIGS" },
-  { id: "vibra-standard/new_AgenteSSMA_AnexoO_BAERI", name: "Agente SSMA - Anexo O e AutoSIGS (BAERI)" },
-  { id: "vibra-standard/new_bot_Orquestrador_AST", name: "Agente SSMA 1 - Orquestrador AST Anexo O" },
-  { id: "vibra-standard/new_bot_Matriz_Riscos_AST", name: "Agente SSMA 2 - Matriz Riscos AST Anexo O" },
-  { id: "vibra-standard/new_bot_Auditor_SSMA_AST", name: "Agente SSMA 3 - Auditor SSMA AST Anexo O" },
-  { id: "vibra-standard/new_AgentePlanoAcaoAcidentes", name: "Agente Plano Ação Investigação Acidentes (SISSO)" },
-  { id: "vibra-standard/new_AgentePlanoAcaoAuditoriaObras", name: "Agente Plano de Ação Auditoria de Obras" },
-  { id: "vibra-standard/new_AssistenteSST", name: "Assistente SST" },
-  { id: "vibra-standard/new_CopilotoWhatsApp", name: "Copiloto WhatsApp (Gemma 4 E2B Local)" },
-];
+function currentStandardModels() {
+  const dynamic = getDynamicStandardModels();
+  return Array.isArray(dynamic) && dynamic.length > 0 ? dynamic : DEFAULT_STANDARD_MODELS;
+}
+
+function defaultStandardModelId() {
+  const models = currentStandardModels();
+  return models[0]?.id || DEFAULT_STANDARD_MODELS[0].id;
+}
 
 const sessions = new Map();
 
-function buildConfigOptions(currentModel = STANDARD_MODELS[0].id, currentEffort = "high") {
+function buildConfigOptions(currentModel = defaultStandardModelId(), currentEffort = "high") {
+  const models = currentStandardModels();
   return [
     {
       id: "model",
@@ -67,7 +68,7 @@ function buildConfigOptions(currentModel = STANDARD_MODELS[0].id, currentEffort 
       category: "model",
       type: "select",
       currentValue: currentModel,
-      options: STANDARD_MODELS.map((m) => ({ value: m.id, name: m.name })),
+      options: models.map((m) => ({ value: m.id, name: m.name })),
     },
     {
       id: "thought_level",
@@ -84,16 +85,17 @@ function buildConfigOptions(currentModel = STANDARD_MODELS[0].id, currentEffort 
   ];
 }
 
-function buildSessionSetup(sessionId, modelId = STANDARD_MODELS[0].id, effort = "high") {
+function buildSessionSetup(sessionId, modelId = defaultStandardModelId(), effort = "high") {
+  const models = currentStandardModels();
   return {
     sessionId,
     configOptions: buildConfigOptions(modelId, effort),
     models: {
       currentModelId: modelId,
-      availableModels: STANDARD_MODELS.map((m) => ({
+      availableModels: models.map((m) => ({
         modelId: m.id,
         name: m.name,
-        description: `Agente Standard Vibra (${m.id})`,
+        description: m.description || `Agente Standard Vibra (${m.id})`,
       })),
     },
   };
@@ -166,7 +168,7 @@ async function handleRpc(msg) {
         const sessionId = `ses_${randomUUID().replace(/-/g, "")}`;
         const state = {
           id: sessionId,
-          model: STANDARD_MODELS[0].id,
+          model: defaultStandardModelId(),
           effort: "high",
           cwd: params?.cwd || process.cwd(),
           history: [],
@@ -181,7 +183,7 @@ async function handleRpc(msg) {
         const sessionId = params?.sessionId || `ses_${randomUUID().replace(/-/g, "")}`;
         const existing = sessions.get(sessionId) || {
           id: sessionId,
-          model: STANDARD_MODELS[0].id,
+          model: defaultStandardModelId(),
           effort: "high",
           cwd: params?.cwd || process.cwd(),
           history: [],
@@ -203,7 +205,7 @@ async function handleRpc(msg) {
       }
       case "session/set_model": {
         const sessionId = params?.sessionId;
-        const modelId = params?.modelId || STANDARD_MODELS[0].id;
+        const modelId = params?.modelId || defaultStandardModelId();
         const state = sessions.get(sessionId) || { id: sessionId, model: modelId, effort: "high" };
         state.model = modelId;
         sessions.set(sessionId, state);
@@ -212,7 +214,7 @@ async function handleRpc(msg) {
       }
       case "session/set_config_option": {
         const sessionId = params?.sessionId;
-        const state = sessions.get(sessionId) || { id: sessionId, model: STANDARD_MODELS[0].id, effort: "high" };
+        const state = sessions.get(sessionId) || { id: sessionId, model: defaultStandardModelId(), effort: "high" };
         if (params?.configId === "model" && typeof params?.value === "string") {
           state.model = params.value;
         } else if (params?.configId === "thought_level" && typeof params?.value === "string") {
@@ -228,7 +230,7 @@ async function handleRpc(msg) {
       }
       case "session/prompt": {
         const sessionId = params?.sessionId;
-        const state = sessions.get(sessionId) || { id: sessionId, model: STANDARD_MODELS[0].id, effort: "high" };
+        const state = sessions.get(sessionId) || { id: sessionId, model: defaultStandardModelId(), effort: "high" };
         const promptBlocks = Array.isArray(params?.prompt) ? params.prompt : [];
         const textBlocks = promptBlocks
           .map((b) => (typeof b?.text === "string" ? stripTurnContext(b.text) : ""))

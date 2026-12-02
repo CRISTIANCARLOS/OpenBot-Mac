@@ -27,6 +27,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 from vibra_common import (  # noqa: E402
+    appdata_openbot_dir,
     ensure_safe_stdio as _ensure_safe_stdio,
     get_az_access_token as get_token,
     get_netskope_ca_bundle,
@@ -76,6 +77,39 @@ STANDARD_BOT_MODELS = [
     "new_AssistenteSST",
     "new_CopilotoWhatsApp",
 ]
+
+
+def get_dynamic_standard_bot_models() -> list[str]:
+    seen: list[str] = []
+    for m in STANDARD_BOT_MODELS:
+        if m not in seen:
+            seen.append(m)
+    try:
+        cfg = get_vibra_config()
+        custom_models = cfg.get("customModels") or []
+        if isinstance(custom_models, list):
+            for item in custom_models:
+                raw = item.get("schema") or item.get("id") or item.get("model") if isinstance(item, dict) else str(item or "")
+                clean = str(raw or "").split("/")[-1].strip()
+                if clean and clean not in seen:
+                    seen.append(clean)
+    except Exception:
+        pass
+    try:
+        providers_file = os.path.join(appdata_openbot_dir(), "openbot-custom-providers-v1.json")
+        if os.path.isfile(providers_file):
+            with open(providers_file, "r", encoding="utf-8") as f:
+                pdata = json.load(f)
+            for prov in pdata.get("providers") or []:
+                if isinstance(prov, dict) and prov.get("id") == "vibra-standard":
+                    for pm in prov.get("models") or []:
+                        raw = pm.get("id") if isinstance(pm, dict) else str(pm or "")
+                        clean = str(raw or "").split("/")[-1].strip()
+                        if clean and clean not in seen:
+                            seen.append(clean)
+    except Exception:
+        pass
+    return seen
 
 SESSION = requests.Session()
 
@@ -618,7 +652,7 @@ class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
                             "created": 1730000000,
                             "owned_by": "vibra-powerplatform-standard",
                         }
-                        for m in STANDARD_BOT_MODELS
+                        for m in get_dynamic_standard_bot_models()
                     ],
                 },
             )

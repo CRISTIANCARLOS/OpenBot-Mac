@@ -6,6 +6,14 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-02
+
+### Added
+
+- **Zero-Recompile MCP Control Plane (`openbot-mcp` Stdio & HTTP `/v1/mcp/rpc`)**: Expanded `resources/cli/openbot-cli.mjs` (`openbot-cli mcp serve`) and `AutomationServer` (`src/main/automation-server.ts`) with a 28-tool MCP server supporting both `Content-Length` and JSONL framing, MCP resources (`openbot://agents`, `openbot://config/vibra`, `openbot://models/acp`, `openbot://routes/domain`, `openbot://health`), and client auto-registration (`openbot-cli mcp install-client`).
+- **Dynamic ACP Models & Domain Bot Routing Without Recompiling**: Refactored `scripts/vibra-opencode-acp.mjs`, `scripts/vibra-acp/logging-and-paths.mjs`, `scripts/vibra-acp/domain-bots.mjs`, `scripts/vibra-acp/vibra-bridge.mjs`, and `scripts/vibra_standard_agent.py` to dynamically load custom models (`customModels`), per-agent runtime configs (`agentConfigs`), and domain routing rules (`domainRoutes`: `webhook`, `script`, `standard_agent`, `local_gemma`) on every turn from `%APPDATA%\OpenBot\vibra-config.json` and `openbot-custom-providers-v1.json`.
+- **Live Runtime Configuration API & CLI (`/v1/config`, `openbot-cli config`)**: Added `GET/POST /v1/config`, `GET/POST/DELETE /v1/config/acp-models`, and `GET/POST/DELETE /v1/config/domain-routes` to inspect and mutate webhooks, credentials, UI preferences (`glassmorphism`, `theme`), ACP models, and domain routes at runtime without rebuilding the Electron package.
+
 ### Added
 
 - **Windows Native Speech Recognition for WhatsApp Voice Notes**: Added offline voice note transcription on Windows (`mac-local-media.ts` & `vibra_standard_agent.py`) supporting `.ogg`, `.opus`, and `.m4a` audio converted to 16 kHz WAV mono via `ffmpeg`. Queries the local bridge endpoint `/v1/local-media/speech` (`System.Speech.Recognition.SpeechRecognitionEngine` with OneCore tokens) with in-memory cache and automatic PowerShell fallback.

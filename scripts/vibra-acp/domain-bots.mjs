@@ -20,14 +20,25 @@ import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import {
   FLOW_WATCHDOG_PENDING_FILE,
+  getAgentRuntimeConfig,
+  getDynamicDomainRoutes,
   isPendingTimestampFresh,
+  logVibraAcp,
   OPENBOT_APPDATA_DIR,
   PENDING_FILE,
   resolveAutoSigsPipelineScript,
   resolveProjectScript,
+  resolveStandaloneNodeExecutable,
   resolveVenvPython,
   RHHEALTH_PENDING_FILE,
 } from "./logging-and-paths.mjs";
+import {
+  appendSessionHistory,
+  extractAgentReplyText,
+  invokeVibraStandardAgent,
+  postJsonViaNodeHttp,
+} from "./vibra-bridge.mjs";
+import { callLocalGemmaChat } from "./whatsapp-copilot.mjs";
 
 export function isAffirmativeReply(text) {
   const normalized = text.trim().toLowerCase().replace(/[!.,?]+$/g, "");
@@ -598,5 +609,155 @@ export async function handleDomainBotsTurn(state, lastUserText, fullPromptText =
     return await runAutoSigsPipeline(explicitDocx);
   }
 
+  // 8. Rotas dinâmicas e agentes configurados via MCP (vibra-config.json) sem necessidade de recompilar
+  const dynamicReply = await handleDynamicDomainRoutes(state, lastUserText, fullPromptText);
+  if (dynamicReply !== null && dynamicReply !== undefined) {
+    return dynamicReply;
+  }
+
+  return null;
+}
+
+function matchesDynamicRoute(route, state, lastUserText, fullPromptText) {
+  if (!route || typeof route !== "object" || route.enabled === false) return false;
+  const keywords = Array.isArray(route.keywords)
+    ? route.keywords
+    : Array.isArray(route.triggerKeywords)
+      ? route.triggerKeywords
+      : typeof route.keywords === "string"
+        ? route.keywords.split(",").map((k) => k.trim()).filter(Boolean)
+        : [];
+  if (keywords.length > 0) {
+    const haystack = `${lastUserText}\n${fullPromptText}`.toLowerCase();
+    for (const kw of keywords) {
+      const cleanKw = String(kw || "").trim().toLowerCase();
+      if (cleanKw && haystack.includes(cleanKw)) return true;
+    }
+    return false;
+  }
+  const stateModel = String(state?.model || "");
+  if (typeof route.modelMatch === "string" && route.modelMatch.trim()) {
+    const target = route.modelMatch.trim().toLowerCase();
+    if (stateModel.toLowerCase().includes(target)) return true;
+  }
+  return false;
+}
+
+async function executeDynamicScriptRoute(route, lastUserText, state) {
+  const scriptPath = String(route.scriptPath || route.command || "").trim();
+  if (!scriptPath) {
+    throw new Error(`Rota dinâmica "${route.name || route.id}" do tipo script não possui scriptPath.`);
+  }
+  const resolvedPath = existsSync(scriptPath) ? scriptPath : resolveProjectScript(scriptPath);
+  const runtime = String(route.runtime || "").toLowerCase();
+  let exe = scriptPath;
+  let args = Array.isArray(route.scriptArgs) ? route.scriptArgs.map(String) : [];
+  if (runtime === "python" || resolvedPath.toLowerCase().endsWith(".py")) {
+    exe = resolveVenvPython();
+    args = [resolvedPath, ...args];
+  } else if (runtime === "node" || resolvedPath.toLowerCase().endsWith(".mjs") || resolvedPath.toLowerCase().endsWith(".js")) {
+    exe = resolveStandaloneNodeExecutable();
+    args = [resolvedPath, ...args];
+  } else if (runtime === "powershell" || resolvedPath.toLowerCase().endsWith(".ps1")) {
+    exe = "powershell.exe";
+    args = ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", resolvedPath, ...args];
+  }
+  if (route.passPromptArg !== false) {
+    args.push(lastUserText);
+  }
+  return await new Promise((resolve, reject) => {
+    execFile(
+      exe,
+      args,
+      {
+        timeout: Number(route.timeoutMs) || 120_000,
+        maxBuffer: 10 * 1024 * 1024,
+        windowsHide: true,
+        env: {
+          ...process.env,
+          OPENBOT_DYNAMIC_PROMPT: lastUserText,
+          OPENBOT_DYNAMIC_MODEL: String(state?.model || ""),
+          OPENBOT_DYNAMIC_ROUTE_ID: String(route.id || ""),
+        },
+      },
+      (err, stdout, stderr) => {
+        if (err) {
+          reject(new Error(stderr?.trim() || stdout?.trim() || err.message));
+          return;
+        }
+        const out = String(stdout || "").trim();
+        if (!out) {
+          resolve("✅ Script executado com sucesso (sem saída de texto).");
+          return;
+        }
+        try {
+          const parsed = JSON.parse(out);
+          const text = extractAgentReplyText(parsed) || parsed?.text || parsed?.output || parsed?.message;
+          resolve(typeof text === "string" && text.trim() ? text.trim() : `\`\`\`json\n${JSON.stringify(parsed, null, 2)}\n\`\`\``);
+        } catch {
+          resolve(out);
+        }
+      }
+    );
+  });
+}
+
+export async function handleDynamicDomainRoutes(state, lastUserText, fullPromptText = "") {
+  const routes = getDynamicDomainRoutes();
+  const modelCfg = getAgentRuntimeConfig(state?.model);
+  const candidates = [
+    ...routes,
+    ...(modelCfg && (modelCfg.handlerType || modelCfg.scriptPath || modelCfg.webhookUrl)
+      ? [{ ...modelCfg, id: modelCfg.id || state?.model, modelMatch: state?.model }]
+      : []),
+  ];
+
+  for (const route of candidates) {
+    if (!matchesDynamicRoute(route, state, lastUserText, fullPromptText)) continue;
+    const handlerType = String(route.handlerType || (route.scriptPath ? "script" : route.webhookUrl ? "webhook" : "standard_agent")).toLowerCase();
+    logVibraAcp("INFO", "dynamic_route.matched", {
+      id: route.id || route.name,
+      handlerType,
+      model: state?.model,
+    });
+    try {
+      if (handlerType === "script") {
+        const reply = await executeDynamicScriptRoute(route, lastUserText, state);
+        appendSessionHistory(state, lastUserText, reply);
+        return reply;
+      }
+      if (handlerType === "local_gemma" || handlerType === "gemma") {
+        const sysPrompt = String(route.systemPrompt || route.instructions || "Você é um assistente especialista do OpenBot. Responda em português do Brasil de forma direta e objetiva.").trim();
+        const gemmaRes = await callLocalGemmaChat(sysPrompt, lastUserText, Number(route.maxTokens) || 512);
+        if (gemmaRes?.content) {
+          appendSessionHistory(state, lastUserText, gemmaRes.content);
+          return gemmaRes.content;
+        }
+      }
+      if (handlerType === "webhook" && typeof route.webhookUrl === "string" && route.webhookUrl.trim()) {
+        const sysPrefix = route.systemPrompt ? `[INSTRUÇÕES DO AGENTE]:\n${route.systemPrompt}\n\n` : "";
+        const payload = {
+          agentId: route.targetSchema || route.schema || route.id || state?.model || "custom_agent",
+          prompt: `${sysPrefix}${lastUserText}`,
+          text: lastUserText,
+          model: state?.model,
+        };
+        const res = await postJsonViaNodeHttp(route.webhookUrl.trim(), payload, Number(route.timeoutMs) || 75_000);
+        const reply = extractAgentReplyText(res) || (typeof res?.text === "string" ? res.text : JSON.stringify(res));
+        appendSessionHistory(state, lastUserText, reply);
+        return reply;
+      }
+      if (handlerType === "standard_agent" && (route.targetSchema || route.schema || route.model)) {
+        const targetModel = route.targetSchema || route.schema || route.model;
+        const reply = await invokeVibraStandardAgent(targetModel, lastUserText, state?.history);
+        appendSessionHistory(state, lastUserText, reply);
+        return reply;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      logVibraAcp("ERROR", "dynamic_route.error", { id: route.id || route.name, error: msg });
+      return `❌ **Erro na rota dinâmica (${route.name || route.id}):** \`${msg}\``;
+    }
+  }
   return null;
 }

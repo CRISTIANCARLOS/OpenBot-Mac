@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
 import { chmod, copyFile, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { homedir } from "node:os";
@@ -93,6 +94,8 @@ const AGENT_PATH =
 const CUSTOM_PROVIDER_ITEM_PATH = /^\/v1\/providers\/custom\/([^/]+)$/;
 const CHANNEL_MESSAGES_PATH = /^\/v1\/channels\/([^/]+)\/messages$/;
 const MCP_ITEM_PATH = /^\/v1\/mcp\/([^/]+)$/;
+const CONFIG_ACP_MODEL_ITEM_PATH = /^\/v1\/config\/acp-models\/([^/]+)$/;
+const CONFIG_DOMAIN_ROUTE_ITEM_PATH = /^\/v1\/config\/domain-routes\/([^/]+)$/;
 const SKILL_ITEM_PATH = /^\/v1\/skills\/([^/]+)$/;
 const SHARED_MEMORY_ITEM_PATH = /^\/v1\/memories\/shared\/([^/]+)$/;
 const WEBHOOK_ROUTE_PATH = /^\/v1\/webhooks\/([^/]+)$/;
@@ -529,6 +532,13 @@ export class AutomationServer {
       const isLocalControlRoute =
         path === "/v1/system/health" ||
         path === "/v1/system/free-idle-ram" ||
+        path === "/v1/config" ||
+        path === "/v1/config/acp-models" ||
+        CONFIG_ACP_MODEL_ITEM_PATH.test(path) ||
+        path === "/v1/config/domain-routes" ||
+        CONFIG_DOMAIN_ROUTE_ITEM_PATH.test(path) ||
+        path === "/v1/mcp/tools" ||
+        path === "/v1/mcp/rpc" ||
         path === "/v1/whatsapp/contact-memory" ||
         path === "/v1/whatsapp/focus" ||
         path === "/v1/whatsapp/schedule" ||
@@ -635,6 +645,14 @@ export class AutomationServer {
       }
 
       // 6. /v1/mcp & /v1/mcp/:id
+      if (path === "/v1/mcp/tools") {
+        if (method !== "GET") return send(response, 405, { error: "method not allowed" });
+        return send(response, 200, { ok: true, tools: this.#getBuiltInMcpToolDefinitions() });
+      }
+      if (path === "/v1/mcp/rpc") {
+        if (method !== "POST") return send(response, 405, { error: "method not allowed" });
+        return await this.#handleMcpJsonRpcHttp(request, response);
+      }
       if (path === "/v1/mcp") {
         if (method === "GET") return send(response, 200, await this.#listMcpServers());
         if (method === "POST" || method === "PUT" || method === "PATCH") {
@@ -647,6 +665,59 @@ export class AutomationServer {
         const mcpId = decodePathPart(mcpMatch[1]);
         if (!mcpId) return send(response, 404, { error: "not found" });
         if (method === "DELETE") return await this.#removeMcpServer(response, mcpId);
+        return send(response, 405, { error: "method not allowed" });
+      }
+
+      // 6b. Dynamic Runtime Config, ACP Models & Domain Routes (No Recompile):
+      //     GET/POST/PATCH/PUT /v1/config
+      //     GET/POST/PUT/PATCH/DELETE /v1/config/acp-models & DELETE /v1/config/acp-models/:id
+      //     GET/POST/PUT/PATCH/DELETE /v1/config/domain-routes & DELETE /v1/config/domain-routes/:id
+      if (path === "/v1/config") {
+        if (method === "GET") {
+          const revealSecrets = parsedUrl.searchParams.get("revealSecrets") === "1" || parsedUrl.searchParams.get("revealSecrets") === "true";
+          return await this.#getRuntimeConfig(response, revealSecrets);
+        }
+        if (method === "POST" || method === "PATCH" || method === "PUT") {
+          return await this.#updateRuntimeConfig(request, response);
+        }
+        return send(response, 405, { error: "method not allowed" });
+      }
+      if (path === "/v1/config/acp-models") {
+        if (method === "GET") return await this.#listDynamicAcpModels(response);
+        if (method === "POST" || method === "PUT" || method === "PATCH") {
+          return await this.#upsertDynamicAcpModel(request, response);
+        }
+        if (method === "DELETE") {
+          const modelId = parsedUrl.searchParams.get("id") ?? parsedUrl.searchParams.get("model") ?? "";
+          if (!modelId.trim()) throw new HttpError(400, "id query parameter is required.");
+          return await this.#removeDynamicAcpModel(response, modelId.trim());
+        }
+        return send(response, 405, { error: "method not allowed" });
+      }
+      const acpModelItemMatch = CONFIG_ACP_MODEL_ITEM_PATH.exec(path);
+      if (acpModelItemMatch?.[1]) {
+        const modelId = decodePathPart(acpModelItemMatch[1]);
+        if (!modelId) return send(response, 404, { error: "not found" });
+        if (method === "DELETE") return await this.#removeDynamicAcpModel(response, modelId);
+        return send(response, 405, { error: "method not allowed" });
+      }
+      if (path === "/v1/config/domain-routes") {
+        if (method === "GET") return await this.#listDynamicDomainRoutes(response);
+        if (method === "POST" || method === "PUT" || method === "PATCH") {
+          return await this.#upsertDynamicDomainRoute(request, response);
+        }
+        if (method === "DELETE") {
+          const routeId = parsedUrl.searchParams.get("id") ?? "";
+          if (!routeId.trim()) throw new HttpError(400, "id query parameter is required.");
+          return await this.#removeDynamicDomainRoute(response, routeId.trim());
+        }
+        return send(response, 405, { error: "method not allowed" });
+      }
+      const domainRouteItemMatch = CONFIG_DOMAIN_ROUTE_ITEM_PATH.exec(path);
+      if (domainRouteItemMatch?.[1]) {
+        const routeId = decodePathPart(domainRouteItemMatch[1]);
+        if (!routeId) return send(response, 404, { error: "not found" });
+        if (method === "DELETE") return await this.#removeDynamicDomainRoute(response, routeId);
         return send(response, 405, { error: "method not allowed" });
       }
 
@@ -948,11 +1019,12 @@ export class AutomationServer {
     const description = isString(value.description) ? value.description.trim() : "";
     const models = this.#options.listModels();
     const defaultModel = models[0];
-    const rawProvider = value.provider;
+    const normalizedRuntime = await this.#normalizeProviderAndModel(value.provider, value.model);
+    const rawProvider = normalizedRuntime.provider;
     if (rawProvider !== undefined && !isAgentProvider(rawProvider)) {
       throw new HttpError(400, "provider is invalid.");
     }
-    const rawModel = value.model;
+    const rawModel = normalizedRuntime.model;
     if (rawModel !== undefined && !isAgentModel(rawModel)) {
       throw new HttpError(400, "model is invalid.");
     }
@@ -1066,6 +1138,8 @@ export class AutomationServer {
       await resolveMaybeEffect(this.#options.saveAgentInstructions({ agentId: created.id, text: instructions }));
     }
 
+    await this.#persistAgentDynamicRuntimeConfig(created.id, created.name, model, value, instructions);
+
     const formatted = await this.#formatAgentDetail(created, instructions);
     logger.info(`A local script created agent ${created.id} (${created.name}).`);
     send(response, 201, formatted);
@@ -1096,6 +1170,7 @@ export class AutomationServer {
       }
     }
     const accessMode = agent.accessMode ?? agent.access ?? "full";
+    const dynamicConfig = await this.#readAgentDynamicConfig(agent.id, agent.model);
     return {
       id: agent.id,
       name: agent.name,
@@ -1115,12 +1190,19 @@ export class AutomationServer {
       status: this.#options.agentStatus?.(agent.id) ?? agent.status ?? "idle",
       instructions: instructionsText,
       routines: this.#agentRoutines(agent.id),
+      ...(dynamicConfig ? { dynamicConfig } : {}),
     };
   }
 
   async #updateAgentSettings(request: IncomingMessage, response: ServerResponse, agentId: string): Promise<void> {
     const value = await readJson(request);
     const agent = this.#requireAgent(agentId);
+    const normalizedRuntime = await this.#normalizeProviderAndModel(value.provider, value.model);
+    const normalizedValue: DynamicRecord = {
+      ...value,
+      ...(normalizedRuntime.provider !== undefined ? { provider: normalizedRuntime.provider } : {}),
+      ...(normalizedRuntime.model !== undefined ? { model: normalizedRuntime.model } : {}),
+    };
     const {
       runtime,
       providerAccountId,
@@ -1133,7 +1215,7 @@ export class AutomationServer {
       backupModels,
       additionalFolders,
       instructions,
-    } = parseAgentUpdateRequest(value);
+    } = parseAgentUpdateRequest(normalizedValue);
 
     const models = this.#options.listModels();
     let requested: Pick<UpdateAgentInput, "provider" | "model" | "reasoningEffort"> = {};
@@ -1242,6 +1324,15 @@ export class AutomationServer {
       latestAgent.allowAutomation ??
       true;
 
+    await this.#persistAgentDynamicRuntimeConfig(
+      updated.id,
+      updated.name,
+      updated.model,
+      value,
+      instructions,
+    );
+    const dynamicConfig = await this.#readAgentDynamicConfig(updated.id, updated.model);
+
     logger.info(`A local script changed the settings of agent ${agentId}.`);
     send(response, 200, {
       id: updated.id,
@@ -1259,6 +1350,7 @@ export class AutomationServer {
       backupModels: updated.backupModels ?? backupModels ?? latestAgent.backupModels ?? null,
       additionalFolders: updated.additionalFolders ?? additionalFolders ?? latestAgent.additionalFolders ?? [],
       ...(instructions !== undefined ? { instructions } : {}),
+      ...(dynamicConfig ? { dynamicConfig } : {}),
     });
   }
 
@@ -3496,6 +3588,741 @@ export class AutomationServer {
     const candidate = Buffer.from(header.slice(7));
     return candidate.length === this.#token.length && timingSafeEqual(candidate, this.#token);
   }
+
+  #resolveAppUserDataDir(): string {
+    if (process.env.OPENBOT_USER_DATA_DIR?.trim()) {
+      return process.env.OPENBOT_USER_DATA_DIR.trim();
+    }
+    return dirname(this.#resolveDatabasePath("main"));
+  }
+
+  #resolveVibraConfigPath(): string {
+    if (process.env.OPENBOT_VIBRA_CONFIG_FILE?.trim()) {
+      return process.env.OPENBOT_VIBRA_CONFIG_FILE.trim();
+    }
+    return join(this.#resolveAppUserDataDir(), "vibra-config.json");
+  }
+
+  async #readVibraConfigObject(): Promise<Record<string, unknown>> {
+    const cfgPath = this.#resolveVibraConfigPath();
+    try {
+      const raw = (await readFile(cfgPath, "utf8")).replace(/^\uFEFF/, "");
+      const parsed = JSON.parse(raw);
+      if (isDynamicRecord(parsed)) return { ...parsed };
+    } catch {
+      // Ignore missing or unreadable config file
+    }
+    return {};
+  }
+
+  async #writeVibraConfigObject(nextConfig: Record<string, unknown>): Promise<string> {
+    const cfgPath = this.#resolveVibraConfigPath();
+    await mkdir(dirname(cfgPath), { recursive: true, mode: 0o700 });
+    const tmpPath = `${cfgPath}.${randomUUID()}.tmp`;
+    await writeFile(tmpPath, `${JSON.stringify(nextConfig, null, 2)}\n`, "utf8");
+    try {
+      await copyFile(tmpPath, cfgPath);
+    } finally {
+      await rm(tmpPath, { force: true });
+    }
+    return cfgPath;
+  }
+
+  async #normalizeProviderAndModel(
+    rawProvider: unknown,
+    rawModel: unknown,
+  ): Promise<{ provider: unknown; model: unknown }> {
+    let provider = rawProvider;
+    let model = rawModel;
+
+    if (isString(provider)) {
+      const trimmedProvider = provider.trim();
+      if (trimmedProvider === "vibra-standard") {
+        provider = "opencode";
+        if (isString(model) && model.trim() && !model.includes("/")) {
+          model = `vibra-standard/${model.trim()}`;
+        }
+      } else if (!isAgentProvider(trimmedProvider)) {
+        const customProviders = await this.#listCustomProviders();
+        const matchedCustom = customProviders.find(
+          (cp) => cp.id.toLowerCase() === trimmedProvider.toLowerCase(),
+        );
+        if (matchedCustom) {
+          provider = matchedCustom.harness === "pi" ? "pi" : "opencode";
+          if (isString(model) && model.trim() && !model.includes("/")) {
+            model = `${matchedCustom.id}/${model.trim()}`;
+          }
+        }
+      }
+    }
+
+    if (isString(model)) {
+      const trimmedModel = model.trim();
+      if (
+        trimmedModel.startsWith("new_") &&
+        !trimmedModel.includes("/") &&
+        (provider === undefined || provider === "opencode")
+      ) {
+        model = `vibra-standard/${trimmedModel}`;
+        if (provider === undefined) provider = "opencode";
+      } else if (trimmedModel.startsWith("vibra-standard/") && provider === undefined) {
+        provider = "opencode";
+      }
+    }
+
+    if (isString(model) && model.startsWith("vibra-standard/")) {
+      await this.#ensureVibraModelRegistered(model, isString(model) ? model.split("/").pop() ?? model : model);
+    }
+
+    return { provider, model };
+  }
+
+  async #ensureVibraModelRegistered(
+    fullModelId: string,
+    displayName?: string,
+    extraFields?: Record<string, unknown>,
+  ): Promise<void> {
+    const cleanFullId = fullModelId.includes("/") ? fullModelId.trim() : `vibra-standard/${fullModelId.trim()}`;
+    const shortSchema = cleanFullId.split("/").pop() ?? cleanFullId;
+    const cfg = await this.#readVibraConfigObject();
+    const customModels = Array.isArray(cfg.customModels) ? [...cfg.customModels] : [];
+    const idx = customModels.findIndex(
+      (item) =>
+        isDynamicRecord(item) &&
+        (String(item.id ?? "") === cleanFullId || String(item.schema ?? "") === shortSchema),
+    );
+    const mergedEntry: Record<string, unknown> = {
+      ...(idx >= 0 && isDynamicRecord(customModels[idx]) ? (customModels[idx] as Record<string, unknown>) : {}),
+      id: cleanFullId,
+      schema: shortSchema,
+      name:
+        (displayName && displayName.trim()) ||
+        (idx >= 0 && isDynamicRecord(customModels[idx]) && isString(customModels[idx]!.name)
+          ? String(customModels[idx]!.name)
+          : shortSchema),
+      ...(extraFields ?? {}),
+    };
+    if (idx >= 0) {
+      customModels[idx] = mergedEntry;
+    } else {
+      customModels.push(mergedEntry);
+    }
+    cfg.customModels = customModels;
+    await this.#writeVibraConfigObject(cfg);
+
+    try {
+      const existingProviders = await this.#listCustomProviders();
+      const vibraProv = existingProviders.find((p) => p.id === "vibra-standard");
+      const baseModels = vibraProv?.models ? [...vibraProv.models] : [];
+      if (!baseModels.some((m) => m.id === shortSchema || m.id === cleanFullId)) {
+        baseModels.push({ id: shortSchema, name: String(mergedEntry.name || shortSchema) });
+        const saveInput: SaveCustomProviderInput = {
+          id: "vibra-standard",
+          name: vibraProv?.name || "Vibra Standard Agent (Power Automate)",
+          baseUrl: vibraProv?.baseUrl || "http://127.0.0.1:18789/v1",
+          apiKey: null,
+          models: baseModels,
+          headers: [],
+        };
+        if (this.#options.saveCustomProvider) {
+          await resolveMaybeEffect(this.#options.saveCustomProvider(saveInput));
+        } else {
+          this.#fallbackCustomProviders.set("vibra-standard", {
+            id: "vibra-standard",
+            name: saveInput.name,
+            baseUrl: saveInput.baseUrl,
+            hasApiKey: false,
+            headerNames: [],
+            models: baseModels,
+            harness: DEFAULT_CUSTOM_PROVIDER_HARNESS,
+          });
+        }
+      }
+    } catch {
+      // Non-fatal if custom provider sync is unavailable
+    }
+  }
+
+  async #persistAgentDynamicRuntimeConfig(
+    agentId: string,
+    agentName: string,
+    modelId: string,
+    rawRequest: DynamicRecord,
+    instructions?: string,
+  ): Promise<void> {
+    const hasDynamicFields =
+      rawRequest.webhookUrl !== undefined ||
+      rawRequest.systemPrompt !== undefined ||
+      rawRequest.triggerKeywords !== undefined ||
+      rawRequest.keywords !== undefined ||
+      rawRequest.handlerType !== undefined ||
+      rawRequest.scriptPath !== undefined ||
+      rawRequest.scriptArgs !== undefined ||
+      rawRequest.runtime !== undefined ||
+      rawRequest.targetSchema !== undefined;
+
+    if (!hasDynamicFields && !modelId.startsWith("vibra-standard/")) return;
+
+    const cfg = await this.#readVibraConfigObject();
+    const agentConfigs = isDynamicRecord(cfg.agentConfigs) ? { ...cfg.agentConfigs } : {};
+    const shortSchema = modelId.includes("/") ? modelId.split("/").pop() ?? modelId : modelId;
+    const currentEntry = isDynamicRecord(agentConfigs[modelId])
+      ? { ...(agentConfigs[modelId] as Record<string, unknown>) }
+      : isDynamicRecord(agentConfigs[shortSchema])
+        ? { ...(agentConfigs[shortSchema] as Record<string, unknown>) }
+        : {};
+
+    const updatedEntry: Record<string, unknown> = {
+      ...currentEntry,
+      agentId,
+      agentName,
+      model: modelId,
+      schema: shortSchema,
+      updatedAt: new Date(this.#now()).toISOString(),
+      ...(isString(rawRequest.webhookUrl) ? { webhookUrl: rawRequest.webhookUrl.trim() } : {}),
+      ...(isString(rawRequest.systemPrompt)
+        ? { systemPrompt: rawRequest.systemPrompt.trim() }
+        : instructions !== undefined
+          ? { systemPrompt: instructions }
+          : {}),
+      ...(isString(rawRequest.handlerType) ? { handlerType: rawRequest.handlerType.trim() } : {}),
+      ...(isString(rawRequest.scriptPath) ? { scriptPath: rawRequest.scriptPath.trim() } : {}),
+      ...(Array.isArray(rawRequest.scriptArgs) ? { scriptArgs: rawRequest.scriptArgs.map(String) } : {}),
+      ...(isString(rawRequest.runtime) ? { runtime: rawRequest.runtime.trim() } : {}),
+      ...(isString(rawRequest.targetSchema) ? { targetSchema: rawRequest.targetSchema.trim() } : {}),
+    };
+
+    const rawKeywords = rawRequest.triggerKeywords ?? rawRequest.keywords;
+    const keywords = Array.isArray(rawKeywords)
+      ? rawKeywords.map((k) => String(k ?? "").trim()).filter(Boolean)
+      : isString(rawKeywords) && rawKeywords.trim()
+        ? rawKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+        : undefined;
+    if (keywords !== undefined) {
+      updatedEntry.triggerKeywords = keywords;
+      updatedEntry.keywords = keywords;
+    }
+
+    agentConfigs[modelId] = updatedEntry;
+    agentConfigs[shortSchema] = updatedEntry;
+    agentConfigs[agentId] = updatedEntry;
+    cfg.agentConfigs = agentConfigs;
+
+    if (
+      (keywords && keywords.length > 0) ||
+      isString(rawRequest.handlerType) ||
+      isString(rawRequest.scriptPath) ||
+      isString(rawRequest.webhookUrl)
+    ) {
+      const domainRoutes = Array.isArray(cfg.domainRoutes) ? [...cfg.domainRoutes] : [];
+      const routeId = `route-${shortSchema}`;
+      const routeEntry: Record<string, unknown> = {
+        id: routeId,
+        name: agentName,
+        agentId,
+        modelMatch: shortSchema,
+        enabled: true,
+        ...updatedEntry,
+      };
+      const routeIdx = domainRoutes.findIndex(
+        (r) => isDynamicRecord(r) && (r.id === routeId || r.agentId === agentId),
+      );
+      if (routeIdx >= 0) {
+        domainRoutes[routeIdx] = routeEntry;
+      } else {
+        domainRoutes.push(routeEntry);
+      }
+      cfg.domainRoutes = domainRoutes;
+    }
+
+    await this.#writeVibraConfigObject(cfg);
+    if (modelId.startsWith("vibra-standard/")) {
+      await this.#ensureVibraModelRegistered(modelId, agentName, updatedEntry);
+    }
+  }
+
+  async #readAgentDynamicConfig(
+    agentId: string,
+    modelId?: string,
+  ): Promise<Record<string, unknown> | null> {
+    const cfg = await this.#readVibraConfigObject();
+    const agentConfigs = isDynamicRecord(cfg.agentConfigs) ? cfg.agentConfigs : {};
+    const shortSchema = modelId && modelId.includes("/") ? modelId.split("/").pop() ?? modelId : modelId;
+    const found =
+      agentConfigs[agentId] ??
+      (modelId ? agentConfigs[modelId] : undefined) ??
+      (shortSchema ? agentConfigs[shortSchema] : undefined);
+    return isDynamicRecord(found) ? { ...found } : null;
+  }
+
+  async #getRuntimeConfig(response: ServerResponse, revealSecrets = false): Promise<void> {
+    const cfgPath = this.#resolveVibraConfigPath();
+    const rawVibra = await this.#readVibraConfigObject();
+    const maskedVibra: Record<string, unknown> = { ...rawVibra };
+    if (!revealSecrets) {
+      for (const secretKey of ["rhhealth_pass", "RHHEALTH_PASS", "apiKey", "api_key"]) {
+        if (isString(maskedVibra[secretKey]) && String(maskedVibra[secretKey]).length > 0) {
+          maskedVibra[secretKey] = "***REDACTED***";
+        }
+      }
+    }
+    const userDataDir = this.#resolveAppUserDataDir();
+    let appearance: Record<string, unknown> | null = null;
+    let dynamicIsland: Record<string, unknown> | null = null;
+    try {
+      appearance = JSON.parse(await readFile(join(userDataDir, "openbot-appearance-preference-v1.json"), "utf8"));
+    } catch {}
+    try {
+      dynamicIsland = JSON.parse(await readFile(join(userDataDir, "openbot-dynamic-island-preference-v1.json"), "utf8"));
+    } catch {}
+
+    const customProviders = await this.#listCustomProviders();
+    const defaults = this.#currentDefaults();
+
+    send(response, 200, {
+      ok: true,
+      configPath: cfgPath,
+      vibraConfig: maskedVibra,
+      acpModels: Array.isArray(rawVibra.customModels) ? rawVibra.customModels : [],
+      domainRoutes: Array.isArray(rawVibra.domainRoutes) ? rawVibra.domainRoutes : [],
+      agentConfigs: isDynamicRecord(rawVibra.agentConfigs) ? rawVibra.agentConfigs : {},
+      defaults,
+      customProviders,
+      preferences: {
+        appearance,
+        dynamicIsland,
+      },
+    });
+  }
+
+  async #updateRuntimeConfig(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const body = await readJson(request);
+    const currentVibra = await this.#readVibraConfigObject();
+    const patchSource = isDynamicRecord(body.vibraConfig)
+      ? body.vibraConfig
+      : isDynamicRecord(body.config)
+        ? body.config
+        : body;
+
+    const reservedTopKeys = new Set(["vibraConfig", "config", "preferences", "defaults"]);
+    for (const [key, val] of Object.entries(patchSource)) {
+      if (reservedTopKeys.has(key) && patchSource === body) continue;
+      if (val === null) {
+        delete currentVibra[key];
+      } else {
+        currentVibra[key] = val;
+      }
+    }
+
+    const cfgPath = await this.#writeVibraConfigObject(currentVibra);
+
+    const userDataDir = this.#resolveAppUserDataDir();
+    if (isDynamicRecord(body.preferences)) {
+      if (isDynamicRecord(body.preferences.appearance)) {
+        const appPath = join(userDataDir, "openbot-appearance-preference-v1.json");
+        let curApp: Record<string, unknown> = { version: 1 };
+        try {
+          curApp = JSON.parse(await readFile(appPath, "utf8"));
+        } catch {}
+        await writeFile(appPath, `${JSON.stringify({ ...curApp, ...body.preferences.appearance }, null, 2)}\n`, "utf8");
+      }
+      if (isDynamicRecord(body.preferences.dynamicIsland)) {
+        const diPath = join(userDataDir, "openbot-dynamic-island-preference-v1.json");
+        let curDi: Record<string, unknown> = { version: 1 };
+        try {
+          curDi = JSON.parse(await readFile(diPath, "utf8"));
+        } catch {}
+        await writeFile(diPath, `${JSON.stringify({ ...curDi, ...body.preferences.dynamicIsland }, null, 2)}\n`, "utf8");
+      }
+    }
+
+    if (isDynamicRecord(body.defaults) && this.#options.updateAgentDefaults) {
+      await resolveMaybeEffect(this.#options.updateAgentDefaults(body.defaults as UpdateAgentDefaultsInput));
+    }
+
+    await this.#getRuntimeConfig(response, false);
+    logger.info(`Updated runtime configuration at ${cfgPath}.`);
+  }
+
+  async #listDynamicAcpModels(response: ServerResponse): Promise<void> {
+    const cfg = await this.#readVibraConfigObject();
+    const customModels = Array.isArray(cfg.customModels) ? cfg.customModels : [];
+    const customProviders = await this.#listCustomProviders();
+    const vibraProv = customProviders.find((p) => p.id === "vibra-standard");
+    send(response, 200, {
+      ok: true,
+      customModels,
+      providerModels: vibraProv?.models ?? [],
+    });
+  }
+
+  async #upsertDynamicAcpModel(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const body = await readJson(request);
+    const rawId = isString(body.id)
+      ? body.id.trim()
+      : isString(body.model)
+        ? body.model.trim()
+        : isString(body.schema)
+          ? body.schema.trim()
+          : "";
+    if (!rawId) throw new HttpError(400, "id, model, or schema is required.");
+    const fullId = rawId.includes("/") ? rawId : `vibra-standard/${rawId}`;
+    const shortSchema = fullId.split("/").pop() ?? fullId;
+    const displayName = isString(body.name) && body.name.trim() ? body.name.trim() : shortSchema;
+    const extra: Record<string, unknown> = {
+      ...(isString(body.description) ? { description: body.description.trim() } : {}),
+      ...(isString(body.webhookUrl) ? { webhookUrl: body.webhookUrl.trim() } : {}),
+      ...(isString(body.systemPrompt) ? { systemPrompt: body.systemPrompt.trim() } : {}),
+      ...(isString(body.targetSchema) ? { targetSchema: body.targetSchema.trim() } : {}),
+      ...(isString(body.handlerType) ? { handlerType: body.handlerType.trim() } : {}),
+      ...(isString(body.scriptPath) ? { scriptPath: body.scriptPath.trim() } : {}),
+    };
+    await this.#ensureVibraModelRegistered(fullId, displayName, extra);
+    const cfg = await this.#readVibraConfigObject();
+    const customModels = Array.isArray(cfg.customModels) ? cfg.customModels : [];
+    const model = customModels.find(
+      (m) => isDynamicRecord(m) && (m.id === fullId || m.schema === shortSchema),
+    );
+    send(response, 200, {
+      ok: true,
+      model: model ?? { id: fullId, schema: shortSchema, name: displayName, ...extra },
+      customModels,
+    });
+  }
+
+  async #removeDynamicAcpModel(response: ServerResponse, modelIdOrSchema: string): Promise<void> {
+    const fullId = modelIdOrSchema.includes("/") ? modelIdOrSchema : `vibra-standard/${modelIdOrSchema}`;
+    const shortSchema = fullId.split("/").pop() ?? fullId;
+    const cfg = await this.#readVibraConfigObject();
+    const before = Array.isArray(cfg.customModels) ? cfg.customModels : [];
+    const after = before.filter(
+      (m) =>
+        !isDynamicRecord(m) ||
+        (String(m.id ?? "") !== fullId &&
+          String(m.id ?? "") !== modelIdOrSchema &&
+          String(m.schema ?? "") !== shortSchema),
+    );
+    cfg.customModels = after;
+    await this.#writeVibraConfigObject(cfg);
+    send(response, 200, {
+      ok: true,
+      deleted: after.length < before.length,
+      id: fullId,
+      customModels: after,
+    });
+  }
+
+  async #listDynamicDomainRoutes(response: ServerResponse): Promise<void> {
+    const cfg = await this.#readVibraConfigObject();
+    const routes = Array.isArray(cfg.domainRoutes) ? cfg.domainRoutes : [];
+    send(response, 200, { ok: true, routes, domainRoutes: routes });
+  }
+
+  async #upsertDynamicDomainRoute(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const body = await readJson(request);
+    const name = isString(body.name) && body.name.trim() ? body.name.trim() : "";
+    const id =
+      isString(body.id) && body.id.trim()
+        ? body.id.trim()
+        : name
+          ? `route-${slugifyProviderId(name)}`
+          : `route-${randomUUID().slice(0, 8)}`;
+    const rawKeywords = body.keywords ?? body.triggerKeywords;
+    const keywords = Array.isArray(rawKeywords)
+      ? rawKeywords.map((k) => String(k ?? "").trim()).filter(Boolean)
+      : isString(rawKeywords) && rawKeywords.trim()
+        ? rawKeywords.split(",").map((k) => k.trim()).filter(Boolean)
+        : [];
+    const handlerType = isString(body.handlerType)
+      ? body.handlerType.trim()
+      : isString(body.type)
+        ? body.type.trim()
+        : isString(body.scriptPath)
+          ? "script"
+          : isString(body.webhookUrl)
+            ? "webhook"
+            : "standard_agent";
+
+    const routeEntry: Record<string, unknown> = {
+      id,
+      name: name || id,
+      enabled: body.enabled !== false,
+      handlerType,
+      keywords,
+      triggerKeywords: keywords,
+      ...(isString(body.modelMatch) ? { modelMatch: body.modelMatch.trim() } : {}),
+      ...(isString(body.webhookUrl) ? { webhookUrl: body.webhookUrl.trim() } : {}),
+      ...(isString(body.scriptPath) ? { scriptPath: body.scriptPath.trim() } : {}),
+      ...(Array.isArray(body.scriptArgs) ? { scriptArgs: body.scriptArgs.map(String) } : {}),
+      ...(isString(body.runtime) ? { runtime: body.runtime.trim() } : {}),
+      ...(isString(body.systemPrompt) ? { systemPrompt: body.systemPrompt.trim() } : {}),
+      ...(isString(body.targetSchema) ? { targetSchema: body.targetSchema.trim() } : {}),
+      updatedAt: new Date(this.#now()).toISOString(),
+    };
+
+    const cfg = await this.#readVibraConfigObject();
+    const routes = Array.isArray(cfg.domainRoutes) ? [...cfg.domainRoutes] : [];
+    const idx = routes.findIndex((r) => isDynamicRecord(r) && String(r.id ?? "") === id);
+    if (idx >= 0) {
+      routes[idx] = { ...(routes[idx] as Record<string, unknown>), ...routeEntry };
+    } else {
+      routes.push(routeEntry);
+    }
+    cfg.domainRoutes = routes;
+    await this.#writeVibraConfigObject(cfg);
+    send(response, 200, { ok: true, route: routeEntry, routes, domainRoutes: routes });
+  }
+
+  async #removeDynamicDomainRoute(response: ServerResponse, routeId: string): Promise<void> {
+    const cfg = await this.#readVibraConfigObject();
+    const before = Array.isArray(cfg.domainRoutes) ? cfg.domainRoutes : [];
+    const after = before.filter(
+      (r) =>
+        !isDynamicRecord(r) ||
+        (String(r.id ?? "") !== routeId && String(r.name ?? "").toLowerCase() !== routeId.toLowerCase()),
+    );
+    cfg.domainRoutes = after;
+    await this.#writeVibraConfigObject(cfg);
+    send(response, 200, {
+      ok: true,
+      deleted: after.length < before.length,
+      id: routeId,
+      routes: after,
+      domainRoutes: after,
+    });
+  }
+
+  #getBuiltInMcpToolDefinitions(): Array<Record<string, unknown>> {
+    return [
+      {
+        name: "openbot_agent_list",
+        description: "Lista todos os agentes configurados no OpenBot local.",
+        inputSchema: { type: "object", properties: {} },
+      },
+      {
+        name: "openbot_agent_create",
+        description:
+          "Cria um novo agente no OpenBot sem precisar recompilar, registrando automaticamente o modelo ACP, webhook, script ou rota dinâmica se informados.",
+        inputSchema: {
+          type: "object",
+          required: ["name"],
+          properties: {
+            name: { type: "string" },
+            provider: { type: "string" },
+            model: { type: "string" },
+            title: { type: "string" },
+            description: { type: "string" },
+            instructions: { type: "string" },
+            access: { type: "string", enum: ["full", "workspace", "ask"] },
+            computerUse: { type: "boolean" },
+            webhookUrl: { type: "string" },
+            systemPrompt: { type: "string" },
+            triggerKeywords: { type: "array", items: { type: "string" } },
+            handlerType: { type: "string", enum: ["standard_agent", "webhook", "script", "local_gemma"] },
+            scriptPath: { type: "string" },
+            runtime: { type: "string", enum: ["python", "node", "powershell"] },
+            targetSchema: { type: "string" },
+          },
+        },
+      },
+      {
+        name: "openbot_agent_update",
+        description: "Atualiza um agente existente no OpenBot (nome, modelo, instruções, webhook ou rota dinâmica) sem recompilar.",
+        inputSchema: {
+          type: "object",
+          required: ["agent"],
+          properties: {
+            agent: { type: "string" },
+            name: { type: "string" },
+            provider: { type: "string" },
+            model: { type: "string" },
+            description: { type: "string" },
+            instructions: { type: "string" },
+            webhookUrl: { type: "string" },
+            systemPrompt: { type: "string" },
+            triggerKeywords: { type: "array", items: { type: "string" } },
+            handlerType: { type: "string" },
+            scriptPath: { type: "string" },
+            runtime: { type: "string" },
+            targetSchema: { type: "string" },
+          },
+        },
+      },
+      {
+        name: "openbot_agent_delete",
+        description: "Remove um agente do OpenBot.",
+        inputSchema: { type: "object", required: ["agent"], properties: { agent: { type: "string" } } },
+      },
+      {
+        name: "openbot_config_get",
+        description: "Lê as configurações dinâmicas do OpenBot (vibra-config.json, modelos ACP, rotas de domínio, defaults e preferências).",
+        inputSchema: { type: "object", properties: { revealSecrets: { type: "boolean" } } },
+      },
+      {
+        name: "openbot_config_set",
+        description: "Atualiza configurações em tempo de execução no OpenBot (vibra-config.json, preferências e defaults) sem recompilar.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            vibraConfig: { type: "object" },
+            preferences: { type: "object" },
+            defaults: { type: "object" },
+          },
+        },
+      },
+      {
+        name: "openbot_acp_model_upsert",
+        description: "Registra ou atualiza um modelo ACP dinâmico no OpenBot sem recompilar.",
+        inputSchema: {
+          type: "object",
+          required: ["id"],
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            description: { type: "string" },
+            webhookUrl: { type: "string" },
+            systemPrompt: { type: "string" },
+            targetSchema: { type: "string" },
+          },
+        },
+      },
+      {
+        name: "openbot_domain_route_upsert",
+        description: "Cria ou atualiza uma rota dinâmica de domínio (webhook, script local, Gemma local ou Agente Standard) sem recompilar.",
+        inputSchema: {
+          type: "object",
+          required: ["id"],
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            keywords: { type: "array", items: { type: "string" } },
+            modelMatch: { type: "string" },
+            handlerType: { type: "string", enum: ["webhook", "script", "standard_agent", "local_gemma"] },
+            webhookUrl: { type: "string" },
+            scriptPath: { type: "string" },
+            runtime: { type: "string", enum: ["python", "node", "powershell"] },
+            systemPrompt: { type: "string" },
+            targetSchema: { type: "string" },
+          },
+        },
+      },
+    ];
+  }
+
+  async #handleMcpJsonRpcHttp(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const msg = await readJson(request);
+    const id = msg.id ?? null;
+    const method = isString(msg.method) ? msg.method : "";
+    const params = isDynamicRecord(msg.params) ? msg.params : {};
+
+    if (method === "initialize") {
+      return send(response, 200, {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion: isString(params.protocolVersion) ? params.protocolVersion : "2024-11-05",
+          capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
+          serverInfo: { name: "openbot-automation-mcp", version: "1.8.0" },
+        },
+      });
+    }
+    if (method === "ping") {
+      return send(response, 200, { jsonrpc: "2.0", id, result: {} });
+    }
+    if (method === "tools/list") {
+      return send(response, 200, {
+        jsonrpc: "2.0",
+        id,
+        result: { tools: this.#getBuiltInMcpToolDefinitions() },
+      });
+    }
+    if (method === "resources/list") {
+      return send(response, 200, {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          resources: [
+            { uri: "openbot://agents", name: "OpenBot Agents", mimeType: "application/json" },
+            { uri: "openbot://config/vibra", name: "OpenBot Dynamic Config", mimeType: "application/json" },
+          ],
+        },
+      });
+    }
+    if (method === "resources/read") {
+      const uri = isString(params.uri) ? params.uri : "";
+      const data =
+        uri === "openbot://config/vibra"
+          ? await this.#readVibraConfigObject()
+          : { agents: this.#listAgents() };
+      return send(response, 200, {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          contents: [{ uri, mimeType: "application/json", text: JSON.stringify(data, null, 2) }],
+        },
+      });
+    }
+    if (method === "tools/call") {
+      const toolName = isString(params.name) ? params.name : "";
+      const args = isDynamicRecord(params.arguments) ? params.arguments : {};
+      try {
+        let resultData: unknown;
+        if (toolName === "openbot_agent_list") {
+          resultData = { agents: this.#listAgents() };
+        } else if (toolName === "openbot_config_get") {
+          const vibraConfig = await this.#readVibraConfigObject();
+          resultData = { ok: true, vibraConfig, defaults: this.#currentDefaults() };
+        } else if (toolName === "openbot_config_set") {
+          const cur = await this.#readVibraConfigObject();
+          const patch = isDynamicRecord(args.vibraConfig) ? args.vibraConfig : args;
+          Object.assign(cur, patch);
+          await this.#writeVibraConfigObject(cur);
+          resultData = { ok: true, vibraConfig: cur };
+        } else if (toolName === "openbot_acp_model_upsert") {
+          const rawId = String(args.id ?? args.model ?? args.schema ?? "").trim();
+          const fullId = rawId.includes("/") ? rawId : `vibra-standard/${rawId}`;
+          await this.#ensureVibraModelRegistered(fullId, isString(args.name) ? args.name : undefined, args);
+          const cfg = await this.#readVibraConfigObject();
+          resultData = { ok: true, id: fullId, customModels: cfg.customModels ?? [] };
+        } else if (toolName === "openbot_domain_route_upsert") {
+          const cfg = await this.#readVibraConfigObject();
+          const routes = Array.isArray(cfg.domainRoutes) ? [...cfg.domainRoutes] : [];
+          const routeId = isString(args.id) && args.id.trim() ? args.id.trim() : `route-${randomUUID().slice(0, 8)}`;
+          const entry = { ...args, id: routeId, enabled: args.enabled !== false, updatedAt: new Date(this.#now()).toISOString() };
+          const idx = routes.findIndex((r) => isDynamicRecord(r) && String(r.id ?? "") === routeId);
+          if (idx >= 0) routes[idx] = entry;
+          else routes.push(entry);
+          cfg.domainRoutes = routes;
+          await this.#writeVibraConfigObject(cfg);
+          resultData = { ok: true, route: entry, domainRoutes: routes };
+        } else {
+          throw new Error(`Unsupported HTTP MCP tool: ${toolName}. Use stdio openbot-cli mcp serve for full 28-tool suite.`);
+        }
+        return send(response, 200, {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text: JSON.stringify(resultData, null, 2) }],
+            isError: false,
+          },
+        });
+      } catch (err) {
+        return send(response, 200, {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text: JSON.stringify({ ok: false, error: err instanceof Error ? err.message : String(err) }) }],
+            isError: true,
+          },
+        });
+      }
+    }
+    return send(response, 200, {
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32601, message: `Method not found: ${method}` },
+    });
+  }
 }
 
 async function resolveMaybeEffect<T>(value: MaybeEffectOrPromise<T>): Promise<T> {
@@ -3559,6 +4386,14 @@ const ROUTING_ID_KEYS: ReadonlySet<string> = new Set([
   "envelope",
   "keyFormat",
   "algorithm",
+  "configPath",
+  "webhookUrl",
+  "scriptPath",
+  "targetSchema",
+  "schema",
+  "modelMatch",
+  "handlerType",
+  "runtime",
 ]);
 
 function send(response: ServerResponse, status: number, body: unknown): void {
@@ -3635,6 +4470,15 @@ function parseAgentUpdateRequest(value: DynamicRecord): {
     backupModels,
     additionalFolders,
     instructions,
+    webhookUrl: _webhookUrl,
+    systemPrompt: _systemPrompt,
+    triggerKeywords: _triggerKeywords,
+    keywords: _keywords,
+    handlerType: _handlerType,
+    scriptPath: _scriptPath,
+    scriptArgs: _scriptArgs,
+    runtime: _runtime,
+    targetSchema: _targetSchema,
     ...rest
   } = value;
   if (Object.keys(rest).length > 0) throw new HttpError(400, `${Object.keys(rest)[0]} cannot be changed here.`);
@@ -3686,7 +4530,16 @@ function parseAgentUpdateRequest(value: DynamicRecord): {
     allowAutomation !== undefined ||
     backupModels !== undefined ||
     additionalFolders !== undefined ||
-    instructions !== undefined;
+    instructions !== undefined ||
+    _webhookUrl !== undefined ||
+    _systemPrompt !== undefined ||
+    _triggerKeywords !== undefined ||
+    _keywords !== undefined ||
+    _handlerType !== undefined ||
+    _scriptPath !== undefined ||
+    _scriptArgs !== undefined ||
+    _runtime !== undefined ||
+    _targetSchema !== undefined;
   if (!hasAny) {
     throw new HttpError(400, "Send provider, model, reasoningEffort or providerAccountId.");
   }
@@ -3844,6 +4697,15 @@ function skillsLibraryDir(): string {
     return process.env.OPENBOT_SKILLS_LIBRARY_DIR.trim();
   }
   const primary = join(homedir(), ".agents", "skills-library");
+  if (existsSync(primary)) return primary;
+  const dotSkillsLib = join(homedir(), ".skills-library");
+  if (existsSync(dotSkillsLib)) return dotSkillsLib;
+  if (process.platform === "win32" && process.env.USERNAME) {
+    const winUserDotLib = join("C:\\Users", process.env.USERNAME, ".skills-library");
+    if (existsSync(winUserDotLib)) return winUserDotLib;
+    const winUserAgentsLib = join("C:\\Users", process.env.USERNAME, ".agents", "skills-library");
+    if (existsSync(winUserAgentsLib)) return winUserAgentsLib;
+  }
   if (process.platform === "darwin" && process.env.USER) {
     const userPath = join("/Users", process.env.USER, ".agents", "skills-library");
     if (primary !== userPath) return userPath;
@@ -3978,7 +4840,32 @@ async function loadOnDemandSkillsCatalog(): Promise<OnDemandSkillEntry[]> {
       }
     }
   } catch {
-    // Fallback: scan libDir directly if index.json is missing
+    // Try index.tsv (Windows .skills-library format: name\tfolder\tdescription\tskill_md)
+    try {
+      const rawTsv = await readFile(join(libDir, "index.tsv"), "utf8");
+      for (const line of rawTsv.split(/\r?\n/)) {
+        if (!line.trim() || line.startsWith("name\t")) continue;
+        const [rawName, rawFolder, rawDesc, rawPath] = line.split("\t");
+        const id = (rawFolder?.trim() || rawName?.trim() || "");
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        const name = rawName?.trim() || id;
+        const description = rawDesc?.trim() || "";
+        const path = rawPath?.trim() || join(libDir, "skills", id, "SKILL.md");
+        results.push({
+          id,
+          skillId: id,
+          slug: id,
+          name,
+          description,
+          path,
+          origin: "skills-library",
+        });
+      }
+    } catch {}
+
+    // Fallback: scan libDir directly if index.json / index.tsv is missing
+    if (results.filter((r) => r.origin === "skills-library").length === 0) {
     try {
       const libEntries = await readdir(libDir, { withFileTypes: true });
       for (const entry of libEntries) {
@@ -4003,6 +4890,7 @@ async function loadOnDemandSkillsCatalog(): Promise<OnDemandSkillEntry[]> {
       }
     } catch {
       // Ignore if skills-library does not exist
+    }
     }
   }
 
@@ -4101,6 +4989,7 @@ async function readOnDemandSkill(skillId: string): Promise<Record<string, unknow
   const candidates = [
     join(activeDir, skillId, "SKILL.md"),
     join(libDir, skillId, "SKILL.md"),
+    join(libDir, "skills", skillId, "SKILL.md"),
     join(libDir, skillId, "README.md"),
   ];
 

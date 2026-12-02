@@ -33,8 +33,156 @@ export const PENDING_FILE = join(OPENBOT_APPDATA_DIR, "autosigs-pending-docx.jso
 export const RHHEALTH_PENDING_FILE = join(OPENBOT_APPDATA_DIR, "rhhealth-pending-downloads.json");
 export const FLOW_WATCHDOG_PENDING_FILE = join(OPENBOT_APPDATA_DIR, "flow-watchdog-pending.json");
 export const VIBRA_CONFIG_FILE = join(OPENBOT_APPDATA_DIR, "vibra-config.json");
+export const CUSTOM_PROVIDERS_FILE = join(OPENBOT_APPDATA_DIR, "openbot-custom-providers-v1.json");
 
 export const BRIDGE_CHAT_URL = "http://127.0.0.1:18789/v1/chat/completions";
+
+export const DEFAULT_STANDARD_MODELS = [
+  { id: "vibra-standard/new_bot_Construtor_Anexo_O", name: "Agente SSMA 4 - Construtor AST e AutoSIGS" },
+  { id: "vibra-standard/new_AgenteSSMA_AnexoO_BAERI", name: "Agente SSMA - Anexo O e AutoSIGS (BAERI)" },
+  { id: "vibra-standard/new_bot_Orquestrador_AST", name: "Agente SSMA 1 - Orquestrador AST Anexo O" },
+  { id: "vibra-standard/new_bot_Matriz_Riscos_AST", name: "Agente SSMA 2 - Matriz Riscos AST Anexo O" },
+  { id: "vibra-standard/new_bot_Auditor_SSMA_AST", name: "Agente SSMA 3 - Auditor SSMA AST Anexo O" },
+  { id: "vibra-standard/new_AgentePlanoAcaoAcidentes", name: "Agente Plano Ação Investigação Acidentes (SISSO)" },
+  { id: "vibra-standard/new_AgentePlanoAcaoAuditoriaObras", name: "Agente Plano de Ação Auditoria de Obras" },
+  { id: "vibra-standard/new_AssistenteSST", name: "Assistente SST" },
+  { id: "vibra-standard/new_CopilotoWhatsApp", name: "Copiloto WhatsApp (Gemma 4 E2B Local)" },
+];
+
+export function resolveUserDataDir() {
+  if (process.env.OPENBOT_USER_DATA_DIR && process.env.OPENBOT_USER_DATA_DIR.trim()) {
+    return process.env.OPENBOT_USER_DATA_DIR.trim();
+  }
+  return OPENBOT_APPDATA_DIR;
+}
+
+export function getVibraConfigPath() {
+  if (process.env.OPENBOT_VIBRA_CONFIG_FILE && process.env.OPENBOT_VIBRA_CONFIG_FILE.trim()) {
+    return process.env.OPENBOT_VIBRA_CONFIG_FILE.trim();
+  }
+  return join(resolveUserDataDir(), "vibra-config.json");
+}
+
+export function getCustomProvidersFilePath() {
+  return join(resolveUserDataDir(), "openbot-custom-providers-v1.json");
+}
+
+export function readVibraConfig() {
+  const cfgPath = getVibraConfigPath();
+  try {
+    if (existsSync(cfgPath)) {
+      const raw = readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, "");
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return {};
+}
+
+export function normalizeVibraModelId(rawId) {
+  const trimmed = String(rawId || "").trim();
+  if (!trimmed) return "";
+  return trimmed.includes("/") ? trimmed : `vibra-standard/${trimmed}`;
+}
+
+export function stripVibraModelPrefix(rawId) {
+  const trimmed = String(rawId || "").trim();
+  if (!trimmed) return "";
+  return trimmed.includes("/") ? trimmed.split("/").pop() || trimmed : trimmed;
+}
+
+export function getDynamicStandardModels() {
+  const byId = new Map();
+  for (const item of DEFAULT_STANDARD_MODELS) {
+    byId.set(item.id, {
+      id: item.id,
+      schema: stripVibraModelPrefix(item.id),
+      name: item.name,
+      description: `Agente Standard Vibra (${item.id})`,
+      builtIn: true,
+    });
+  }
+
+  // Merge models from openbot-custom-providers-v1.json (vibra-standard)
+  const providersPath = getCustomProvidersFilePath();
+  try {
+    if (existsSync(providersPath)) {
+      const raw = readFileSync(providersPath, "utf8").replace(/^\uFEFF/, "");
+      const parsed = JSON.parse(raw);
+      const providers = Array.isArray(parsed?.providers) ? parsed.providers : [];
+      const vibraProvider = providers.find((p) => p && p.id === "vibra-standard");
+      const providerModels = Array.isArray(vibraProvider?.models) ? vibraProvider.models : [];
+      for (const m of providerModels) {
+        const rawModelId = typeof m === "string" ? m : m?.id;
+        const fullId = normalizeVibraModelId(rawModelId);
+        if (!fullId) continue;
+        const existing = byId.get(fullId);
+        const modelName = (typeof m === "object" && m?.name ? String(m.name).trim() : "") || existing?.name || stripVibraModelPrefix(fullId);
+        byId.set(fullId, {
+          ...(existing || {}),
+          id: fullId,
+          schema: stripVibraModelPrefix(fullId),
+          name: modelName,
+          description: existing?.description || `Agente Standard Vibra (${fullId})`,
+          builtIn: Boolean(existing?.builtIn),
+        });
+      }
+    }
+  } catch {}
+
+  // Merge customModels from vibra-config.json (can add new models or override name/description/routing)
+  const cfg = readVibraConfig();
+  const customModels = Array.isArray(cfg?.customModels) ? cfg.customModels : [];
+  for (const cm of customModels) {
+    if (!cm || typeof cm !== "object") continue;
+    const fullId = normalizeVibraModelId(cm.id || cm.model || cm.schema);
+    if (!fullId) continue;
+    const existing = byId.get(fullId);
+    const schema = stripVibraModelPrefix(cm.targetSchema || cm.schema || fullId);
+    const name = String(cm.name || existing?.name || schema).trim();
+    const description = String(cm.description || existing?.description || `Agente Standard Vibra (${fullId})`).trim();
+    byId.set(fullId, {
+      ...(existing || {}),
+      ...cm,
+      id: fullId,
+      schema,
+      name,
+      description,
+      builtIn: Boolean(existing?.builtIn),
+    });
+  }
+
+  return Array.from(byId.values());
+}
+
+export function getAgentRuntimeConfig(modelOrSchema) {
+  const cfg = readVibraConfig();
+  const fullId = normalizeVibraModelId(modelOrSchema);
+  const shortSchema = stripVibraModelPrefix(modelOrSchema);
+  const agentConfigs = cfg?.agentConfigs && typeof cfg.agentConfigs === "object" ? cfg.agentConfigs : {};
+  const directMatch = agentConfigs[fullId] || agentConfigs[shortSchema] || null;
+  const customModels = Array.isArray(cfg?.customModels) ? cfg.customModels : [];
+  const modelMatch = customModels.find(
+    (m) =>
+      m &&
+      typeof m === "object" &&
+      (normalizeVibraModelId(m.id || m.model || m.schema) === fullId ||
+        stripVibraModelPrefix(m.id || m.model || m.schema) === shortSchema)
+  );
+  if (!directMatch && !modelMatch) return null;
+  return {
+    ...(modelMatch || {}),
+    ...(directMatch || {}),
+  };
+}
+
+export function getDynamicDomainRoutes() {
+  const cfg = readVibraConfig();
+  const routes = Array.isArray(cfg?.domainRoutes) ? cfg.domainRoutes : [];
+  return routes.filter((r) => r && typeof r === "object" && r.enabled !== false);
+}
 
 export function resolveDirectWebhookUrl() {
   const envUrl =
@@ -43,12 +191,10 @@ export function resolveDirectWebhookUrl() {
     process.env.VIBRA_SHAREPOINT_BRIDGE_URL;
   if (envUrl && envUrl.trim()) return envUrl.trim();
   try {
-    if (existsSync(VIBRA_CONFIG_FILE)) {
-      const cfg = JSON.parse(readFileSync(VIBRA_CONFIG_FILE, "utf8"));
-      const cfgUrl = cfg?.directWebhookUrl || cfg?.sharepoint_bridge_url;
-      if (typeof cfgUrl === "string" && cfgUrl.trim()) {
-        return cfgUrl.trim();
-      }
+    const cfg = readVibraConfig();
+    const cfgUrl = cfg?.directWebhookUrl || cfg?.sharepoint_bridge_url;
+    if (typeof cfgUrl === "string" && cfgUrl.trim()) {
+      return cfgUrl.trim();
     }
   } catch {}
   return "";
