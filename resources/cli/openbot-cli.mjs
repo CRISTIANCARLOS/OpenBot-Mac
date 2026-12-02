@@ -3968,6 +3968,19 @@ async function executeWhatsAppContactMemoryDirect(input) {
   };
 }
 
+
+let _vaultModule = null;
+async function getVibraVault() {
+  if (!_vaultModule) {
+    try {
+      const { fileURLToPath } = await import("node:url");
+      const vaultPath = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "vibra-acp", "vibra-vault.mjs");
+      _vaultModule = await import(vaultPath);
+    } catch {}
+  }
+  return _vaultModule;
+}
+
 function resolveVibraConfigFilePath() {
   if (process.env.OPENBOT_VIBRA_CONFIG_FILE && process.env.OPENBOT_VIBRA_CONFIG_FILE.trim()) {
     return process.env.OPENBOT_VIBRA_CONFIG_FILE.trim();
@@ -3985,7 +3998,9 @@ async function readVibraConfigDirect() {
     const raw = (await readFile(filePath, "utf8")).replace(/^\uFEFF/, "");
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return { filePath, config: parsed };
+      const vault = await getVibraVault();
+      const config = vault?.decryptSensitiveFields ? vault.decryptSensitiveFields(parsed) : parsed;
+      return { filePath, config };
     }
   } catch {}
   return { filePath, config: {} };
@@ -3994,8 +4009,10 @@ async function readVibraConfigDirect() {
 async function writeVibraConfigDirect(configObj) {
   const filePath = resolveVibraConfigFilePath();
   await mkdir(dirname(filePath), { recursive: true, mode: 0o700 });
+  const vault = await getVibraVault();
+  const secured = vault?.encryptSensitiveFields ? vault.encryptSensitiveFields(configObj) : configObj;
   const tmpPath = `${filePath}.${randomUUID()}.tmp`;
-  await writeFile(tmpPath, `${JSON.stringify(configObj, null, 2)}\n`, "utf8");
+  await writeFile(tmpPath, `${JSON.stringify(secured, null, 2)}\n`, "utf8");
   try {
     await copyFile(tmpPath, filePath);
   } finally {

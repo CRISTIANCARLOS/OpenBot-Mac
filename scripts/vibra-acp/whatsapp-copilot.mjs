@@ -147,6 +147,8 @@ export async function ensureLocalGemmaRunningInBackground() {
             modelPath,
             "--alias",
             LOCAL_GEMMA_MODEL_ALIAS,
+            "-ngl",
+            "0",
             "-fa",
             "on",
             "--no-warmup",
@@ -154,6 +156,8 @@ export async function ensureLocalGemmaRunningInBackground() {
             "4096",
             "-t",
             "6",
+            "--cache-reuse",
+            "256",
             "--host",
             "127.0.0.1",
             "--port",
@@ -346,6 +350,35 @@ export async function invokeLocalGemmaWhatsAppCopilot(userInput) {
       error: err instanceof Error ? err.message : String(err),
       elapsedMs: Date.now() - t0,
     });
+    return null;
+  }
+}
+
+export async function callLocalGemmaChat(systemPrompt, userText, maxTokens = 512) {
+  if (!(await ensureLocalGemmaRunningInBackground())) {
+    return null;
+  }
+  try {
+    const res = await fetch(LOCAL_GEMMA_CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        model: LOCAL_GEMMA_MODEL_ALIAS,
+        messages: [
+          { role: "system", content: String(systemPrompt || "Responda em português do Brasil de forma objetiva.") },
+          { role: "user", content: String(userText || "") },
+        ],
+        max_tokens: Number(maxTokens) || 512,
+        temperature: 0.2,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(45_000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const content = String(data?.choices?.[0]?.message?.content || "").trim();
+    return content ? { content, model: LOCAL_GEMMA_MODEL_ALIAS } : null;
+  } catch {
     return null;
   }
 }

@@ -1,3 +1,4 @@
+import { decryptSensitiveFields, encryptSensitiveFields } from "./vibra-vault";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { chmod, copyFile, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
@@ -3608,7 +3609,7 @@ export class AutomationServer {
     try {
       const raw = (await readFile(cfgPath, "utf8")).replace(/^\uFEFF/, "");
       const parsed = JSON.parse(raw);
-      if (isDynamicRecord(parsed)) return { ...parsed };
+      if (isDynamicRecord(parsed)) return decryptSensitiveFields({ ...parsed });
     } catch {
       // Ignore missing or unreadable config file
     }
@@ -3619,7 +3620,8 @@ export class AutomationServer {
     const cfgPath = this.#resolveVibraConfigPath();
     await mkdir(dirname(cfgPath), { recursive: true, mode: 0o700 });
     const tmpPath = `${cfgPath}.${randomUUID()}.tmp`;
-    await writeFile(tmpPath, `${JSON.stringify(nextConfig, null, 2)}\n`, "utf8");
+    const secured = encryptSensitiveFields({ ...nextConfig });
+    await writeFile(tmpPath, `${JSON.stringify(secured, null, 2)}\n`, "utf8");
     try {
       await copyFile(tmpPath, cfgPath);
     } finally {

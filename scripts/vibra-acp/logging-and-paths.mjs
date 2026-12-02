@@ -1,3 +1,16 @@
+import {
+  BRIDGE_LOCK_FILE,
+  acquireBridgeLock,
+  decryptSensitiveFields,
+  dpapiProtect,
+  dpapiUnprotect,
+  encryptSensitiveFields,
+  getBridgeLockPath,
+  isPidAlive,
+  killOrphanBridgeProcesses,
+  readBridgeLock,
+  releaseBridgeLock,
+} from "./vibra-vault.mjs";
 /**
  * logging-and-paths.mjs
  * ---------------------
@@ -74,11 +87,26 @@ export function readVibraConfig() {
       const raw = readFileSync(cfgPath, "utf8").replace(/^\uFEFF/, "");
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed;
+        return decryptSensitiveFields(parsed);
       }
     }
   } catch {}
   return {};
+}
+
+export function writeVibraConfig(configObj) {
+  const cfgPath = getVibraConfigPath();
+  mkdirSync(dirname(cfgPath), { recursive: true });
+  const encrypted = encryptSensitiveFields(configObj);
+  const tmpPath = cfgPath + "." + process.pid + "." + Date.now() + ".tmp";
+  writeFileSync(tmpPath, JSON.stringify(encrypted, null, 2) + "\n", "utf8");
+  try {
+    renameSync(tmpPath, cfgPath);
+  } catch {
+    writeFileSync(cfgPath, JSON.stringify(encrypted, null, 2) + "\n", "utf8");
+    try { unlinkSync(tmpPath); } catch {}
+  }
+  return cfgPath;
 }
 
 export function normalizeVibraModelId(rawId) {
@@ -378,3 +406,18 @@ export function resolveStandaloneNodeExecutable() {
   }
   return "node";
 }
+
+
+export {
+  BRIDGE_LOCK_FILE,
+  acquireBridgeLock,
+  decryptSensitiveFields,
+  dpapiProtect,
+  dpapiUnprotect,
+  encryptSensitiveFields,
+  getBridgeLockPath,
+  isPidAlive,
+  killOrphanBridgeProcesses,
+  readBridgeLock,
+  releaseBridgeLock,
+};

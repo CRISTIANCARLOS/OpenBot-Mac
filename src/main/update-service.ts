@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { constants } from "node:fs";
+import { constants, existsSync } from "node:fs";
 import { access, appendFile, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -127,7 +127,7 @@ export interface UpdateDiagnosticEvent {
   errorCode: UpdateFailureCode | null;
 }
 
-const DEFAULT_CHECK_INTERVAL = 4 * 60 * 1_000;
+const DEFAULT_CHECK_INTERVAL = 24 * 60 * 60 * 1_000;
 const MAX_LOG_BYTES = 1024 * 1024;
 const MAX_DIAGNOSTIC_EVENTS = 20;
 
@@ -145,6 +145,36 @@ export function supportsInstalledUpdates(
 ): boolean {
   if (platform === "linux") return Boolean(environment.APPIMAGE?.trim());
   return platform === "darwin" || platform === "win32";
+}
+
+export function isCustomLocalBuild(): boolean {
+  if (
+    process.env.OPENBOT_CUSTOM_BUILD === "1" ||
+    process.env.OPENBOT_DISABLE_UPDATE_POLLING === "1" ||
+    process.env.OPENBOT_DISABLE_UPDATES === "1"
+  ) {
+    return true;
+  }
+  try {
+    const resources = process.resourcesPath;
+    if (
+      resources &&
+      (existsSync(join(resources, "scripts", "vibra_standard_agent.py")) ||
+        existsSync(join(resources, "scripts", "start-gemma-vulkan.ps1")))
+    ) {
+      return true;
+    }
+  } catch {}
+  try {
+    const cwd = process.cwd();
+    if (
+      existsSync(join(cwd, "scripts", "vibra_standard_agent.py")) ||
+      existsSync(join(cwd, "scripts", "start-gemma-vulkan.ps1"))
+    ) {
+      return true;
+    }
+  } catch {}
+  return false;
 }
 
 export function isNixStoreInstall(executablePath: string = process.execPath): boolean {
@@ -214,11 +244,12 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     super();
     this.#updater = updater;
     this.#autoDownload = options.autoDownload;
+    const customBuild = isCustomLocalBuild();
     this.#options = {
       ...options,
       platform: options.platform ?? process.platform,
-      initialCheckDelayMs: options.initialCheckDelayMs ?? 12_000,
-      checkIntervalMs: options.checkIntervalMs ?? DEFAULT_CHECK_INTERVAL,
+      initialCheckDelayMs: options.initialCheckDelayMs ?? (customBuild ? 60_000 : 12_000),
+      checkIntervalMs: options.checkIntervalMs ?? (customBuild ? 24 * 60 * 60 * 1_000 : DEFAULT_CHECK_INTERVAL),
       phaseTimeoutsMs: {
         checking: options.checkTimeoutMs ?? DEFAULT_PHASE_TIMEOUTS.checking,
         downloading: options.downloadStallTimeoutMs ?? DEFAULT_PHASE_TIMEOUTS.downloading,
@@ -415,12 +446,12 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       if (this.#managedByHost || !this.#options.enabled || this.#teardownCommitted) return this.getStatus();
       if (this.#status.phase === "ready") return yield* this.#checkSupersedingRelease();
       if (["checking", "downloading", "installing"].includes(this.#status.phase)) {
-        if (this.#status.phase === "downloading" && !joinOutstandingRequest) {
+        if (this.#status.phase === "downloading" && !joinOutstandingRequest && this.#checksScheduled) {
           this.#scheduleCheck(this.#options.checkIntervalMs);
         }
         return this.getStatus();
       }
-      if (this.#checkRequest && !joinOutstandingRequest) {
+      if (this.#checkRequest && !joinOutstandingRequest && this.#checksScheduled) {
         this.#scheduleCheck(this.#options.checkIntervalMs);
         return this.getStatus();
       }
@@ -430,7 +461,9 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
       const checked = yield* this.#issueRequestedCheck(joinOutstandingRequest, generation).pipe(
         Effect.ensuring(
           Effect.sync(() => {
-            if (this.#checkGeneration === generation) this.#scheduleCheck(this.#options.checkIntervalMs);
+            if (this.#checksScheduled && this.#checkGeneration === generation) {
+              this.#scheduleCheck(this.#options.checkIntervalMs);
+            }
           }),
         ),
       );
@@ -742,6 +775,8 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
   }
 
   #scheduleCheck(delayMs: number): void {
+    if (!this.#checksScheduled || !this.#options.enabled) return;
+    if (this.#options.checkIntervalMs <= 0 || !Number.isFinite(this.#options.checkIntervalMs)) return;
     if (this.#checkTimer) clearTimeout(this.#checkTimer);
     this.#checkTimer = setTimeout(() => this.#fork(this.#check(false)), delayMs);
     this.#checkTimer.unref?.();
@@ -794,7 +829,7 @@ export class UpdateService extends EventEmitter<UpdateServiceEvents> {
     if (this.#status.phase === "checking") {
       this.#checkGeneration += 1;
       this.#setError("check_failed", CHECK_STALLED_MESSAGE);
-      this.#scheduleCheck(this.#options.checkIntervalMs);
+      if (this.#checksScheduled) this.#scheduleCheck(this.#options.checkIntervalMs);
       return;
     }
     if (this.#status.phase === "downloading") {

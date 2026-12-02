@@ -152,6 +152,7 @@ win:
         - "vibra-acp/**/*.mjs"
         - "flow_watchdog_monitor.py"
         - "rhhealth_aso_monitor.py"
+        - "downloads_organizer.py"
         - "whatsapp-copilot-popup.ps1"
         - "whatsapp-popup-runner.mjs"
         - "trigger-autosigs-webhook.ps1"

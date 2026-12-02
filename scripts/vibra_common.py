@@ -25,6 +25,28 @@ import time
 import unicodedata
 import requests
 import urllib3
+try:
+    from vibra_vault import (
+        dpapi_protect,
+        dpapi_unprotect,
+        is_encrypted,
+        decrypt_sensitive_fields,
+        encrypt_sensitive_fields,
+        encrypt_vibra_config_file,
+    )
+except ImportError:
+    _VAULT_DIR = os.path.dirname(os.path.abspath(__file__))
+    if _VAULT_DIR not in sys.path:
+        sys.path.insert(0, _VAULT_DIR)
+    from vibra_vault import (
+        dpapi_protect,
+        dpapi_unprotect,
+        is_encrypted,
+        decrypt_sensitive_fields,
+        encrypt_sensitive_fields,
+        encrypt_vibra_config_file,
+    )
+
 
 
 def ensure_safe_stdio() -> None:
@@ -256,7 +278,7 @@ def get_vibra_config() -> dict:
             with open(cfg_path, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 if isinstance(loaded, dict):
-                    config = dict(loaded)
+                    config = decrypt_sensitive_fields(dict(loaded))
         except Exception:
             config = {}
 
@@ -281,3 +303,129 @@ def get_vibra_config() -> dict:
         config["directWebhookUrl"] = env_bridge.strip()
 
     return config
+
+
+def save_vibra_config(config: dict, filepath: str | None = None) -> bool:
+    """Salva o vibra-config.json cifrando campos sensiveis em repouso com DPAPI."""
+    target_path = filepath or os.path.join(appdata_openbot_dir(), "vibra-config.json")
+    try:
+        enc_config = encrypt_sensitive_fields(config)
+        tmp_path = f"{target_path}.tmp.{os.getpid()}"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(enc_config, f, indent=2, ensure_ascii=False)
+        os.replace(tmp_path, target_path)
+        return True
+    except Exception as e:
+        sys.stderr.write(f"Erro ao salvar vibra-config seguro: {e}\n")
+        return False
+
+
+def get_bridge_lock_file() -> str:
+    return os.path.join(appdata_openbot_dir(), "vibra-bridge-server.lock")
+
+
+def read_bridge_lock() -> dict | None:
+    path = get_bridge_lock_file()
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and isinstance(data.get("pid"), int):
+            return data
+    except Exception:
+        pass
+    return None
+
+
+def is_pid_alive(pid: int) -> bool:
+    """Verifica se o PID está vivo no Windows usando OpenProcess e GetExitCodeProcess (STILL_ACTIVE = 259)."""
+    if not pid or pid <= 0:
+        return False
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            kernel32 = ctypes.windll.kernel32
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not handle:
+                return kernel32.GetLastError() == 5  # ERROR_ACCESS_DENIED significa que o processo existe
+            code = wintypes.DWORD()
+            ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            kernel32.CloseHandle(handle)
+            if ok:
+                return code.value == 259  # STILL_ACTIVE
+            return False
+        except Exception:
+            pass
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def kill_orphan_bridge_processes(current_pid: int = 0) -> int:
+    """Mata instancias duplicadas/orfas de pythonw.exe/python.exe executando vibra_standard_agent.py serve."""
+    if sys.platform != "win32":
+        return 0
+    target_pid = current_pid or os.getpid()
+    ps_cmd = (
+        "Get-CimInstance Win32_Process | Where-Object { "
+        "($_.Name -eq 'pythonw.exe' -or $_.Name -eq 'python.exe') -and "
+        "$_.CommandLine -like '*vibra_standard_agent.py*serve*' -and "
+        f"$_.ProcessId -ne {target_pid} }} | "
+        "ForEach-Object { Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }"
+    )
+    try:
+        res = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps_cmd],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            **hidden_subprocess_kwargs(),
+        )
+        out = (res.stdout or "").strip()
+        if out:
+            pids = [int(p) for p in out.splitlines() if p.strip().isdigit()]
+            return len(pids)
+    except Exception:
+        pass
+    return 0
+
+
+def acquire_bridge_lock(pid: int | None = None, port: int = 18789) -> bool:
+    """Registra o PID atual no lockfile vibra-bridge-server.lock."""
+    lock_path = get_bridge_lock_file()
+    current_pid = pid or os.getpid()
+    try:
+        lock_data = {
+            "pid": current_pid,
+            "port": port,
+            "started_at": time.time(),
+            "time_iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+        tmp_path = f"{lock_path}.tmp.{current_pid}"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(lock_data, f, indent=2)
+        os.replace(tmp_path, lock_path)
+        return True
+    except Exception as e:
+        sys.stderr.write(f"Erro ao adquirir lock da bridge: {e}\n")
+        return False
+
+
+def release_bridge_lock(expected_pid: int | None = None) -> None:
+    """Libera o lockfile vibra-bridge-server.lock se pertencer ao PID esperado."""
+    lock_path = get_bridge_lock_file()
+    if not os.path.isfile(lock_path):
+        return
+    try:
+        if expected_pid:
+            cur = read_bridge_lock()
+            if cur and cur.get("pid") != expected_pid:
+                return
+        os.remove(lock_path)
+    except Exception:
+        pass

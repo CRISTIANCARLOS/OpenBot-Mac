@@ -27,12 +27,18 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 from vibra_common import (  # noqa: E402
+    acquire_bridge_lock,
     appdata_openbot_dir,
     ensure_safe_stdio as _ensure_safe_stdio,
     get_az_access_token as get_token,
+    get_bridge_lock_file,
     get_netskope_ca_bundle,
     get_vibra_config,
     hidden_subprocess_kwargs as _hidden_subprocess_kwargs,
+    is_pid_alive,
+    kill_orphan_bridge_processes,
+    read_bridge_lock,
+    release_bridge_lock,
     resolve_az_python as _resolve_az_python,
 )
 
@@ -627,6 +633,102 @@ def run_local_speech(file_path: str, locale: str = "pt-BR") -> dict:
                 pass
 
 
+def _resolve_dynamic_bridge_reply(model_id: str, agent_id: str, messages: list, raw_prompt: str) -> str | None:
+    cfg = get_vibra_config()
+    agent_configs = cfg.get("agentConfigs") or {}
+    route_cfg = agent_configs.get(model_id) or agent_configs.get(agent_id)
+    if not isinstance(route_cfg, dict):
+        for r in cfg.get("domainRoutes") or []:
+            if isinstance(r, dict) and r.get("enabled", True):
+                mm = str(r.get("modelMatch") or "").strip().lower()
+                if mm and (mm in model_id.lower() or mm == agent_id.lower()):
+                    route_cfg = r
+                    break
+    if not isinstance(route_cfg, dict):
+        return None
+
+    last_user_text = raw_prompt
+    for m in reversed(messages or []):
+        if isinstance(m, dict) and m.get("role") == "user":
+            c = m.get("content", "")
+            if isinstance(c, list):
+                c = "\n".join(x.get("text", "") if isinstance(x, dict) else str(x) for x in c)
+            if str(c).strip():
+                last_user_text = str(c).strip()
+                break
+
+    handler_type = str(route_cfg.get("handlerType") or "").strip().lower()
+    if handler_type == "script" and route_cfg.get("scriptPath"):
+        script_path = str(route_cfg["scriptPath"])
+        if not os.path.isfile(script_path):
+            candidate = os.path.join(_SCRIPT_DIR, os.path.basename(script_path))
+            if os.path.isfile(candidate):
+                script_path = candidate
+        runtime = str(route_cfg.get("runtime") or "").lower()
+        if runtime == "python" or script_path.lower().endswith(".py"):
+            cmd = [sys.executable, script_path]
+        elif runtime == "powershell" or script_path.lower().endswith(".ps1"):
+            cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-File", script_path]
+        else:
+            cmd = ["node", script_path]
+        for extra_arg in route_cfg.get("scriptArgs") or []:
+            cmd.append(str(extra_arg))
+        cmd.append(last_user_text)
+        env = dict(os.environ)
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+        env["OPENBOT_DYNAMIC_PROMPT"] = last_user_text
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120, **_hidden_subprocess_kwargs())
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stderr or proc.stdout or f"Exit {proc.returncode}").strip())
+        out = (proc.stdout or "").strip()
+        if not out:
+            return "✅ Script executado com sucesso."
+        try:
+            parsed = json.loads(out)
+            reply = parsed.get("reply") or parsed.get("text") or parsed.get("output") or parsed.get("message")
+            if isinstance(reply, str) and reply.strip():
+                return reply.strip()
+            return json.dumps(parsed, ensure_ascii=False, indent=2)
+        except Exception:
+            return out
+
+    if handler_type in ("local_gemma", "gemma"):
+        sys_prompt = str(route_cfg.get("systemPrompt") or route_cfg.get("instructions") or "Responda em português do Brasil.")
+        r = SESSION.post(
+            os.environ.get("OPENBOT_LOCAL_GEMMA_URL") or "http://127.0.0.1:8080/v1/chat/completions",
+            json={
+                "model": "gemma-4-E2B-it",
+                "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": last_user_text}],
+                "temperature": 0.2,
+                "max_tokens": int(route_cfg.get("maxTokens") or 512),
+            },
+            timeout=45,
+        )
+        if r.ok:
+            data = r.json()
+            content = (((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+            if content.strip():
+                return content.strip()
+
+    if handler_type == "webhook" and route_cfg.get("webhookUrl"):
+        sys_prefix = ("[INSTRUCOES DO AGENTE]:\n" + str(route_cfg["systemPrompt"]) + "\n\n") if route_cfg.get("systemPrompt") else ""
+        r = SESSION.post(
+            str(route_cfg["webhookUrl"]),
+            json={"agentId": route_cfg.get("targetSchema") or agent_id, "prompt": f"{sys_prefix}{last_user_text}", "text": last_user_text, "model": model_id},
+            verify=_resolve_requests_verify(),
+            timeout=75,
+        )
+        if not r.ok:
+            raise RuntimeError(f"HTTP {r.status_code}: {r.text[:400]}")
+        data = r.json()
+        reply = data.get("reply") or data.get("rawResult") or data.get("text") or json.dumps(data, ensure_ascii=False)
+        return str(reply)
+
+    return None
+
+
+
 class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         return
@@ -762,14 +864,18 @@ class StandardAgentOpenAIHandler(BaseHTTPRequestHandler):
         agent_id = model_id.split("/")[-1] if "/" in model_id else model_id
 
         try:
-            res = invoke_standard_webhook(prompt=prompt, agent_id=agent_id)
-            resp_obj = res.get("response", {})
-            reply_text = str(
-                resp_obj.get("reply")
-                or resp_obj.get("rawResult")
-                or (resp_obj.get("raw", {}) if isinstance(resp_obj.get("raw"), dict) else {}).get("lastResponse")
-                or json.dumps(resp_obj, ensure_ascii=False)
-            )
+            dyn_reply = _resolve_dynamic_bridge_reply(model_id, agent_id, messages, prompt)
+            if dyn_reply is not None:
+                reply_text = dyn_reply
+            else:
+                res = invoke_standard_webhook(prompt=prompt, agent_id=agent_id)
+                resp_obj = res.get("response", {})
+                reply_text = str(
+                    resp_obj.get("reply")
+                    or resp_obj.get("rawResult")
+                    or (resp_obj.get("raw", {}) if isinstance(resp_obj.get("raw"), dict) else {}).get("lastResponse")
+                    or json.dumps(resp_obj, ensure_ascii=False)
+                )
         except Exception as err:
             reply_text = f"Erro ao invocar Agente Standard ({agent_id}) no Power Automate: {err}"
 
@@ -962,10 +1068,26 @@ def main():
             )
         )
     elif args.cmd == "serve":
+        existing_lock = read_bridge_lock()
+        if existing_lock and isinstance(existing_lock.get("pid"), int):
+            prev_pid = existing_lock["pid"]
+            if prev_pid != os.getpid() and is_pid_alive(prev_pid):
+                # Instância anterior já está ativa e viva no Windows. Sai imediatamente sem criar duplicata.
+                sys.exit(0)
+            else:
+                release_bridge_lock(expected_pid=prev_pid)
+
+        kill_orphan_bridge_processes(current_pid=os.getpid())
+        acquire_bridge_lock(pid=os.getpid(), port=args.port)
+
+        import atexit
+        atexit.register(lambda: release_bridge_lock(expected_pid=os.getpid()))
+
         ThreadingHTTPServer.allow_reuse_address = False
         try:
             srv = ThreadingHTTPServer((args.host, args.port), StandardAgentOpenAIHandler)
         except OSError:
+            release_bridge_lock(expected_pid=os.getpid())
             sys.exit(0)
         start_downloads_anexo_o_watcher()
         try:
@@ -976,13 +1098,18 @@ def main():
                             "ok": True,
                             "bridge": f"http://{args.host}:{args.port}/v1",
                             "webhook": resolve_webhook_url().split("?")[0],
+                            "pid": os.getpid(),
+                            "lockfile": get_bridge_lock_file(),
                         }
                     ),
                     flush=True,
                 )
         except Exception:
             pass
-        srv.serve_forever()
+        try:
+            srv.serve_forever()
+        finally:
+            release_bridge_lock(expected_pid=os.getpid())
 
 
 if __name__ == "__main__":

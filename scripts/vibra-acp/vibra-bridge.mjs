@@ -16,7 +16,11 @@ import tls from "node:tls";
 import {
   BRIDGE_CHAT_URL,
   getAgentRuntimeConfig,
+  isPidAlive,
+  killOrphanBridgeProcesses,
   logVibraAcp,
+  readBridgeLock,
+  releaseBridgeLock,
   resolveDirectWebhookUrl,
   resolveProjectScript,
   resolveVenvPython,
@@ -152,6 +156,33 @@ export async function isBridgeListening() {
 
 export async function ensureBridgeRunningInBackground() {
   if (await isBridgeListening()) return true;
+
+  const lock = readBridgeLock();
+  if (lock && typeof lock.pid === "number") {
+    if (isPidAlive(lock.pid)) {
+      logVibraAcp("INFO", "bridge.lock_pid_alive", { pid: lock.pid });
+      for (let i = 0; i < 4; i++) {
+        await new Promise((r) => setTimeout(r, 400));
+        if (await isBridgeListening()) {
+          logVibraAcp("INFO", "bridge.attached_to_existing", { pid: lock.pid, attempt: i + 1 });
+          return true;
+        }
+      }
+      if (isPidAlive(lock.pid)) {
+        logVibraAcp("WARN", "bridge.pid_alive_waiting", { pid: lock.pid });
+        return false;
+      }
+    } else {
+      logVibraAcp("WARN", "bridge.stale_lock_removed", { stalePid: lock.pid });
+      releaseBridgeLock();
+    }
+  }
+
+  const killed = killOrphanBridgeProcesses();
+  if (killed > 0) {
+    logVibraAcp("INFO", "bridge.killed_orphans", { count: killed });
+  }
+
   const pywExe = resolveVenvPythonW();
   const agentScript = resolveProjectScript("vibra_standard_agent.py");
   if (!existsSync(agentScript)) {
@@ -173,8 +204,8 @@ export async function ensureBridgeRunningInBackground() {
     return false;
   }
 
-  for (let i = 0; i < 8; i++) {
-    await new Promise((r) => setTimeout(r, 300));
+  for (let i = 0; i < 15; i++) {
+    await new Promise((r) => setTimeout(r, 400));
     if (await isBridgeListening()) {
       logVibraAcp("INFO", "bridge.ready", { attempt: i + 1 });
       return true;

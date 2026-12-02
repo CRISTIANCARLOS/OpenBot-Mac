@@ -492,6 +492,7 @@ import { checkRestartReadiness, type RestartReadiness } from "./update-readiness
 import {
   createDisabledUpdateAdapter,
   electronUpdaterCacheDirectory,
+  isCustomLocalBuild,
   isNixStoreInstall,
   loadElectronUpdater,
   supportsInstalledUpdates,
@@ -4480,7 +4481,8 @@ export async function createApplicationServices({
     logger.warn(`OpenBot updates are disabled because the application version is not valid SemVer: ${currentVersion}`);
   }
   let updateAdapter: UpdateAdapter = createDisabledUpdateAdapter();
-  let updaterEnabled = updatesEnabled;
+  const customBuild = isCustomLocalBuild();
+  let updaterEnabled = updatesEnabled && process.env.OPENBOT_DISABLE_UPDATES !== "1";
   let updaterCacheDirectory: string | undefined;
   let appImagePath: string | undefined;
   if (updatesEnabled && hostedInstaller) {
@@ -4502,6 +4504,9 @@ export async function createApplicationServices({
   const updater = new UpdateService(updateAdapter, {
     currentVersion,
     enabled: updaterEnabled,
+    checkIntervalMs: customBuild
+      ? 24 * 60 * 60 * 1_000
+      : (Number(process.env.OPENBOT_UPDATE_CHECK_INTERVAL_MS) || undefined),
     autoDownload: updatePreference.autoDownload,
     beforeInstall: prepareForUpdateInstall,
     ...(app.isPackaged

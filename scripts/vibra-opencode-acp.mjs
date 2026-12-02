@@ -96,6 +96,11 @@ function buildSessionSetup(sessionId, modelId = defaultStandardModelId(), effort
         modelId: m.id,
         name: m.name,
         description: m.description || `Agente Standard Vibra (${m.id})`,
+        _meta: {
+          reasoningEfforts: [{ value: "low" }, { value: "medium" }, { value: "high" }],
+          supportsReasoningEffort: true,
+          reasoningEffort: effort,
+        },
       })),
     },
   };
@@ -139,11 +144,12 @@ async function processUserTurn(state, lastUserText, fullPromptText = "") {
 async function handleRpc(msg) {
   if (!msg || typeof msg !== "object") return;
   const { id, method, params } = msg;
-  if (id === undefined || id === null) return;
+  const isNotification = id === undefined || id === null;
 
   try {
     switch (method) {
       case "initialize": {
+        if (isNotification) return;
         sendRpc({
           jsonrpc: "2.0",
           id,
@@ -165,6 +171,7 @@ async function handleRpc(msg) {
         return;
       }
       case "session/new": {
+        if (isNotification) return;
         const sessionId = `ses_${randomUUID().replace(/-/g, "")}`;
         const state = {
           id: sessionId,
@@ -173,6 +180,7 @@ async function handleRpc(msg) {
           cwd: params?.cwd || process.cwd(),
           history: [],
           lastPendingDomain: null,
+          activeTurnController: null,
         };
         sessions.set(sessionId, state);
         sendRpc({ jsonrpc: "2.0", id, result: buildSessionSetup(sessionId, state.model, state.effort) });
@@ -180,6 +188,7 @@ async function handleRpc(msg) {
       }
       case "session/load":
       case "session/resume": {
+        if (isNotification) return;
         const sessionId = params?.sessionId || `ses_${randomUUID().replace(/-/g, "")}`;
         const existing = sessions.get(sessionId) || {
           id: sessionId,
@@ -188,33 +197,98 @@ async function handleRpc(msg) {
           cwd: params?.cwd || process.cwd(),
           history: [],
           lastPendingDomain: null,
+          activeTurnController: null,
         };
         sessions.set(sessionId, existing);
         sendRpc({ jsonrpc: "2.0", id, result: buildSessionSetup(sessionId, existing.model, existing.effort) });
         return;
       }
       case "session/list": {
+        if (isNotification) return;
         sendRpc({ jsonrpc: "2.0", id, result: { sessions: [], nextCursor: null } });
         return;
       }
       case "session/close":
-      case "session/delete":
+      case "session/delete": {
+        const sessionId = params?.sessionId;
+        if (sessionId && sessions.has(sessionId)) {
+          const state = sessions.get(sessionId);
+          if (state?.activeTurnController) {
+            try {
+              state.activeTurnController.abort();
+            } catch {}
+            state.activeTurnController = null;
+          }
+          sessions.delete(sessionId);
+        } else if (!sessionId) {
+          for (const s of sessions.values()) {
+            if (s?.activeTurnController) {
+              try {
+                s.activeTurnController.abort();
+              } catch {}
+              s.activeTurnController = null;
+            }
+          }
+        }
+        if (!isNotification) sendRpc({ jsonrpc: "2.0", id, result: {} });
+        return;
+      }
       case "session/cancel": {
-        sendRpc({ jsonrpc: "2.0", id, result: {} });
+        const sessionId = params?.sessionId;
+        if (sessionId && sessions.has(sessionId)) {
+          const state = sessions.get(sessionId);
+          if (state?.activeTurnController) {
+            try {
+              state.activeTurnController.abort();
+            } catch {}
+            state.activeTurnController = null;
+          }
+        } else if (!sessionId) {
+          for (const s of sessions.values()) {
+            if (s?.activeTurnController) {
+              try {
+                s.activeTurnController.abort();
+              } catch {}
+              s.activeTurnController = null;
+            }
+          }
+        }
+        if (!isNotification) sendRpc({ jsonrpc: "2.0", id, result: {} });
         return;
       }
       case "session/set_model": {
+        if (isNotification) return;
         const sessionId = params?.sessionId;
         const modelId = params?.modelId || defaultStandardModelId();
-        const state = sessions.get(sessionId) || { id: sessionId, model: modelId, effort: "high" };
+        const state = sessions.get(sessionId) || {
+          id: sessionId,
+          model: modelId,
+          effort: "high",
+          cwd: process.cwd(),
+          history: [],
+          lastPendingDomain: null,
+          activeTurnController: null,
+        };
         state.model = modelId;
+        if (params?._meta && typeof params._meta.reasoningEffort === "string") {
+          state.effort = params._meta.reasoningEffort;
+        }
         sessions.set(sessionId, state);
         sendRpc({ jsonrpc: "2.0", id, result: buildSessionSetup(sessionId, state.model, state.effort) });
         return;
       }
       case "session/set_config_option": {
+        if (isNotification) return;
         const sessionId = params?.sessionId;
-        const state = sessions.get(sessionId) || { id: sessionId, model: defaultStandardModelId(), effort: "high" };
+        const state = sessions.get(sessionId) || {
+          id: sessionId,
+          model: defaultStandardModelId(),
+          effort: "high",
+          cwd: process.cwd(),
+          history: [],
+          lastPendingDomain: null,
+          activeTurnController: null,
+        };
         if (params?.configId === "model" && typeof params?.value === "string") {
           state.model = params.value;
         } else if (params?.configId === "thought_level" && typeof params?.value === "string") {
@@ -229,8 +303,29 @@ async function handleRpc(msg) {
         return;
       }
       case "session/prompt": {
+        if (isNotification) return;
         const sessionId = params?.sessionId;
-        const state = sessions.get(sessionId) || { id: sessionId, model: defaultStandardModelId(), effort: "high" };
+        const state = sessions.get(sessionId) || {
+          id: sessionId,
+          model: defaultStandardModelId(),
+          effort: "high",
+          cwd: process.cwd(),
+          history: [],
+          lastPendingDomain: null,
+          activeTurnController: null,
+        };
+        if (sessionId && !sessions.has(sessionId)) {
+          sessions.set(sessionId, state);
+        }
+
+        if (state.activeTurnController) {
+          try {
+            state.activeTurnController.abort();
+          } catch {}
+        }
+        const controller = new AbortController();
+        state.activeTurnController = controller;
+
         const promptBlocks = Array.isArray(params?.prompt) ? params.prompt : [];
         const textBlocks = promptBlocks
           .map((b) => (typeof b?.text === "string" ? stripTurnContext(b.text) : ""))
@@ -238,41 +333,92 @@ async function handleRpc(msg) {
         const lastUserText = textBlocks[textBlocks.length - 1] || textBlocks.join("\n\n");
         const fullPromptText = promptBlocks.map((b) => (typeof b?.text === "string" ? b.text : "")).join("\n");
 
-        const replyText = await processUserTurn(state, lastUserText, fullPromptText);
+        try {
+          if (controller.signal.aborted) {
+            sendRpc({
+              jsonrpc: "2.0",
+              id,
+              result: { stopReason: "cancelled" },
+            });
+            return;
+          }
 
-        const messageId = `msg_${randomUUID().replace(/-/g, "")}`;
-        sendRpc({
-          jsonrpc: "2.0",
-          method: "session/update",
-          params: {
-            sessionId,
-            update: {
-              sessionUpdate: "agent_message_chunk",
-              messageId,
-              content: { type: "text", text: replyText },
+          const turnPromise = processUserTurn(state, lastUserText, fullPromptText);
+          const abortPromise = new Promise((_, reject) => {
+            if (controller.signal.aborted) {
+              reject(new Error("Turn cancelled"));
+              return;
+            }
+            controller.signal.addEventListener(
+              "abort",
+              () => {
+                reject(new Error("Turn cancelled"));
+              },
+              { once: true }
+            );
+          });
+
+          const replyText = await Promise.race([turnPromise, abortPromise]);
+
+          if (controller.signal.aborted) {
+            sendRpc({
+              jsonrpc: "2.0",
+              id,
+              result: { stopReason: "cancelled" },
+            });
+            return;
+          }
+
+          const messageId = `msg_${randomUUID().replace(/-/g, "")}`;
+          sendRpc({
+            jsonrpc: "2.0",
+            method: "session/update",
+            params: {
+              sessionId,
+              update: {
+                sessionUpdate: "agent_message_chunk",
+                messageId,
+                content: { type: "text", text: replyText },
+              },
             },
-          },
-        });
-        sendRpc({
-          jsonrpc: "2.0",
-          id,
-          result: { stopReason: "end_turn" },
-        });
-        return;
+          });
+          sendRpc({
+            jsonrpc: "2.0",
+            id,
+            result: { stopReason: "end_turn" },
+          });
+          return;
+        } catch (err) {
+          if (controller.signal.aborted) {
+            sendRpc({
+              jsonrpc: "2.0",
+              id,
+              result: { stopReason: "cancelled" },
+            });
+            return;
+          }
+          throw err;
+        } finally {
+          if (state.activeTurnController === controller) {
+            state.activeTurnController = null;
+          }
+        }
       }
       default: {
-        sendRpc({ jsonrpc: "2.0", id, result: {} });
+        if (!isNotification) sendRpc({ jsonrpc: "2.0", id, result: {} });
       }
     }
   } catch (err) {
-    sendRpc({
-      jsonrpc: "2.0",
-      id,
-      error: {
-        code: -32603,
-        message: err instanceof Error ? err.message : String(err),
-      },
-    });
+    if (!isNotification) {
+      sendRpc({
+        jsonrpc: "2.0",
+        id,
+        error: {
+          code: -32603,
+          message: err instanceof Error ? err.message : String(err),
+        },
+      });
+    }
   }
 }
 
@@ -287,6 +433,6 @@ for await (const line of rl) {
   if (!trimmed) continue;
   try {
     const parsed = JSON.parse(trimmed);
-    await handleRpc(parsed);
+    void handleRpc(parsed);
   } catch {}
 }

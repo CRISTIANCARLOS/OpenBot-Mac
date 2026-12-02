@@ -443,6 +443,16 @@ export function formatFlowWatchdogResubmitReport(res) {
 // ----------------- Domain Bots Turn Router -----------------
 
 export async function handleDomainBotsTurn(state, lastUserText, fullPromptText = "") {
+  // 0. Se a sessão usa um agente dinâmico configurado em vibra-config.json (ex.: new_OrganizadorDownloads),
+  //    prioriza sua rota dinâmica antes de heurísticas genéricas de outros bots (como AutoSIGS/RHHealth).
+  const activeDynamicCfg = state?.model ? getAgentRuntimeConfig(state.model) : null;
+  if (activeDynamicCfg && (activeDynamicCfg.handlerType || activeDynamicCfg.scriptPath || activeDynamicCfg.webhookUrl)) {
+    const earlyDynamicReply = await handleDynamicDomainRoutes(state, lastUserText, fullPromptText);
+    if (earlyDynamicReply !== null && earlyDynamicReply !== undefined) {
+      return earlyDynamicReply;
+    }
+  }
+
   const isFlowWatchdogContext =
     state?.lastPendingDomain === "flow-watchdog" ||
     /\[FLOW_WATCHDOG_CHECK\]|watchdog|m[eé]dico de flows|resubmit|reenviar execu[cç][aã]o/i.test(lastUserText) ||
@@ -618,7 +628,7 @@ export async function handleDomainBotsTurn(state, lastUserText, fullPromptText =
   return null;
 }
 
-function matchesDynamicRoute(route, state, lastUserText, fullPromptText) {
+function matchesDynamicRouteKeywords(route, lastUserText, fullPromptText) {
   if (!route || typeof route !== "object" || route.enabled === false) return false;
   const keywords = Array.isArray(route.keywords)
     ? route.keywords
@@ -633,10 +643,14 @@ function matchesDynamicRoute(route, state, lastUserText, fullPromptText) {
       const cleanKw = String(kw || "").trim().toLowerCase();
       if (cleanKw && haystack.includes(cleanKw)) return true;
     }
-    return false;
   }
+  return false;
+}
+
+function matchesDynamicRouteModel(route, state) {
+  if (!route || typeof route !== "object" || route.enabled === false) return false;
   const stateModel = String(state?.model || "");
-  if (typeof route.modelMatch === "string" && route.modelMatch.trim()) {
+  if (stateModel && typeof route.modelMatch === "string" && route.modelMatch.trim()) {
     const target = route.modelMatch.trim().toLowerCase();
     if (stateModel.toLowerCase().includes(target)) return true;
   }
@@ -675,6 +689,8 @@ async function executeDynamicScriptRoute(route, lastUserText, state) {
         windowsHide: true,
         env: {
           ...process.env,
+          PYTHONIOENCODING: "utf-8",
+          PYTHONUTF8: "1",
           OPENBOT_DYNAMIC_PROMPT: lastUserText,
           OPENBOT_DYNAMIC_MODEL: String(state?.model || ""),
           OPENBOT_DYNAMIC_ROUTE_ID: String(route.id || ""),
@@ -712,8 +728,12 @@ export async function handleDynamicDomainRoutes(state, lastUserText, fullPromptT
       : []),
   ];
 
-  for (const route of candidates) {
-    if (!matchesDynamicRoute(route, state, lastUserText, fullPromptText)) continue;
+  const matchedRoute =
+    candidates.find((route) => matchesDynamicRouteKeywords(route, lastUserText, fullPromptText)) ||
+    candidates.find((route) => matchesDynamicRouteModel(route, state));
+
+  if (matchedRoute) {
+    const route = matchedRoute;
     const handlerType = String(route.handlerType || (route.scriptPath ? "script" : route.webhookUrl ? "webhook" : "standard_agent")).toLowerCase();
     logVibraAcp("INFO", "dynamic_route.matched", {
       id: route.id || route.name,

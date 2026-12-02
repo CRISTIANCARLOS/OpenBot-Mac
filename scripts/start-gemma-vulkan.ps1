@@ -2,6 +2,7 @@ param(
   [string]$Model = "",
   [int]$Port = 8080,
   [int]$ContextSize = 4096,
+  [int]$Ngl = 0,
   [switch]$Restart
 )
 
@@ -29,7 +30,7 @@ try {
       ok = $true
       alreadyRunning = $true
       endpoint = "http://127.0.0.1:$Port/v1"
-      backend = "Vulkan0 (Intel Graphics)"
+      backend = if ($Ngl -gt 0) { "Vulkan0 (Intel Graphics)" } else { "CPU (Intel Core AVX2/AlderLake - ngl 0)" }
       status = $health.status
     } | ConvertTo-Json -Compress)
     exit 0
@@ -56,13 +57,17 @@ if (-not $ModelPath -or -not (Test-Path $ModelPath)) {
   throw "Nenhum modelo GGUF encontrado em $ModelsDir"
 }
 
+$faArg = if ($Ngl -gt 0) { "off" } else { "on" }
+
 $argsList = @(
   "-m", "`"$ModelPath`"",
   "--alias", "gemma-4-E2B-it",
-  "-fa", "on",
+  "-ngl", "$Ngl",
+  "-fa", "$faArg",
   "--no-warmup",
   "-c", "$ContextSize",
   "-t", "6",
+  "--cache-reuse", "256",
   "--host", "127.0.0.1",
   "--port", "$Port",
   "--log-file", "`"$LogFile`""
@@ -91,6 +96,6 @@ Write-Output (@{
   alreadyRunning = $false
   endpoint = "http://127.0.0.1:$Port/v1"
   model = (Split-Path $ModelPath -Leaf)
-  backend = "Vulkan0 (Intel Graphics)"
+  backend = if ($Ngl -gt 0) { "Vulkan0 (Intel Graphics)" } else { "CPU (Intel Core AVX2/AlderLake - ngl 0)" }
   logFile = $LogFile
 } | ConvertTo-Json -Compress)

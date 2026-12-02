@@ -1,3 +1,4 @@
+import { isPidAlive, killOrphanBridgeProcesses, readBridgeLock, releaseBridgeLock } from "./vibra-vault";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -11,6 +12,13 @@ if (existsSync(corporateCaBundle)) {
   process.env.NODE_EXTRA_CA_CERTS ||= corporateCaBundle;
   process.env.SSL_CERT_FILE ||= corporateCaBundle;
   process.env.REQUESTS_CA_BUNDLE ||= corporateCaBundle;
+}
+
+if (process.platform === "win32") {
+  const localOpencodeCmd = join(homedir(), ".opencode", "bin", "opencode.cmd");
+  if (existsSync(localOpencodeCmd)) {
+    process.env.OPENBOT_OPENCODE_PATH = localOpencodeCmd;
+  }
 }
 
 function resolveWindowsStandardBridgeScript(): string | null {
@@ -49,6 +57,27 @@ async function ensureWindowsStandardBridgeRunning(): Promise<void> {
     const health = await fetch("http://127.0.0.1:18789/", { signal: AbortSignal.timeout(800) });
     if (health.ok) return;
   } catch {}
+
+  const lock = readBridgeLock();
+  if (lock && typeof lock.pid === "number") {
+    if (isPidAlive(lock.pid)) {
+      for (let i = 0; i < 3; i++) {
+        await new Promise((r) => setTimeout(r, 400));
+        try {
+          const health = await fetch("http://127.0.0.1:18789/", { signal: AbortSignal.timeout(800) });
+          if (health.ok) return;
+        } catch {}
+      }
+      if (isPidAlive(lock.pid)) {
+        return;
+      }
+    } else {
+      releaseBridgeLock();
+    }
+  }
+
+  killOrphanBridgeProcesses();
+
   try {
     const pyBin = resolveWindowsPythonBackgroundBinary();
     const bridgeChild = spawn(pyBin, [standardBridgeScript, "serve", "--host", "127.0.0.1", "--port", "18789"], {

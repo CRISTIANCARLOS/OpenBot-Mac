@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { constants } from "node:fs";
+import { constants, existsSync, readFileSync } from "node:fs";
 import { access, lstat, open, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, delimiter, dirname, extname, isAbsolute, join, posix, resolve, win32 } from "node:path";
@@ -310,6 +310,19 @@ export const resolveGrokCli: (input?: {
   Effect.catchDefect((cause) => Effect.fail(providerFailure(cause))),
 );
 
+function isOcxDelegatingScript(executable: string): boolean {
+  if (process.platform !== "win32") return false;
+  const lower = executable.toLowerCase();
+  if (!lower.endsWith(".cmd") && !lower.endsWith(".bat")) return false;
+  try {
+    if (!existsSync(executable)) return false;
+    const content = readFileSync(executable, "utf8");
+    return /(?:^|[^a-zA-Z])ocx(?:\.cmd)?\b/i.test(content);
+  } catch {
+    return false;
+  }
+}
+
 export const resolveOpencodeCli: (input?: {
   systemCandidates?: string[];
   bundledExecutable?: string | null | undefined;
@@ -321,26 +334,38 @@ export const resolveOpencodeCli: (input?: {
       input.bundledExecutable === undefined ? bundledOpencodeExecutable() : input.bundledExecutable;
     const rawCandidates = yield* cliCandidates("opencode", input.systemCandidates, bundledExecutable);
     const localOpencodeCmd = win32.join(homedir(), ".opencode", "bin", "opencode.cmd");
-    if (process.platform === "win32" && (yield* isExecutable(localOpencodeCmd))) {
+    if (
+      process.platform === "win32" &&
+      !isOcxDelegatingScript(localOpencodeCmd) &&
+      (yield* isExecutable(localOpencodeCmd))
+    ) {
       const localAttempt = yield* Effect.result(
         Effect.gen(function* () {
-          const { stdout, launch } = yield* readCliVersion({ executable: localOpencodeCmd, source: "system" }, "opencode");
+          const { stdout, launch } = yield* readCliVersion(
+            { executable: localOpencodeCmd, source: "managed" },
+            "opencode",
+          );
           const version = parseOpencodeVersion(stdout);
-          return { executable: localOpencodeCmd, version, source: "system" as const, ...launch };
+          return { executable: localOpencodeCmd, version, source: "managed" as const, ...launch };
         }).pipe(Effect.catchDefect((cause) => Effect.fail(providerFailure(cause)))),
       );
       if (Result.isSuccess(localAttempt)) return localAttempt.success;
     }
-    const candidates = rawCandidates;
+    const candidates = rawCandidates.filter((candidate) => !isOcxDelegatingScript(candidate.executable));
     let found = false;
     for (const candidate of candidates) {
+      if (isOcxDelegatingScript(candidate.executable)) continue;
       if (!(yield* isExecutable(candidate.executable))) continue;
       found = true;
       const attempt = yield* Effect.result(
         Effect.gen(function* () {
           const { stdout, launch } = yield* readCliVersion(candidate, "opencode");
           const version = parseOpencodeVersion(stdout);
-          return { executable: candidate.executable, version, source: candidate.source, ...launch };
+          const isManagedLocal =
+            process.platform === "win32" &&
+            candidate.executable.toLowerCase() === localOpencodeCmd.toLowerCase();
+          const source = isManagedLocal ? ("managed" as const) : candidate.source;
+          return { executable: candidate.executable, version, source, ...launch };
         }).pipe(Effect.catchDefect((cause) => Effect.fail(providerFailure(cause)))),
       );
       if (Result.isSuccess(attempt)) return attempt.success;

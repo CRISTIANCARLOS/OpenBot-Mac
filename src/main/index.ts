@@ -193,7 +193,7 @@ import { TeardownRegistry } from "./teardown-registry";
 import type { TraceFile } from "./trace-file";
 import { setIpcCallObserver } from "./trusted-ipc";
 import { macShipItDirectory, shipItInstallInProgress } from "./update-install-guard";
-import { UPDATE_INSTALL_TIMEOUT_MS } from "./update-service";
+import { isCustomLocalBuild, UPDATE_INSTALL_TIMEOUT_MS } from "./update-service";
 import {
   registerWhatsAppCopilotPopupSender,
   startNativeWhatsAppCopilotPopupServer,
@@ -1739,7 +1739,8 @@ if (!hasSingleInstanceLock) {
         exitAfterLogFlush();
       });
       built.requestedUpdate.on("preference", forwardUpdatePreference);
-      updater.start();
+      const shouldScheduleUpdateChecks = !isCustomLocalBuild();
+      updater.start(shouldScheduleUpdateChecks);
       built.requiredUpdate?.start();
       built.hostUpdateCoordinator.setStopHandler(async () => {
         await prepareForUpdateInstall(SHUTDOWN_DEADLINE_MS);

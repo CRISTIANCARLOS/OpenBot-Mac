@@ -6,6 +6,17 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-02
+
+### Fixed
+
+- **ACP Concurrency & Non-Blocking Stdio Loop**: Replaced sequential `await handleRpc` with concurrent dispatch in `scripts/vibra-opencode-acp.mjs`. Added pre-populated `_meta.reasoningEfforts` to avoid 11 serial probes and 5s timeout on model discovery, plus `AbortController` cancellation.
+- **Deterministic OpenCode CLI Resolution**: Hardened `src/backend/cli.ts` and `src/main/start.ts` to strictly prioritize `.opencode\bin\opencode.cmd` as `managed`, filter out delegating `ocx.cmd` npm wrappers, and eliminated orphan `2.4.3` runtime conflicts.
+- **DPAPI Vault for Sensitive Credentials**: Encrypted `rhhealth_pass`, `directWebhookUrl` and SAS tokens in `%APPDATA%\OpenBot\vibra-config.json` at rest using Windows DPAPI / local vault (`vibra_vault.py`, `vibra-vault.mjs`, `vibra-vault.ts`), with transparent in-memory decryption.
+- **Single-Instance Lock for Python Bridge**: Enforced PID-backed lockfile (`vibra-bridge-server.lock`) for `pythonw.exe vibra_standard_agent.py serve --port 18789`, preventing duplicate background instances.
+- **Gemma 4 CPU Performance Optimization**: Added `-ngl 0`, `-fa on`, `-t 6`, `--cache-reuse 256` in all `llama-server.exe` spawns, avoiding integrated Intel GPU compute stalls.
+- **Update Polling Reduction**: Extended default update check interval to 24 hours on custom local builds (`src/main/update-service.ts`), eliminating DNS spam in `update.log`.
+
 ## [1.8.0] - 2026-12-02
 
 ### Added
